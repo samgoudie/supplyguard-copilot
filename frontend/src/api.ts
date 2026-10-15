@@ -1,0 +1,33 @@
+import type { SupplyCase, Workspace } from './contracts';
+
+async function request<T>(path: string, body?: object): Promise<T> {
+  const response = await fetch(path, {
+    method: body ? 'POST' : 'GET',
+    credentials: 'same-origin',
+    headers: body ? { 'Content-Type': 'application/json', 'X-SupplyGuard-Request': '1' } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (!response.ok) {
+    if (response.status === 401) throw new Error('Sign-in required. Reload this page to authenticate.');
+    if (response.status === 403) throw new Error('Access denied. This account is not an authorised SupplyGuard reviewer.');
+    const payload: unknown = await response.json().catch(() => null);
+    const detail = payload && typeof payload === 'object'
+      ? ('detail' in payload ? payload.detail : 'error' in payload ? payload.error : undefined)
+      : undefined;
+    throw new Error(typeof detail === 'string' ? detail : `Request failed (${response.status}). No action is confirmed.`);
+  }
+  return response.json() as Promise<T>;
+}
+
+export const getWorkspace = () => request<Workspace>('/api/workspace');
+export const createCase = (scenario: string) => request<SupplyCase>('/api/cases', { scenario });
+export const investigate = (item: SupplyCase) =>
+  request<{ id: string }>(`/api/cases/${encodeURIComponent(item.id)}/investigate`, { version: item.version });
+export const decide = (item: SupplyCase, decision: 'approve' | 'reject', note: string) =>
+  request<SupplyCase>(`/api/cases/${encodeURIComponent(item.id)}/decision`,
+    { version: item.version, proposalHash: item.proposal?.hash, decision, note });
+export const invalidate = (item: SupplyCase) =>
+  request<SupplyCase>(`/api/cases/${encodeURIComponent(item.id)}/invalidate`, { version: item.version });
+export const execute = (item: SupplyCase) =>
+  request<SupplyCase>(`/api/cases/${encodeURIComponent(item.id)}/execute`,
+    { version: item.version, proposalHash: item.proposal?.hash });

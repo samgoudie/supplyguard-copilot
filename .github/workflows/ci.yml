@@ -1,0 +1,53 @@
+name: Build and synthetic assurance
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Build frontend, API, Functions and tests
+        shell: pwsh
+        run: .\scripts\Build.ps1
+      - name: Check production JavaScript dependencies
+        working-directory: frontend
+        shell: pwsh
+        run: npm audit --omit=dev --audit-level=high
+      - name: Exercise local Replay safety journey
+        shell: pwsh
+        run: |
+          $env:ASPNETCORE_ENVIRONMENT = 'Development'
+          $env:ASPNETCORE_URLS = 'http://localhost:5080'
+          $env:Workflow__Profile = 'Replay'
+          $api = Join-Path $PWD 'src\SupplyGuard.Api'
+          $dll = Join-Path $api 'bin\Release\net8.0\SupplyGuard.Api.dll'
+          $process = Start-Process dotnet -ArgumentList "`"$dll`"" -WorkingDirectory $api -PassThru
+          try {
+            $ready = $false
+            for ($attempt = 0; $attempt -lt 30; $attempt++) {
+              if ($process.HasExited) { throw 'Local API exited before readiness.' }
+              try {
+                $ready = (Invoke-RestMethod 'http://localhost:5080/readyz' -TimeoutSec 2).status -eq 'ready'
+              } catch {
+                Start-Sleep -Seconds 1
+              }
+              if ($ready) { break }
+            }
+            if (-not $ready) { throw 'Local API readiness timed out.' }
+            & .\scripts\Test-LocalJourney.ps1
+          } finally {
+            if (-not $process.HasExited) { Stop-Process -Id $process.Id }
+          }

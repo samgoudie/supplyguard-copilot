@@ -1,0 +1,470 @@
+using System.Security.Claims;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.Identity.Web;
+using SupplyGuard.Api.Infrastructure;
+using SupplyGuard.Core;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.UseUrls(builder.Configuration["ASPNETCORE_URLS"] ?? "http://localhost:5080");
+builder.Services.ConfigureHttpJsonOptions(o =>
+{
+    o.SerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(System.Text.Json.JsonNamingPolicy.CamelCase));
+});
+
+var profile = builder.Configuration["Workflow:Profile"];
+if (builder.Environment.IsDevelopment() && profile == "Replay")
+{
+    builder.Services.AddSingleton<ICaseStore, ReplayFileCaseStore>();
+    builder.Services.AddSingleton<IEvidenceStore, ReplayEvidenceStore>();
+    builder.Services.AddSingleton<ISourceReleaseStore, ReplaySourceReleaseStore>();
+    builder.Services.AddSingleton<IAgentService, ReplayAgentService>();
+}
+else
+{
+    if (builder.Environment.IsDevelopment() || !string.Equals(profile, "Live", StringComparison.Ordinal))
+        throw new InvalidOperationException("Only Development+Replay and non-Development+Live profiles are supported. Azure cannot use Replay.");
+    foreach (var name in new[] { "ConnectionStrings:SupplyGuard", "Authentication:TenantId",
+                 "Authentication:ClientId", "Authentication:ClientSecret", "Authentication:Audience",
+                 "Authentication:AllowedUserObjectId", "AzureOpenAI:Endpoint", "AzureOpenAI:Deployment", "AzureOpenAI:ModelVersion",
+                 "Lake:ServiceUri", "Lake:FileSystem", "Blob:ServiceUri", "Workflow:FunctionUrl", "Workflow:FunctionAudience", "Workflow:ApiBaseUrl",
+                 "Workflow:ApiAudience", "Workflow:ApiIdentityObjectId", "Workflow:FunctionIdentityObjectId" })
+        if (string.IsNullOrWhiteSpace(builder.Configuration[name]))
+            throw new InvalidOperationException($"Missing required Azure setting: {name}.");
+    foreach (var name in new[] { "AzureOpenAI:Endpoint", "Lake:ServiceUri", "Blob:ServiceUri", "Workflow:FunctionUrl", "Workflow:ApiBaseUrl" })
+        if (!Uri.TryCreate(builder.Configuration[name], UriKind.Absolute, out var address) || address.Scheme != Uri.UriSchemeHttps)
+            throw new InvalidOperationException($"{name} must be an absolute HTTPS URI.");
+    if (!Uri.TryCreate(builder.Configuration["Lake:ServiceUri"], UriKind.Absolute, out var lakeUri) ||
+        !lakeUri.Host.EndsWith(".dfs.core.windows.net", StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException("Lake:ServiceUri must be an Azure Data Lake Storage Gen2 DFS endpoint.");
+    if (!Guid.TryParse(builder.Configuration["Authentication:TenantId"], out _) ||
+        !Guid.TryParse(builder.Configuration["Authentication:AllowedUserObjectId"], out _))
+        throw new InvalidOperationException("Authentication:TenantId and Authentication:AllowedUserObjectId must be Entra object IDs.");
+    builder.Services.AddSingleton<ICaseStore, SqlCaseStore>();
+    builder.Services.AddSingleton<IEvidenceStore, AzureBlobEvidenceStore>();
+    builder.Services.AddSingleton<ISourceReleaseStore, AzureDataLakeSourceReleaseStore>();
+}
+
+if (builder.Environment.IsDevelopment() && profile == "Replay")
+{
+    builder.Services.AddAuthentication(options =>
+    {
+        options.DefaultAuthenticateScheme = "DevelopmentReplay";
+        options.DefaultChallengeScheme = "DevelopmentReplay";
+    }).AddScheme<Microsoft.AspNetCore.Authentication.AuthenticationSchemeOptions, ReplayAuthHandler>("DevelopmentReplay", _ => { });
+}
+else
+{
+    var authentication = builder.Services.AddAuthentication(options =>
+    {
+        options.DefaultAuthenticateScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+        options.DefaultSignInScheme = CookieAuthenticationDefaults.AuthenticationScheme;
+        options.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
+    });
+    authentication.AddMicrosoftIdentityWebApp(builder.Configuration.GetSection("Authentication"));
+    builder.Services.AddAuthentication().AddJwtBearer("FunctionBearer", options =>
+        {
+            var tenant = builder.Configuration["Authentication:TenantId"];
+            options.Authority = builder.Configuration["Authentication:Authority"] ?? $"https://login.microsoftonline.com/{tenant}/v2.0";
+            options.Audience = builder.Configuration["Authentication:Audience"];
+            options.TokenValidationParameters.ValidIssuers =
+            [
+                $"https://login.microsoftonline.com/{tenant}/v2.0",
+                $"https://sts.windows.net/{tenant}/"
+            ];
+            options.RequireHttpsMetadata = true;
+        });
+    builder.Services.Configure<CookieAuthenticationOptions>(CookieAuthenticationDefaults.AuthenticationScheme, options =>
+    {
+        options.Cookie.Name = "__Host-SupplyGuard";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.SlidingExpiration = true;
+    });
+}
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+});
+builder.Services.AddSingleton<InvestigationQueue>();
+builder.Services.AddSingleton<CaseInvestigator>();
+if (builder.Environment.IsDevelopment() && profile == "Replay")
+    builder.Services.AddHostedService<InvestigationWorker>();
+if (!(builder.Environment.IsDevelopment() && profile == "Replay"))
+    builder.Services.AddHostedService<OutboxDispatcher>();
+builder.Services.AddHttpClient();
+
+var app = builder.Build();
+await app.Services.GetRequiredService<ICaseStore>().InitializeAsync(CancellationToken.None);
+await app.Services.GetRequiredService<IEvidenceStore>().InitializeAsync(CancellationToken.None);
+await app.Services.GetRequiredService<ISourceReleaseStore>().InitializeAsync(CancellationToken.None);
+app.UseAuthentication();
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/api") || context.Request.Path.StartsWithSegments("/readyz"))
+    {
+        if (builder.Environment.IsDevelopment() && profile == "Replay")
+        {
+            context.User = new ClaimsPrincipal(new ClaimsIdentity(new[]
+            {
+                new Claim("oid", "cdc201d6-d8e1-4293-8048-3ffd1462131c"),
+                new Claim("tid", "b1687307-eff6-4c06-98a5-b11dd5b1c503"),
+                new Claim(ClaimTypes.Name, "SupplyGuard Demo User"),
+                new Claim(ClaimTypes.Email, "demo@supplyguard.local")
+            }, "DevelopmentReplay"));
+        }
+        else if (context.User.Identity?.IsAuthenticated != true || !IsAllowed(context.User, builder.Configuration))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            await context.Response.WriteAsJsonAsync(new { error = "This account is not authorised for SupplyGuard." });
+            return;
+        }
+    }
+    await next();
+});
+app.UseAuthorization();
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
+app.MapGet("/healthz", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
+app.MapGet("/readyz", async (ICaseStore store, IEvidenceStore evidence, ISourceReleaseStore sources,
+    IConfiguration config, CancellationToken ct) =>
+{
+    try
+    {
+        var database = await store.IsReadyAsync(ct);
+        var blob = await evidence.IsReadyAsync(ct);
+        var lake = await sources.IsReadyAsync(ct);
+        var model = builder.Environment.IsDevelopment() && profile == "Replay" ||
+            !string.IsNullOrWhiteSpace(config["AzureOpenAI:Endpoint"]) &&
+            !string.IsNullOrWhiteSpace(config["AzureOpenAI:Deployment"]);
+        var ready = database && blob && lake && model;
+        return Results.Json(new
+        {
+            status = ready ? "ready" : "notReady",
+            checks = new
+            {
+                databaseSchemaAndConnectivity = database ? "ready" : "notReady",
+                blobEvidenceContainerAndRead = blob ? "ready" : "notReady",
+                adlsFileSystem = lake ? "ready" : "notReady",
+                modelConfiguration = model ? "configured" : "notReady",
+                durableWorkflow = builder.Environment.IsDevelopment() && profile == "Replay" ? "notUsedLocally" : "notProbed"
+            },
+            limitations = new[]
+            {
+                "Model readiness checks configuration only; it does not call Azure OpenAI or verify deployment access.",
+                "Durable Functions readiness is not probed by this API endpoint."
+            }
+        }, statusCode: ready ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable);
+    }
+    catch (Exception ex) when (ex is not OperationCanceledException)
+    {
+        app.Logger.LogError(ex, "Backing-service readiness probe failed.");
+        return Results.Json(new
+        {
+            status = "notReady",
+            checks = new { backingServices = "probeFailed" },
+            limitations = new[]
+            {
+                "Readiness checks verify SQL schema/connectivity, Blob container/list access and ADLS filesystem access only.",
+                "Model readiness checks configuration only; it does not verify inference access.",
+                "Durable Functions readiness is not probed."
+            }
+        }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+}).RequireAuthorization();
+
+app.MapGet("/api/workspace", async (HttpContext http, ICaseStore store, IConfiguration config, CancellationToken ct) =>
+{
+    var cases = await store.ListAsync(ct);
+    var isReplay = builder.Environment.IsDevelopment() && profile == "Replay";
+    var geography = isReplay ? "Local machine (no inference)" : config["Runtime:Geography"] ?? "Sweden Central";
+    var data = new WorkspaceResponse(
+        new UserInfo(http.User.Identity?.Name ?? "SupplyGuard user", http.User.FindFirstValue(ClaimTypes.Email) ?? ""),
+        new RuntimeInfo(isReplay ? "Local Development + Replay" : "Azure Live",
+            isReplay ? "Deterministic Replay" : "Azure OpenAI",
+            config["AzureOpenAI:Deployment"] ?? "Replay v1",
+            isReplay ? "replay-v1" : config["AzureOpenAI:ModelVersion"] ?? "configured deployment",
+            geography, isReplay ? "Local in-process replay worker; no Durable Functions" : "Isolated .NET 8 Durable Functions; approval-gated"),
+        cases, ScenarioCatalog.All,
+        new[]
+        {
+            new ReadinessItem("Authentication", isReplay ? "ready" : "configured", isReplay ? "Development-only replay principal." : "Microsoft Entra ID sign-in with tenant and object ID allowlist."),
+            new ReadinessItem("Persistence", isReplay ? "ready" : "configured", isReplay ? "Persistent local JSON file; no in-memory fallback." : "Azure SQL with managed identity and optimistic version checks."),
+            new ReadinessItem("Source releases", isReplay ? "ready" : "configured", isReplay ? "Local persisted synthetic release stages." : "ADLS Gen2 raw, validated and curated records with manifest and final publish marker."),
+            new ReadinessItem("Evidence exports", isReplay ? "ready" : "configured", isReplay ? "Local synthetic source evidence." : "Azure Blob Storage via managed identity."),
+            new ReadinessItem("Model", isReplay ? "replay" : "configured", isReplay ? "Deterministic outputs are labelled Replay." : "Azure OpenAI live calls; no silent fallback.")
+        });
+    return Results.Ok(data);
+}).RequireAuthorization();
+
+app.MapPost("/api/cases", async (CreateCaseRequest request, HttpContext http, ICaseStore store,
+    IEvidenceStore evidence, ISourceReleaseStore sources, CancellationToken ct) =>
+{
+    if (!ValidMutation(http)) return Results.BadRequest(new { error = "Expected same-origin JSON and X-SupplyGuard-Request: 1." });
+    if (!ScenarioCatalog.IsValid(request.Scenario)) return Results.BadRequest(new { error = "Choose one of the supported synthetic scenarios." });
+    var now = DateTimeOffset.UtcNow;
+    var source = SyntheticSourceGenerator.Create(request.Scenario, now);
+    try
+    {
+        await sources.PublishAsync(source, ct);
+        await evidence.StoreReleaseAsync(source, ct);
+    }
+    catch (Exception ex) when (ex is not OperationCanceledException)
+    {
+        app.Logger.LogError(ex, "Synthetic source publication failed for scenario {Scenario}.", request.Scenario);
+        return Results.Problem("Synthetic source publication failed; no case was created and no replay fallback was used.",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+    var item = new SupplyCase(
+        Guid.NewGuid().ToString("N"), $"{ScenarioCatalog.All.Single(s => s.Id == request.Scenario).Name}: {source.Product.Name}",
+        source.Product, request.Scenario, "open", 1, now, now, source.Stock,
+        new[]
+        {
+            new SpecialistInfo("Prediction", "queued", "Waiting for investigation."),
+            new SpecialistInfo("Criticality", "queued", "Waiting for investigation."),
+            new SpecialistInfo("Sourcing", "queued", "Waiting for investigation."),
+            new SpecialistInfo("Allocation", "queued", "Waiting for investigation."),
+            new SpecialistInfo("Communication", "queued", "Waiting for investigation.")
+        }, null, null, [], [], null, null, new ApprovalInfo("notRequested", null, null, null), null,
+        source.Evidence, [new ActivityInfo(now, "Scenario generator", "created", "Synthetic source release persisted; no patient data.")],
+        new MetricsInfo(0, 0, 0, 0, 0), null);
+    if (!await store.InsertAsync(item, ct)) return Results.Conflict(new { error = "Could not create case." });
+    return Results.Ok(item);
+}).RequireAuthorization();
+
+app.MapPost("/api/cases/{id}/investigate", async (string id, VersionRequest request, HttpContext http, ICaseStore store,
+    InvestigationQueue queue, CancellationToken ct) =>
+{
+    if (!ValidMutation(http)) return Results.BadRequest(new { error = "Expected same-origin JSON and X-SupplyGuard-Request: 1." });
+    var item = await store.GetAsync(id, ct);
+    if (item is null) return Results.NotFound();
+    if (item.Version != request.Version) return Results.Conflict(new { error = "Case version changed.", current = item });
+    if (item.Status is not ("open" or "failed")) return Results.Conflict(new { error = "Case is not ready for investigation.", current = item });
+    var next = item with
+    {
+        Status = "investigating", Version = item.Version + 1, UpdatedAt = DateTimeOffset.UtcNow, Error = null,
+        Specialists = item.Specialists.Select(s => s with { Status = "running" }).ToArray(),
+        Activity = item.Activity.Append(new ActivityInfo(DateTimeOffset.UtcNow, "Workflow", "started", "Bounded investigation started.")).ToArray()
+    };
+    var isReplay = builder.Environment.IsDevelopment() && profile == "Replay";
+    if (!await store.ReplaceAsync(next, item.Version, ct,
+            isReplay ? null : new WorkflowSignal("start", next.Version, $"{id}-{next.Version}")))
+        return Results.Conflict(new { error = "Case version changed." });
+    if (isReplay) await queue.EnqueueAsync(id, ct);
+    return Results.Accepted($"/api/cases/{id}", new { id });
+}).RequireAuthorization();
+
+app.MapPost("/api/cases/{id}/decision", async (string id, DecisionRequest request, HttpContext http, ICaseStore store, CancellationToken ct) =>
+{
+    if (!ValidMutation(http)) return Results.BadRequest(new { error = "Expected same-origin JSON and X-SupplyGuard-Request: 1." });
+    if (string.IsNullOrWhiteSpace(request.Note) || request.Note.Length > 500)
+        return Results.BadRequest(new { error = "Decision note is required and must be 500 characters or fewer." });
+    if (request.Decision is not ("approve" or "reject")) return Results.BadRequest(new { error = "Decision must be approve or reject." });
+    var item = await store.GetAsync(id, ct);
+    if (item is null) return Results.NotFound();
+    if (item.Version != request.Version) return Results.Conflict(new { error = "Case version changed.", current = item });
+    if (item.Proposal is not { } proposal || proposal.Hash != request.ProposalHash || proposal.ExpiresAt <= DateTimeOffset.UtcNow)
+        return Results.Conflict(new { error = "Proposal is stale, expired or was changed.", current = item });
+    if (item.Status != "awaitingApproval" || item.Approval?.Status != "pending")
+        return Results.Conflict(new { error = "Case is not awaiting a decision.", current = item });
+    var approved = request.Decision == "approve";
+    var now = DateTimeOffset.UtcNow;
+    var next = item with
+    {
+        Version = item.Version + 1, UpdatedAt = now, Status = approved ? "approved" : "rejected",
+        Approval = new ApprovalInfo(approved ? "approved" : "rejected", http.User.FindFirstValue(ClaimTypes.Name) ?? "authorised user", now, request.Note),
+        Activity = item.Activity.Append(new ActivityInfo(now, "Authorised user", "decision", $"Proposal {request.Decision}d; no external action was taken.")).ToArray()
+    };
+    var replay = builder.Environment.IsDevelopment() && profile == "Replay";
+    var workflowInstanceId = $"{id}-{proposal.Version - 1}";
+    return await store.ReplaceAsync(next, item.Version, ct,
+        replay ? null : new WorkflowSignal(request.Decision, next.Version, workflowInstanceId))
+        ? Results.Ok(next) : Results.Conflict(new { error = "Case changed while saving decision." });
+}).RequireAuthorization();
+
+app.MapPost("/internal/workflows/{id}/start", async (string id, VersionRequest request, HttpContext http,
+    ICaseStore store, ISourceReleaseStore sources, IConfiguration config, CancellationToken ct) =>
+{
+    if (!IsFunctionCaller(http.User, config)) return Results.Forbid();
+    var item = await store.GetAsync(id, ct);
+    if (item is null || item.Version != request.Version || item.Status != "investigating")
+        return Results.Conflict(new { error = "Workflow start is stale or case is not investigating." });
+    if (item.Evidence.Count == 0) return Results.Conflict(new { error = "Case has no persisted source evidence." });
+    var reference = item.Evidence[0].Id;
+    if (!reference.StartsWith("release-", StringComparison.Ordinal)) return Results.Conflict(new { error = "Case has an invalid ADLS source release reference." });
+    var source = await sources.LoadAsync(item.Scenario, reference["release-".Length..], ct);
+    return source is null ? Results.Conflict(new { error = "Persisted source release was not found." }) : Results.Ok(source);
+}).RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = "FunctionBearer" });
+
+app.MapPost("/internal/workflows/{id}/complete", async (string id, WorkflowCompletion request, HttpContext http,
+    ICaseStore store, ISourceReleaseStore sources, CaseInvestigator investigator, IConfiguration config, CancellationToken ct) =>
+{
+    if (!IsFunctionCaller(http.User, config)) return Results.Forbid();
+    var item = await store.GetAsync(id, ct);
+    if (item is null || item.Version != request.Version || item.Status != "investigating" || item.Evidence.Count == 0)
+        return Results.Conflict(new { error = "Workflow result is stale." });
+    var reference = item.Evidence[0].Id;
+    if (!reference.StartsWith("release-", StringComparison.Ordinal)) return Results.Conflict(new { error = "Case has an invalid ADLS source release reference." });
+    var source = await sources.LoadAsync(item.Scenario, reference["release-".Length..], ct);
+    if (source is null || source.Hash != request.SourceHash)
+        return Results.Conflict(new { error = "Workflow source fingerprint changed." });
+    var completed = await investigator.CompleteAsync(id, request.Version, source, request.Output, request.Metrics, ct);
+    return Results.Ok(completed);
+}).RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = "FunctionBearer" });
+
+app.MapPost("/internal/workflows/{id}/fail", async (string id, VersionRequest request, HttpContext http,
+    ICaseStore store, IConfiguration config, CancellationToken ct) =>
+{
+    if (!IsFunctionCaller(http.User, config)) return Results.Forbid();
+    var item = await store.GetAsync(id, ct);
+    if (item is null || item.Version != request.Version || item.Status != "investigating") return Results.Conflict();
+    var now = DateTimeOffset.UtcNow;
+    var next = item with
+    {
+        Status = "failed", Version = item.Version + 1, UpdatedAt = now,
+        Error = "Durable investigation activity failed; no recommendation or action was generated.",
+        Specialists = item.Specialists.Select(s => s with { Status = "failed" }).ToArray(),
+        Activity = item.Activity.Append(new ActivityInfo(now, "Workflow", "error", "Durable investigation failed; no external action was taken.")).ToArray()
+    };
+    return await store.ReplaceAsync(next, item.Version, ct) ? Results.Ok() : Results.Conflict();
+}).RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = "FunctionBearer" });
+
+app.MapPost("/internal/workflows/{id}/expire", async (string id, HttpContext http, ICaseStore store,
+    IConfiguration config, CancellationToken ct) =>
+{
+    if (!IsFunctionCaller(http.User, config)) return Results.Forbid();
+    var item = await store.GetAsync(id, ct);
+    if (item is null) return Results.NotFound();
+    if (item.Status != "awaitingApproval" || item.Proposal?.ExpiresAt > DateTimeOffset.UtcNow) return Results.Ok();
+    var now = DateTimeOffset.UtcNow;
+    var next = item with
+    {
+        Version = item.Version + 1, UpdatedAt = now, Status = "expired",
+        Approval = new ApprovalInfo("expired", null, now, "Approval window expired."),
+        Activity = item.Activity.Append(new ActivityInfo(now, "Workflow", "expired", "Approval deadline elapsed; execution remains blocked.")).ToArray()
+    };
+    return await store.ReplaceAsync(next, item.Version, ct) ? Results.Ok() : Results.Conflict();
+}).RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = "FunctionBearer" });
+
+app.MapPost("/api/cases/{id}/invalidate", async (string id, VersionRequest request, HttpContext http, ICaseStore store,
+    IEvidenceStore evidence, ISourceReleaseStore sources, CancellationToken ct) =>
+{
+    if (!ValidMutation(http)) return Results.BadRequest(new { error = "Expected same-origin JSON and X-SupplyGuard-Request: 1." });
+    var item = await store.GetAsync(id, ct);
+    if (item is null) return Results.NotFound();
+    if (item.Version != request.Version) return Results.Conflict(new { error = "Case version changed.", current = item });
+    if (item.Receipt is not null) return Results.Conflict(new { error = "A simulated receipt is final and cannot be invalidated." });
+    var now = DateTimeOffset.UtcNow;
+    var refreshedSource = SyntheticSourceGenerator.Create(item.Scenario, now.AddMilliseconds(1));
+    try
+    {
+        await sources.PublishAsync(refreshedSource, ct);
+        await evidence.StoreReleaseAsync(refreshedSource, ct);
+    }
+    catch (Exception ex) when (ex is not OperationCanceledException)
+    {
+        app.Logger.LogError(ex, "Synthetic source republication failed for case {CaseId}.", id);
+        return Results.Problem("Synthetic source publication failed; existing case evidence remains unchanged.",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+    var next = item with
+    {
+        Version = item.Version + 1, UpdatedAt = now, Status = "open", Evidence = refreshedSource.Evidence,
+        Forecast = null, Criticality = null, Candidates = [], Allocation = [], Communication = null, Proposal = null,
+        Approval = new ApprovalInfo("notRequested", null, null, "Evidence invalidated; prior proposal is no longer executable."),
+        Receipt = null, Error = null,
+        Specialists = item.Specialists.Select(s => s with { Status = "queued", Summary = "Evidence invalidated; rerun required." }).ToArray(),
+        Activity = item.Activity.Append(new ActivityInfo(now, "Authorised user", "evidence", "Evidence fingerprint changed; approval and any prior proposal invalidated.")).ToArray()
+    };
+    return await store.ReplaceAsync(next, item.Version, ct) ? Results.Ok(next) : Results.Conflict(new { error = "Case changed while invalidating evidence." });
+}).RequireAuthorization();
+
+app.MapPost("/api/cases/{id}/execute", async (string id, ExecuteRequest request, HttpContext http, ICaseStore store, CancellationToken ct) =>
+{
+    if (!ValidMutation(http)) return Results.BadRequest(new { error = "Expected same-origin JSON and X-SupplyGuard-Request: 1." });
+    var item = await store.GetAsync(id, ct);
+    if (item is null) return Results.NotFound();
+    if (item.Receipt is not null)
+        return item.Proposal?.Hash == request.ProposalHash &&
+               (request.Version == item.Proposal.Version + 1 || request.Version == item.Version)
+            ? Results.Ok(item)
+            : Results.Conflict(new { error = "Receipt already exists for a different execution request.", current = item });
+    if (item.Version != request.Version) return Results.Conflict(new { error = "Case version changed.", current = item });
+    if (!SupplyRules.CanExecute(item, request.Version, request.ProposalHash, DateTimeOffset.UtcNow))
+        return Results.Conflict(new { error = "Approval, proposal, source evidence or allocation is stale; no action was simulated.", current = item });
+    var now = DateTimeOffset.UtcNow;
+    var receipt = new ReceiptInfo($"sim-{Guid.NewGuid():N}", now, true);
+    var next = item with
+    {
+        Version = item.Version + 1, UpdatedAt = now, Status = "simulated", Receipt = receipt,
+        Activity = item.Activity.Append(new ActivityInfo(now, "Simulator", "receipt", "Simulation receipt recorded. No supplier, inventory or external system was written.")).ToArray()
+    };
+    return await store.ReplaceAsync(next, item.Version, ct) ? Results.Ok(next) : Results.Conflict(new { error = "Case changed during simulation." });
+}).RequireAuthorization();
+
+app.MapGet("/api/cases/{id}/evidence", async (string id, ICaseStore store, CancellationToken ct) =>
+{
+    var item = await store.GetAsync(id, ct);
+    return item is null ? Results.NotFound() : Results.Ok(new { caseId = item.Id, version = item.Version, isSynthetic = true, source = item.Evidence, facts = new { item.Product, item.Stock, item.Forecast, item.Criticality, item.Candidates, item.Allocation, item.Communication }, trace = item.Activity, metrics = item.Metrics, proposal = item.Proposal, approval = item.Approval, receipt = item.Receipt });
+}).RequireAuthorization();
+app.MapGet("/api/architecture.svg", (IWebHostEnvironment env) =>
+{
+    var deployed = env.WebRootPath is null ? null : Path.Combine(env.WebRootPath, "architecture.svg");
+    if (deployed is not null && File.Exists(deployed)) return Results.File(deployed, "image/svg+xml");
+    var source = Path.GetFullPath(Path.Combine(env.ContentRootPath, "..", "..", "docs", "architecture", "supplyguard-architecture.svg"));
+    return File.Exists(source) ? Results.File(source, "image/svg+xml") : Results.NotFound();
+}).RequireAuthorization();
+app.MapGet("/auth/login", (HttpContext http) =>
+{
+    if (builder.Environment.IsDevelopment() && profile == "Replay") return Results.Ok(new { profile = "Development + Replay" });
+    return Results.Challenge(new Microsoft.AspNetCore.Authentication.AuthenticationProperties { RedirectUri = "/" },
+        new[] { OpenIdConnectDefaults.AuthenticationScheme });
+}).AllowAnonymous();
+app.MapPost("/auth/logout", (HttpContext http) =>
+{
+    if (!ValidMutation(http)) return Results.BadRequest(new { error = "Expected same-origin request." });
+    return Results.SignOut(new Microsoft.AspNetCore.Authentication.AuthenticationProperties { RedirectUri = "/" },
+        new[] { Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme });
+}).RequireAuthorization();
+app.MapFallbackToFile("index.html").AllowAnonymous();
+app.Run();
+
+static bool IsAllowed(ClaimsPrincipal user, IConfiguration configuration)
+{
+    static string? Find(ClaimsPrincipal p, params string[] names) =>
+        p.Claims.FirstOrDefault(c => names.Contains(c.Type, StringComparer.OrdinalIgnoreCase))?.Value;
+    return string.Equals(Find(user, "oid", "http://schemas.microsoft.com/identity/claims/objectidentifier"),
+               configuration["Authentication:AllowedUserObjectId"], StringComparison.OrdinalIgnoreCase) &&
+           string.Equals(Find(user, "tid", "http://schemas.microsoft.com/identity/claims/tenantid"),
+               configuration["Authentication:TenantId"], StringComparison.OrdinalIgnoreCase);
+}
+
+static bool IsFunctionCaller(ClaimsPrincipal user, IConfiguration config)
+{
+    static string? Find(ClaimsPrincipal p, params string[] names) =>
+        p.Claims.FirstOrDefault(c => names.Contains(c.Type, StringComparer.OrdinalIgnoreCase))?.Value;
+    return string.Equals(Find(user, "oid", "http://schemas.microsoft.com/identity/claims/objectidentifier"),
+               config["Workflow:FunctionIdentityObjectId"], StringComparison.OrdinalIgnoreCase) &&
+           string.Equals(Find(user, "tid", "http://schemas.microsoft.com/identity/claims/tenantid"),
+               config["Authentication:TenantId"], StringComparison.OrdinalIgnoreCase);
+}
+
+static bool ValidMutation(HttpContext context)
+{
+    if (context.Request.Headers["X-SupplyGuard-Request"] != "1") return false;
+    if (!context.Request.HasJsonContentType()) return false;
+    if (context.Request.Headers["Origin"].Count > 0)
+    {
+        if (!Uri.TryCreate(context.Request.Headers["Origin"], UriKind.Absolute, out var origin) ||
+            !string.Equals(origin.Authority, context.Request.Host.Value, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(origin.Scheme, context.Request.Scheme, StringComparison.OrdinalIgnoreCase)) return false;
+    }
+    return true;
+}
