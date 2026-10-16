@@ -2,22 +2,21 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createCase, decide, execute, getWorkspace, investigate, invalidate } from './api';
 import type { SupplyCase, Workspace } from './contracts';
 
-type Tab = 'operations' | 'evidence' | 'architecture' | 'readiness';
-const specialistNames = ['Prediction', 'Criticality', 'Sourcing', 'Allocation', 'Communication'];
 const fmt = (date: string) => new Date(date).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 const readable = (value: string) => value.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ');
 const running = (item: SupplyCase) => /investigat|running|queued/i.test(item.status);
-const statusTone = (status: string) => /fail|reject|error|invalid|block/i.test(status) ? 'danger'
-  : /complet|approv|resolv|passed|ready|simulat/i.test(status) ? 'success'
-    : /pending|review|escalat|warning|stale/i.test(status) ? 'warning' : 'neutral';
+const statusTone = (status: string) => /fail|reject|error|invalid|block|critical|high|stockout/i.test(status) ? 'danger'
+  : /pending|review|awaiting|escalat|warning|stale|moderate|medium/i.test(status) ? 'warning'
+    : /complet|approved|resolved|passed|ready|simulat|low/i.test(status) ? 'success' : 'neutral';
 
 export default function App() {
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>('operations');
+  const [selectedMedicine, setSelectedMedicine] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [scenario, setScenario] = useState('normal-shortage');
+  const [newMedicine, setNewMedicine] = useState('MED-1042');
   const [note, setNote] = useState('');
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
   const mounted = useRef(true);
@@ -27,7 +26,7 @@ export default function App() {
     if (!mounted.current) return;
     setWorkspace(next);
     setLastRefresh(new Date());
-    setSelected(current => current ?? next.cases[0]?.id ?? null);
+    setSelectedMedicine(current => current ?? next.medicines[0]?.id ?? null);
   }, []);
   useEffect(() => {
     mounted.current = true;
@@ -51,7 +50,8 @@ export default function App() {
 
   const current = workspace?.cases.find(item => item.id === selected);
   const cases = workspace?.cases ?? [];
-  const active = cases.filter(item => running(item)).length;
+  const medicines = workspace?.medicines ?? [];
+  const highRisk = medicines.filter(item => item.outlook.forecast.some(week => week.week <= 8 && week.netStock <= 0)).length;
   const pending = cases.filter(item => item.proposal && !item.receipt && !/approved|rejected/i.test(item.approval?.status ?? '')).length;
   const completed = cases.filter(item => item.receipt).length;
 
@@ -60,86 +60,232 @@ export default function App() {
       <a className="brand" href="/" aria-label="SupplyGuard Copilot home"><span className="brand-mark">S</span><span>SupplyGuard<small>COPILOT</small></span></a>
       <div className="workspace-label">MEDICINE SUPPLY OPERATIONS</div>
       <nav aria-label="Main navigation">
-        {([['operations', '◈', 'Operations'], ['evidence', '▤', 'Evidence register'], ['architecture', '▦', 'Azure architecture'], ['readiness', '◎', 'Readiness & limits']] as const)
-          .map(([id, icon, label]) => <button key={id} className={tab === id ? 'nav active' : 'nav'} onClick={() => setTab(id)} aria-current={tab === id ? 'page' : undefined}><span>{icon}</span>{label}</button>)}
+        <button className="nav active" aria-current="page"><span>◈</span>Medicine overview</button>
       </nav>
       <div className="sidebar-bottom">
-        <span className="status-dot" />Synthetic environment
-        <p>No patient data.<br />No live partner actions.</p>
+        <span className="status-dot" />Demonstration workspace
+        <p>Sample stock information only.<br />No live orders or messages.</p>
         <div className="avatar">{workspace?.user.name?.slice(0, 1) ?? 'S'}</div>
         <strong>{workspace?.user.name ?? 'Authenticating'}</strong>
-        <small>{workspace?.user.email ?? 'Entra-protected workspace'}</small>
+        <small>Medicine supply team</small>
       </div>
     </aside>
     <main>
-      <header className="topbar"><span>Norwegian medicines / <strong>Capstone workspace</strong></span>{!workspace && <a className="button primary" href="/auth/login">Sign in with Microsoft</a>}<span className="pill neutral">{workspace?.runtime.profile ?? 'Connecting'}</span></header>
+      <header className="topbar"><span>Medicine supply / <strong>Overview</strong></span>{!workspace && <a className="button primary" href="/auth/login">Sign in with Microsoft</a>}<span className="employee-context">{workspace?.user.name ?? 'Connecting to workspace'}</span></header>
       <div className="page">
-        <div className="safety-banner"><span>!</span><div><strong>Synthetic demonstrator</strong> — recommendations are nonbinding. Clinical rules and all external action receipts are simulated; no stock is moved or message sent.</div></div>
-        <div className="page-heading"><div><div className="eyebrow">EVIDENCE FIRST. HUMAN CONTROL.</div><h1>{tab === 'operations' ? 'Supply operations' : tab === 'evidence' ? 'Evidence register' : tab === 'architecture' ? 'Azure architecture' : 'Readiness & limitations'}</h1><p>{tab === 'operations' ? 'Investigate supply risk. Review the evidence. Authorise a simulation.' : 'Traceable design, clear boundaries and no hidden production claims.'}</p></div><button className="button secondary" onClick={() => void act(refresh)} disabled={busy}>↻ Refresh</button></div>
+        <div className="safety-banner"><span>!</span><div><strong>Demonstration data</strong> — stock figures and forecasts are illustrative. Recommendations require staff review; no orders are placed and no messages are sent.</div></div>
+        <div className="page-heading"><div><div className="eyebrow">MEDICINE SUPPLY TEAM</div><h1>Medicine availability</h1><p>See current stock snapshots, spot potential shortages and review cases that need attention.</p></div><div className="heading-actions"><HeroIllustration /><button className="button secondary" onClick={() => void act(refresh)} disabled={busy}>↻ Refresh</button></div></div>
         {error && <div className="error" role="alert"><strong>Operation not confirmed.</strong> {error}<button onClick={() => setError(null)} aria-label="Dismiss error">×</button></div>}
         {!workspace && !error && <div className="loading"><div className="spinner" />Connecting to the authenticated workspace…</div>}
         {workspace && <>
-          <div className="runtime-strip"><span><span className="status-dot" />{workspace.runtime.workflow}</span><span>Model <strong>{workspace.runtime.model || 'Not configured'}</strong></span><span>{workspace.runtime.geography}</span><span title={workspace.runtime.modelVersion}>Version {workspace.runtime.modelVersion || 'Not configured'}</span></div>
-          {tab === 'operations' && <>
-            <div className="stats"><Stat label="Tracked cases" value={cases.length} note="Versioned synthetic scenarios" /><Stat label="Investigations running" value={active} note="Bounded specialist workflow" /><Stat label="Awaiting review" value={pending} note="Evidence-bound proposals" /><Stat label="Simulated receipts" value={completed} note="Zero real-world actions" /></div>
-            <div className="operations-grid">
+          <div className="stats"><Stat label="Medicines in overview" value={medicines.length} note="Six months of synthetic history" /><Stat label="Shortfall within 8 weeks" value={highRisk} note="Fitted demand + planned deliveries" /><Stat label="Awaiting your review" value={pending} note="Recommendations need a decision" /><Stat label="Completed simulations" value={completed} note="No real-world actions taken" /></div>
+          <AvailabilityOverview medicines={medicines} cases={cases} selected={selectedMedicine} busy={busy}
+            onSelect={id => { setSelectedMedicine(id); setSelected(cases.find(item => item.product.code === id)?.id ?? null); setNote(''); }}
+            onAssess={id => { const existing = cases.find(item => item.product.code === id); if (existing) { setSelected(existing.id); return; } void act(async () => { const item = await createCase('normal-shortage', id); setSelected(item.id); setSelectedMedicine(id); }); }} />
+          <div className="operations-grid">
               <section className="panel case-panel"><div className="panel-header"><h2>Shortage cases</h2><span className="count">{cases.length}</span></div>
-                <div className="new-case"><label htmlFor="scenario">Create a synthetic case</label><select id="scenario" value={scenario} onChange={event => setScenario(event.target.value)} disabled={busy}>{workspace.scenarios.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><p>{workspace.scenarios.find(item => item.id === scenario)?.description}</p><button className="button primary" disabled={busy} onClick={() => void act(async () => { const item = await createCase(scenario); setSelected(item.id); })}>+ Create case</button></div>
-                <div className="case-list">{cases.length === 0 && <div className="empty">No cases yet. Create a scenario to begin.</div>}{cases.map(item => <button key={item.id} className={selected === item.id ? 'case-card selected' : 'case-card'} onClick={() => { setSelected(item.id); setNote(''); }}><div className="row"><span className="case-code">{item.product.code}</span><Badge status={item.status} /></div><strong>{item.product.name}</strong><span>{item.product.strength} · {item.product.formulation}</span><div className="row case-meta"><span>{item.stock.daysCover.toFixed(1)} days cover</span><span>v{item.version}</span></div></button>)}</div>
+                <details className="demo-controls"><summary>Add a sample case</summary><div className="new-case"><label htmlFor="medicine">Choose medicine</label><select id="medicine" value={newMedicine} onChange={event => setNewMedicine(event.target.value)} disabled={busy}>{medicines.map(item => <option key={item.id} value={item.id}>{item.product.name} · {item.product.strength}</option>)}</select><label htmlFor="scenario">Choose a sample scenario</label><select id="scenario" value={scenario} onChange={event => setScenario(event.target.value)} disabled={busy}>{workspace.scenarios.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><p>{workspace.scenarios.find(item => item.id === scenario)?.description}</p><button className="button primary" disabled={busy} onClick={() => void act(async () => { const item = await createCase(scenario, newMedicine); setSelected(item.id); setSelectedMedicine(newMedicine); })}>+ Add case</button></div></details>
+                <div className="case-list">{cases.length === 0 && <div className="empty">No cases have been assessed. Choose a medicine above to begin.</div>}{cases.map(item => <button key={item.id} className={selected === item.id ? 'case-card selected' : 'case-card'} onClick={() => { setSelected(item.id); setSelectedMedicine(item.product.code); setNote(''); }}><div className="row"><span className="case-code">{item.product.code}</span><Badge status={item.status} /></div><strong>{item.product.name}</strong><span>{item.product.strength} · {item.product.formulation}</span><div className="row case-meta"><span>{item.stock.daysCover.toFixed(1)} days cover</span><span>v{item.version}</span></div></button>)}</div>
               </section>
-              <div className="case-workspace">{current ? <CaseWorkspace item={current} busy={busy} note={note} setNote={setNote} act={act} /> : <section className="panel welcome"><div className="welcome-icon">◈</div><h2>From supply signal to reviewed action</h2><p>Create a case to investigate a reproducible synthetic shortage. Five specialists expose their evidence, proposals and limits before you make a decision.</p><div className="journey">Forecast → Assess → Source → Allocate → Draft</div><p className="muted">A case starts empty. Outputs appear only after an investigation runs.</p></section>}</div>
-            </div>
-          </>}
-          {tab === 'evidence' && <section className="panel"><div className="panel-header"><h2>Versioned case evidence</h2><span className="pill neutral">Source-linked</span></div><p className="section-copy">Hashes identify captured records; they are not independent proof of clinical validity. Download a bundle for the full case, observed tool trace and runtime metadata.</p>{cases.length === 0 && <div className="empty">Evidence appears when a synthetic case is created.</div>}{cases.map(item => <div className="evidence-group" key={item.id}><div className="row"><h3>{item.title}</h3><a className="button secondary" href={`/api/cases/${encodeURIComponent(item.id)}/evidence`} download>↓ Evidence bundle</a></div><EvidenceList item={item} /></div>)}</section>}
-          {tab === 'architecture' && <section className="panel architecture"><div className="panel-header"><h2>Six logical components. Explicit safety boundaries.</h2><a className="button secondary" href="/api/architecture.svg" target="_blank" rel="noreferrer">Open drawing ↗</a></div><img src="/api/architecture.svg" alt="SupplyGuard architecture: staff browser to App Service; Durable Functions coordinates Foundry inference, SQL, ADLS and evidence Blob Storage. Entra and Monitor are cross-cutting." /><div className="callout"><strong>Design versus deployment</strong><p>The drawing must be read with its verification label. Private networking, resilience and deployed resources are not inferred from icons. Fabric, API Management, Service Bus and AI Search are optional extensions, not hidden dependencies.</p></div></section>}
-          {tab === 'readiness' && <section className="panel"><div className="panel-header"><h2>What this demonstration does—and does not—prove</h2></div><div className="readiness-grid">{workspace.readiness.map(item => <article key={item.name}><Badge status={item.status} /><h3>{item.name}</h3><p>{item.detail}</p></article>)}</div><div className="callout"><strong>Explicit non-goals</strong><p>No patient-specific treatment, dose conversion, statutory reporting, real purchasing or clinical validation. Simulated pharmacist feedback is fictional scenario input, not an interview or endorsement. Synthetic measurements do not establish patient outcomes.</p></div></section>}
+              <div className="case-workspace">{current ? <CaseWorkspace item={current} busy={busy} note={note} setNote={setNote} act={act} /> : <section className="panel welcome"><div className="welcome-icon">◈</div><h2>Review a medicine case</h2><p>Select a case to see its stock position, shortage outlook, suggested alternatives and draft messages.</p><div className="journey">Check stock → Review options → Decide</div><p className="muted">Recommendations are for demonstration only. Nothing is ordered or sent.</p></section>}</div>
+          </div>
         </>}
-        <footer><span>SupplyGuard Copilot · Bounded autonomy, accountable decisions</span><span>{lastRefresh ? `Updated ${lastRefresh.toLocaleTimeString('en-GB')}` : 'Not synchronised'}</span></footer>
+        <footer><span>SupplyGuard · Staff review required</span><span>{lastRefresh ? `Updated ${lastRefresh.toLocaleTimeString('en-GB')}` : 'Not synchronised'}</span></footer>
       </div>
     </main>
   </div>;
 }
 
+function HeroIllustration() {
+  return <svg className="hero-illustration" viewBox="0 0 250 150" role="img" aria-label="A cheerful superhero capsule watches over a medicine stock box">
+    <ellipse cx="131" cy="133" rx="88" ry="9" fill="var(--hero-shadow)" />
+    <path d="M94 80c-25 9-33 31-47 48 23 2 47-2 62-20l12-21z" fill="var(--hero-cape)" />
+    <path d="M137 87c13-5 22-1 30 7l16 17-19 6-18-12-17 2z" fill="var(--hero-cape)" />
+    <path d="M108 55c0-12 10-22 22-22h10c12 0 22 10 22 22v30c0 12-10 22-22 22h-10c-12 0-22-10-22-22z" fill="var(--hero-pill)" stroke="var(--hero-line)" strokeWidth="3" />
+    <path d="M108 70h54v15c0 12-10 22-22 22h-10c-12 0-22-10-22-22z" fill="var(--hero-pill-half)" />
+    <path d="M135 34v70" stroke="var(--hero-line)" strokeWidth="3" />
+    <circle cx="124" cy="61" r="2.7" fill="var(--hero-face)" /><circle cx="145" cy="61" r="2.7" fill="var(--hero-face)" />
+    <path d="M125 73c4 5 11 5 15 0" fill="none" stroke="var(--hero-face)" strokeLinecap="round" strokeWidth="2.5" />
+    <path d="m135 18 5 9 10 1-7 7 2 10-10-5-9 5 2-10-7-7 10-1z" fill="var(--hero-star)" />
+    <path d="M35 114h31v19H35z" fill="var(--hero-box)" stroke="var(--hero-line)" strokeWidth="2" /><path d="M35 114h31l-7-8H43z" fill="var(--hero-box-top)" stroke="var(--hero-line)" strokeWidth="2" />
+    <path d="M50 115v17" stroke="var(--hero-line)" strokeWidth="2" /><path d="M43 123h15" stroke="var(--hero-line)" strokeWidth="2" />
+    <path d="M160 28h65a10 10 0 0 1 10 10v16a10 10 0 0 1-10 10h-28l-10 9v-9h-27a10 10 0 0 1-10-10V38a10 10 0 0 1 10-10z" fill="var(--hero-bubble)" stroke="var(--hero-line)" strokeWidth="2" />
+    <text x="192" y="49" textAnchor="middle" fill="var(--hero-face)" fontFamily="Segoe UI, sans-serif" fontSize="11" fontWeight="700">Stock? On it!</text>
+    <circle cx="89" cy="52" r="3" fill="var(--hero-star)" /><circle cx="187" cy="99" r="4" fill="var(--hero-star)" />
+  </svg>;
+}
+
+function AvailabilityOverview({ medicines, cases, selected, busy, onSelect, onAssess }: { medicines: Workspace['medicines']; cases: SupplyCase[]; selected: string | null; busy: boolean; onSelect: (id: string) => void; onAssess: (id: string) => void }) {
+  const current = medicines.find(item => item.id === selected) ?? medicines[0];
+  const [horizon, setHorizon] = useState(13);
+
+  return <section className="panel availability-panel" aria-labelledby="availability-title">
+    <div className="availability-heading">
+      <div><span className="eyebrow">LONG-RANGE EARLY WARNING</span><h2 id="availability-title">Stock and shortage outlook</h2><p>See what is available today, how quickly it is being used and when future deliveries may no longer meet demand.</p></div>
+      <span className="pill neutral">Synthetic case data</span>
+    </div>
+    {medicines.length === 0 ? <div className="empty">No synthetic medicine snapshots are available.</div> : <>
+      <PortfolioChart medicines={medicines} selected={current?.id ?? null} horizon={horizon} onHorizon={setHorizon} onSelect={onSelect} />
+      <div className="availability-content">
+      <div className="availability-list" role="group" aria-label="Medicine stock snapshots">
+        <div className="availability-guide"><strong>Today vs the weeks ahead</strong><p>Stock lasts assumes no more deliveries. Forecast shortage includes planned deliveries and changing demand, so it can be much later.</p></div>
+        <div className="availability-columns" aria-hidden="true"><span>Medicine</span><span>Available now</span><span>Stock lasts</span><span>Forecast shortage</span></div>
+        {medicines.map(item => {
+          const coverDays = item.stock.dailyDemand > 0 ? item.stock.onHand / item.stock.dailyDemand : Number.POSITIVE_INFINITY;
+          const shortage = item.outlook.forecast.find(week => week.netStock <= 0);
+          const risk = shortage && shortage.week <= 8 ? 'high' : shortage ? 'moderate' : 'low';
+          const isSelected = item.id === current?.id;
+          return <button key={item.id} type="button" aria-pressed={isSelected} className={`availability-row${isSelected ? ' selected' : ''}`} onClick={() => onSelect(item.id)}>
+            <span className="medicine-name"><span className="medicine-icon" aria-hidden="true">Rx</span><span><strong>{item.product.name}</strong><small>{item.product.code} · {item.product.strength}</small></span></span>
+            <span className="availability-amount" data-label="Available now"><strong>{item.stock.onHand.toLocaleString('en-GB')} units</strong><small>{item.stock.dailyDemand.toLocaleString('en-GB')} units used each day</small></span>
+            <span className="availability-cover" data-label="Stock lasts"><strong>{Number.isFinite(coverDays) ? `${coverDays.toFixed(1)} days` : 'No current usage'}</strong><small>without deliveries</small></span>
+            <span className="availability-risk" data-label="Forecast shortage"><Badge status={risk} /><small>{shortage ? `In ${shortage.week} weeks` : 'None in 26 weeks'}</small></span>
+          </button>;
+        })}
+        <div className="availability-footnote"><strong>Warning key:</strong> High = forecast shortage within 8 weeks; Moderate = within 9–26 weeks; Low = none within 26 weeks. These are timing categories, not clinical severity or probabilities. Select a medicine for the calculation and charts. All figures are synthetic inventory units, not milligrams, patient counts or prescribing doses.</div>
+      </div>
+      {current && <StockRunway item={current} horizon={horizon} onHorizon={setHorizon} busy={busy} assessed={cases.some(item => item.product.code === current.id)} onAssess={onAssess} />}
+    </div></>}
+  </section>;
+}
+
+const medicineColours = ['#55e2c8', '#ffb36b', '#b7a0ff', '#ff8994', '#87bcff', '#e5dc6b'];
+
+function PortfolioChart({ medicines, selected, horizon, onHorizon, onSelect }: { medicines: Workspace['medicines']; selected: string | null; horizon: number; onHorizon: (value: number) => void; onSelect: (id: string) => void }) {
+  const series = medicines.map(item => [item.stock.onHand, ...item.outlook.forecast.slice(0, horizon).map(week => week.netStock)]);
+  const min = Math.min(0, ...series.flat());
+  const max = Math.max(1, ...series.flat());
+  const x = (week: number) => 65 + week / horizon * 790;
+  const y = (units: number) => 28 + (max - units) / (max - min) * 220;
+  return <section className="portfolio-outlook" aria-label="All medicines stock forecast">
+    <div className="portfolio-heading"><div><h3>All medicines: expected stock balance</h3><p>One coloured line per medicine. Click a medicine below or in the stock list for its own details and stock-duration chart.</p></div>
+      <label className="forecast-horizon">Show the next<select value={horizon} onChange={event => onHorizon(Number(event.target.value))}><option value={13}>3 months (13 weeks)</option><option value={26}>6 months (26 weeks)</option></select></label>
+    </div>
+    <svg className="portfolio-chart" viewBox="0 0 900 290" role="img" aria-label={`Projected stock balances for all ${medicines.length} medicines over ${horizon} weeks, including planned deliveries`}>
+      <title>Each coloured line shows one medicine's stock plus planned deliveries minus forecast usage</title>
+      <rect className="forecast-warning-window" x={x(6)} y={28} width={x(8) - x(6)} height={220} />
+      {[min, ...(min < 0 ? [0] : []), max].map((value, index) => <g key={index}><line className="chart-grid" x1={65} x2={855} y1={y(value)} y2={y(value)} /><text className="chart-label" x={57} y={y(value) + 4} textAnchor="end">{Math.round(value).toLocaleString('en-GB')}</text></g>)}
+      <line className="chart-stockout" x1={65} x2={855} y1={y(0)} y2={y(0)} />
+      {medicines.map((item, index) => <polyline key={item.id} fill="none" stroke={medicineColours[index % medicineColours.length]} strokeWidth={item.id === selected ? 4 : 2.5} strokeDasharray={index % 2 ? '9 4' : undefined} strokeLinejoin="round" points={series[index].map((units, week) => `${x(week)},${y(units)}`).join(' ')}><title>{item.product.name}{item.id === selected ? ' (selected)' : ''}</title></polyline>)}
+      {[[0, 'Now'], [6, '6 weeks'], [8, '8 weeks'], [horizon, `${horizon} weeks`]].map(([week, label]) => <text className="chart-label" key={label} x={x(Number(week))} y={274} textAnchor="middle">{label}</text>)}
+    </svg>
+    <div className="medicine-legend" role="group" aria-label="Choose medicine details">{medicines.map((item, index) => <button key={item.id} type="button" aria-pressed={item.id === selected} onClick={() => onSelect(item.id)}><span aria-hidden="true" style={{ background: medicineColours[index % medicineColours.length] }} /><strong>{item.product.name}</strong>{item.id === selected && <small>Selected</small>}</button>)}</div>
+    <p className="runway-note">Vertical axis: inventory units remaining, or unmet units below the red zero line. Amber shading marks weeks 6–8. Quantities differ by medicine; these lines do not compare doses or clinical importance. All lines include planned deliveries, with no uncertainty bands shown here.</p>
+  </section>;
+}
+
+function StockRunway({ item, horizon, onHorizon, busy, assessed, onAssess }: { item: Workspace['medicines'][number]; horizon: number; onHorizon: (value: number) => void; busy: boolean; assessed: boolean; onAssess: (id: string) => void }) {
+  const outlook = item.outlook;
+  const future = outlook.forecast.slice(0, horizon);
+  const shortage = future.find(week => week.netStock <= 0);
+  const stressed = future.find(week => week.stockLow <= 0);
+  const portfolioShortage = outlook.forecast.find(week => week.netStock <= 0);
+  const risk = portfolioShortage && portfolioShortage.week <= 8 ? 'high' : portfolioShortage ? 'moderate' : 'low';
+  const coverDays = item.stock.dailyDemand > 0 ? item.stock.onHand / item.stock.dailyDemand : null;
+  const nextDelivery = future.find(week => week.plannedReceipts > 0);
+  const units = (value: number) => value.toLocaleString('en-GB', { maximumFractionDigits: 0 });
+  const date = (value: string) => new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const snapshotDays = coverDays !== null ? Math.ceil(coverDays) + 1 : 7;
+  const snapshotStock = Array.from({ length: snapshotDays + 1 }, (_, day) => Math.max(0, item.stock.onHand - item.stock.dailyDemand * day));
+
+  return <div className="runway-card" aria-label={`Stock runway for ${item.product.name}`}>
+    <div className="runway-heading"><div><span className="eyebrow">SELECTED MEDICINE</span><h3>{item.product.name}</h3><p>{item.product.code} · {item.product.formulation}</p></div><Badge status={risk} /></div>
+    <dl className="stock-explainer">
+      <div><dt>Available today</dt><dd>{units(item.stock.onHand)} <small>units in stock</small></dd></div>
+      <div><dt>Current daily usage</dt><dd>{units(item.stock.dailyDemand)} <small>units used each day</small></dd></div>
+      <div><dt>Stock lasts without deliveries</dt><dd>{coverDays !== null ? coverDays.toFixed(1) : 'No current usage'} <small>{coverDays !== null ? 'days at current usage' : 'no depletion at this rate'}</small></dd></div>
+      <div><dt>Next planned delivery</dt><dd>{nextDelivery ? units(nextDelivery.plannedReceipts) : 'None'} <small>{nextDelivery ? `units in week ending ${date(nextDelivery.weekEnding)}` : 'in the selected period'}</small></dd></div>
+    </dl>
+    <p className="stock-calculation">{coverDays !== null ? `${units(item.stock.onHand)} units in stock ÷ ${units(item.stock.dailyDemand)} units used each day = ${coverDays.toFixed(1)} days of supply if no deliveries arrive.` : 'With no current daily usage, this stock does not deplete at the snapshot rate.'} This is today's snapshot, not the longer-range forecast below.</p>
+    <h4>How long today's stock lasts: {item.product.name}</h4>
+    <div className="snapshot-chart"><OutlookChart title={`Daily stock remaining for ${item.product.name}, with no further deliveries`} values={snapshotStock} lower={snapshotStock} upper={snapshotStock} labels={[[0, 'Today'], [snapshotDays, `Day ${snapshotDays}`]]} /></div>
+    <p className="runway-note">{coverDays !== null ? `Today's stock reaches zero after about ${coverDays.toFixed(1)} days at the current usage rate. ` : 'Stock remains unchanged at the current zero-usage rate. '}This small chart excludes all future deliveries. The weekly forecast below cannot rule out shortages between deliveries.</p>
+    <label className="forecast-horizon">Forecast horizon<select value={horizon} onChange={event => onHorizon(Number(event.target.value))}><option value={13}>3 months (13 weeks)</option><option value={26}>6 months (26 weeks)</option></select></label>
+    <div className="runway-callout"><strong>{shortage ? `Expected shortage in ${shortage.week} weeks · week ending ${date(shortage.weekEnding)}` : `No forecast shortage within ${horizon} weeks`}</strong><span>{shortage ? `By that week's end, forecast demand exceeds available stock and planned deliveries by about ${units(Math.ceil(-shortage.netStock))} units. ` : 'Planned deliveries are sufficient to meet the central demand forecast at each week end. '}{stressed ? `If demand is higher, the first shortfall could be in week ${stressed.week}. ` : ''}This is a synthetic scenario, not a guaranteed outcome; shortages within a week remain possible.</span></div>
+    <h4>Will stock and deliveries meet demand?</h4>
+    <p className="runway-note">Each week: previous balance + planned deliveries − forecast usage. Above zero: units remaining. At zero: no spare stock. Below zero: units needed but not supplied.</p>
+    <OutlookChart title={`Projected net stock for ${item.product.name}`} values={[item.stock.onHand, ...future.map(week => week.netStock)]}
+      lower={[item.stock.onHand, ...future.map(week => week.stockLow)]} upper={[item.stock.onHand, ...future.map(week => week.stockHigh)]}
+      warningWindow labels={[[0, 'Now'], [6, '6 weeks'], [8, '8 weeks'], [horizon, `${horizon} weeks`]]} />
+    <p className="runway-note">Highlighted: 6–8-week warning window. Below zero = cumulative unmet units, not physical negative stock. Stock shading is a stress envelope, not a probability.</p>
+    <details className="forecast-evidence"><summary>Forecast evidence, deliveries and limitations</summary>
+      <h4>Units needed each week: history and forecast</h4>
+      <p>Left of Now: six months of recorded synthetic usage. Right of Now: estimated future usage. A rising line means more units are expected to be needed each week.</p>
+      <OutlookChart title={`Weekly demand history and forecast for ${item.product.name}`} values={[...outlook.history.map(week => week.demand), ...future.map(week => week.demand)]}
+        lower={[...outlook.history.map(week => week.demand), ...future.map(week => week.demandLow)]}
+        upper={[...outlook.history.map(week => week.demand), ...future.map(week => week.demandHigh)]} split={25}
+        labels={[[0, '25 weeks ago'], [25, 'Now'], [25 + horizon, `In ${horizon} weeks`]]} />
+      <div className="chart-legend"><span><i className="legend-stock" />History / fitted forecast</span><span>Shading: demand range estimate</span></div>
+      <p>Fitted demand trend: {outlook.weeklyTrend.toLocaleString('en-GB')} units/week. Training window: {date(outlook.history[0].weekEnding)} to {date(outlook.asOf)}.</p>
+      <p>Rolling-origin backtest: lower weighted absolute percentage error is better. Baseline repeats the last observed weekly demand. Each fit uses only observations before its test origin.</p>
+      <table><thead><tr><th>Ahead</th><th>Tests</th><th>Fitted error</th><th>Baseline error</th></tr></thead><tbody>{outlook.backtests.map(test => <tr key={test.horizonWeeks}><td>{test.horizonWeeks} weeks</td><td>{test.origins}</td><td>{test.modelWape}%</td><td>{test.baselineWape}%</td></tr>)}</tbody></table>
+      <p>{outlook.limitations} This is a small statistical learning demonstrator, not a validated clinical or production forecasting system. The existing case assessment still uses its separate snapshot rules.</p>
+      <div className="table-scroll"><table><caption>Weekly forecast, all quantities in inventory units. A negative balance means unmet demand.</caption><thead><tr><th>Week ending</th><th>Expected usage</th><th>Planned deliveries</th><th>End-of-week balance</th></tr></thead><tbody>{future.map(week => <tr key={week.week}><td>{week.week} · {date(week.weekEnding)}</td><td>{Math.round(week.demand)}</td><td>{week.plannedReceipts}</td><td>{Math.round(week.netStock)}</td></tr>)}</tbody></table></div>
+      <h4>Synthetic historical observations</h4><div className="table-scroll"><table><thead><tr><th>Week ending</th><th>Demand</th><th>Receipts</th><th>Supplier lead</th></tr></thead><tbody>{outlook.history.map(week => <tr key={week.weekEnding}><td>{date(week.weekEnding)}</td><td>{week.demand}</td><td>{week.receivedUnits}</td><td>{week.supplierLeadDays}d</td></tr>)}</tbody></table></div>
+    </details>
+    <p className="runway-note">The case button below opens a separate current-stock supplier assessment; it does not run or approve this long-range forecast.</p>
+    <button className="button primary assess-button" type="button" disabled={busy} onClick={() => onAssess(item.id)}>{assessed ? 'Review existing medicine case' : 'Create a risk assessment'}</button>
+  </div>;
+}
+
+function OutlookChart({ title, values, lower, upper, labels, split, warningWindow }: { title: string; values: number[]; lower: number[]; upper: number[]; labels: [number, string][]; split?: number; warningWindow?: boolean }) {
+  const min = Math.min(0, ...lower);
+  const max = Math.max(1, ...upper);
+  const x = (index: number) => 54 + index / (values.length - 1) * 528;
+  const y = (value: number) => 18 + (max - value) / (max - min) * 175;
+  const points = (numbers: number[]) => numbers.map((value, i) => `${x(i)},${y(value)}`).join(' ');
+  const band = `${points(upper)} ${lower.map((value, i) => `${x(i)},${y(value)}`).reverse().join(' ')}`;
+  const ticks = min < 0 ? [min, 0, max] : [0, max / 2, max];
+  return <svg className="runway-chart" viewBox="0 0 610 230" role="img" aria-label={title}>
+    <title>{title}</title>
+    {warningWindow && <rect className="forecast-warning-window" x={x(6)} y={18} width={x(8) - x(6)} height={175} />}
+    {ticks.map((tick, i) => <g key={i}><line className="chart-grid" x1={54} x2={582} y1={y(tick)} y2={y(tick)} /><text className="chart-label" x={48} y={y(tick) + 4} textAnchor="end">{Math.round(tick).toLocaleString('en-GB')}</text></g>)}
+    <polygon className="forecast-band" points={band} />
+    <line className={warningWindow ? 'chart-stockout' : 'chart-grid'} x1={54} x2={582} y1={y(0)} y2={y(0)} />
+    {split !== undefined && <line className="chart-grid" x1={x(split)} x2={x(split)} y1={18} y2={193} />}
+    <polyline className="chart-line" points={points(values)} />
+    {labels.map(([index, text]) => <text key={text} className="chart-label" x={x(index)} y={219} textAnchor="middle">{text}</text>)}
+  </svg>;
+}
+
 function CaseWorkspace({ item, busy, note, setNote, act }: { item: SupplyCase; busy: boolean; note: string; setNote: (value: string) => void; act: (operation: () => Promise<unknown>) => Promise<void> }) {
-  const [detailTab, setDetailTab] = useState<'findings' | 'activity' | 'drafts'>('findings');
+  const [detailTab, setDetailTab] = useState<'findings' | 'drafts'>('findings');
   const isRunning = running(item);
   const approved = item.approval?.status.toLowerCase() === 'approved';
   const canInvestigate = /^(open|failed)$/i.test(item.status);
   const canReview = !!item.proposal && item.status === 'awaitingApproval' && item.approval?.status === 'pending' && !item.receipt;
   return <>
     <section className="panel detail-header">
-      <div className="row"><span className="eyebrow">CASE {item.id.slice(0, 8).toUpperCase()}</span><Badge status={item.status} /></div>
+      <div className="row"><span className="eyebrow">CURRENT-STOCK CASE {item.id.slice(0, 8).toUpperCase()}</span><Badge status={item.status} /></div>
       <h2>{item.title}</h2><p>{item.product.name} · {item.product.strength} · {item.product.formulation} · {item.product.route}</p>
       <div className="stock-strip"><div><small>On hand</small><strong>{item.stock.onHand.toLocaleString('en-GB')} <em>units</em></strong></div><div><small>Daily demand</small><strong>{item.stock.dailyDemand} <em>units</em></strong></div><div><small>Stock cover</small><strong>{item.stock.daysCover.toFixed(1)} <em>days</em></strong></div></div>
-      <div className="row"><span className="muted">Observed {fmt(item.stock.observedAt)} · version {item.version}</span><button className="button primary" disabled={busy || !canInvestigate || !!item.receipt} onClick={() => void act(() => investigate(item))}>{isRunning ? 'Investigation running…' : 'Run investigation'}</button></div>
+      <div className="row"><span className="muted">Stock information updated {fmt(item.stock.observedAt)}</span><button className="button primary" disabled={busy || !canInvestigate || !!item.receipt} onClick={() => void act(() => investigate(item))}>{isRunning ? 'Checking supply risk…' : 'Check shortage risk'}</button></div>
       {item.error && <div className="error" role="alert">{item.error}</div>}
     </section>
-    <section className="panel specialists"><div className="panel-header"><h2>Specialist workflow</h2><span className="muted">Observable activity—not chain-of-thought</span></div><div className="specialist-grid">{specialistNames.map((name, index) => { const specialist = item.specialists.find(s => s.name.toLowerCase() === name.toLowerCase()); return <div className="specialist" key={name}><span className="step">{index + 1}</span><strong>{name}</strong><Badge status={specialist?.status ?? 'notRun'} /><p>{specialist?.summary ?? 'Not run. No output generated.'}</p></div>; })}</div></section>
     <section className="panel">
-      <div className="detail-tabs">{(['findings', 'activity', 'drafts'] as const).map(id => <button key={id} className={detailTab === id ? 'active' : ''} onClick={() => setDetailTab(id)}>{id === 'findings' ? 'Evidence & findings' : id === 'activity' ? `Agent activity (${item.activity.length})` : 'Bilingual drafts'}</button>)}</div>
+      <div className="detail-tabs">{(['findings', 'drafts'] as const).map(id => <button key={id} className={detailTab === id ? 'active' : ''} onClick={() => setDetailTab(id)}>{id === 'findings' ? 'Recommendation details' : 'Message drafts'}</button>)}</div>
       {detailTab === 'findings' && <div className="findings">
-        <div className="findings-metrics"><div><span>Forecast risk</span><strong>{item.forecast?.risk ?? 'Not assessed'}</strong><small>{item.forecast ? `${item.forecast.daysUntilStockout.toFixed(1)} days · ${item.forecast.method}` : 'Numerical forecast tool'}</small></div><div><span>Criticality</span><strong>{item.criticality?.level ?? 'Not assessed'}</strong><small>{item.criticality ? `Score ${item.criticality.score} · synthetic rubric` : 'Not a clinical determination'}</small></div></div>
+        <div className="findings-metrics"><div><span>Shortage outlook</span><strong>{item.forecast?.risk ?? 'Not assessed'}</strong><small>{item.forecast ? `About ${item.forecast.daysUntilStockout.toFixed(0)} days of stock at current demand` : 'Run an assessment for a recommendation'}</small></div><div><span>Priority</span><strong>{item.criticality?.level ?? 'Not assessed'}</strong><small>Operational prioritisation only; not a clinical decision.</small></div></div>
         {item.criticality && <ul className="factors">{item.criticality.factors.map(factor => <li key={factor}>{factor}</li>)}</ul>}
-        <h3>Candidate alternatives</h3>{item.candidates.length === 0 ? <p className="muted">No candidates retrieved yet.</p> : <div className="table-scroll"><table><thead><tr><th>Supplier / product</th><th>Compatibility</th><th>Supply</th><th>Decision</th></tr></thead><tbody>{item.candidates.map(candidate => <tr key={candidate.id}><td><strong>{candidate.supplier}</strong><small>{candidate.productCode}</small></td><td>{candidate.strength}<small>{candidate.formulation} · {candidate.route}</small></td><td>{candidate.availableUnits} units<small>{candidate.leadDays} day lead · {fmt(candidate.observedAt)}</small></td><td><Badge status={candidate.eligible ? 'Eligible' : 'Rejected'} /><small>{candidate.reason}</small></td></tr>)}</tbody></table></div>}
-        <h3>Constrained allocation proposal</h3>{item.allocation.length === 0 ? <p className="muted">No allocation generated. The model cannot override stock constraints.</p> : <div className="allocations">{item.allocation.map(row => <div key={row.region}><div className="row"><strong>{row.region}</strong><span>{row.allocated} / {row.demand} units</span></div><div className="bar"><span style={{ width: `${row.demand > 0 ? Math.min(100, row.allocated / row.demand * 100) : 0}%` }} /></div></div>)}</div>}
+        <h3>Possible supply alternatives</h3>{item.candidates.length === 0 ? <p className="muted">No alternatives checked yet.</p> : <div className="table-scroll"><table><thead><tr><th>Supplier / product</th><th>Compatibility</th><th>Supply</th><th>Decision</th></tr></thead><tbody>{item.candidates.map(candidate => <tr key={candidate.id}><td><strong>{candidate.supplier}</strong><small>{candidate.productCode}</small></td><td>{candidate.strength}<small>{candidate.formulation} · {candidate.route}</small></td><td>{candidate.availableUnits} units<small>{candidate.leadDays} day lead · {fmt(candidate.observedAt)}</small></td><td><Badge status={candidate.eligible ? 'Eligible' : 'Rejected'} /><small>{candidate.reason}</small></td></tr>)}</tbody></table></div>}
+        <h3>Suggested regional distribution</h3>{item.allocation.length === 0 ? <p className="muted">No distribution has been suggested yet.</p> : <div className="allocations">{item.allocation.map(row => <div key={row.region}><div className="row"><strong>{row.region}</strong><span>{row.allocated} / {row.demand} units</span></div><div className="bar"><span style={{ width: `${row.demand > 0 ? Math.min(100, row.allocated / row.demand * 100) : 0}%` }} /></div></div>)}</div>}
         <h3>Captured evidence</h3><EvidenceList item={item} />
       </div>}
-      {detailTab === 'activity' && <div className="activity"><div className="trace-metrics"><span>{item.metrics.modelCalls} model calls</span><span>{item.metrics.toolCalls} tool calls</span><span>{item.metrics.inputTokens + item.metrics.outputTokens} tokens</span><span>{(item.metrics.durationMs / 1000).toFixed(1)}s</span></div>{item.activity.length === 0 ? <p className="empty">No activity recorded. Start an investigation.</p> : item.activity.map((event, index) => <div className="event" key={`${event.at}-${index}`}><span className="event-dot" /><div><div className="row"><strong>{event.specialist}</strong><time>{fmt(event.at)}</time></div><span className="event-kind">{event.kind}</span><p>{event.message}</p></div></div>)}</div>}
       {detailTab === 'drafts' && (item.communication ? <div className="draft-grid"><article><div className="row"><h3>English</h3><Badge status="Draft" /></div><p>{item.communication.english}</p></article><article><div className="row"><h3>Norsk</h3><Badge status="Draft" /></div><p lang="nb">{item.communication.norwegian}</p></article><div className="callout">Not sent. Requires clinical and communications review. Professional translation has not been validated.</div></div> : <p className="empty">No communication generated. Nothing has been sent.</p>)}
     </section>
-    <section className="panel approval-panel"><div className="panel-header"><h2>Human decision boundary</h2><Badge status={item.approval?.status ?? 'No proposal'} /></div>
-      {item.proposal ? <><p>{item.proposal.summary}</p><div className="proposal-meta"><span>Proposal v{item.proposal.version}</span><span>Expires {fmt(item.proposal.expiresAt)}</span><code title={item.proposal.hash}>{item.proposal.hash.slice(0, 20)}…</code></div>
-        <label htmlFor="review-note">Reviewer rationale</label><textarea id="review-note" value={note} onChange={event => setNote(event.target.value)} placeholder="Record why this synthetic proposal is acceptable or should be rejected." maxLength={500} disabled={busy || !canReview} />
-        <div className="action-row"><button className="button primary" disabled={busy || !canReview || !note.trim()} onClick={() => void act(() => decide(item, 'approve', note))}>Approve simulation</button><button className="button secondary danger-text" disabled={busy || !canReview || !note.trim()} onClick={() => void act(() => decide(item, 'reject', note))}>Reject</button><button className="button secondary" disabled={busy || !approved || !!item.receipt || isRunning} onClick={() => void act(() => execute(item))}>Execute simulated action</button></div>
+    <section className="panel approval-panel"><div className="panel-header"><h2>Review recommendation</h2><Badge status={item.approval?.status ?? 'No proposal'} /></div>
+      {item.proposal ? <><p>{item.proposal.summary}</p><div className="proposal-meta"><span>Review by {fmt(item.proposal.expiresAt)}</span></div>
+        <label htmlFor="review-note">Decision note</label><textarea id="review-note" value={note} onChange={event => setNote(event.target.value)} placeholder="Add a short note before recording your decision." maxLength={500} disabled={busy || !canReview} />
+        <div className="action-row"><button className="button primary" disabled={busy || !canReview || !note.trim()} onClick={() => void act(() => decide(item, 'approve', note))}>Approve recommendation (demo)</button><button className="button secondary danger-text" disabled={busy || !canReview || !note.trim()} onClick={() => void act(() => decide(item, 'reject', note))}>Do not approve</button><button className="button secondary" disabled={busy || !approved || !!item.receipt || isRunning} onClick={() => void act(() => execute(item))}>Record simulated action</button></div>
         {item.approval?.by && item.approval.at && <p className="muted">Decision by {item.approval.by} · {fmt(item.approval.at)} · {item.approval.note}</p>}
       </> : <p className="muted">Run an investigation first. A reviewer cannot approve a missing proposal.</p>}
       {item.receipt && <div className="receipt"><strong>✓ Simulated execution receipt</strong><code>{item.receipt.id}</code><span>{fmt(item.receipt.at)} · No real stock movement or external communication.</span></div>}
-      <details><summary>Demonstrate changed-evidence protection</summary><p>A controlled synthetic source update supersedes the evidence and invalidates the proposal/approval. It does not update any real partner system.</p><button className="button secondary" disabled={busy || isRunning || !!item.receipt} onClick={() => void act(() => invalidate(item))}>Simulate source change</button></details>
+      <details><summary>Test an updated stock snapshot</summary><p>This demonstration replaces the sample stock information and removes the previous recommendation so it can be reviewed again.</p><button className="button secondary" disabled={busy || isRunning || !!item.receipt} onClick={() => void act(() => invalidate(item))}>Update demonstration snapshot</button></details>
     </section>
   </>;
 }
 
 function Badge({ status }: { status: string }) { return <span className={`pill ${statusTone(status)}`}>{readable(status)}</span>; }
 function Stat({ label, value, note }: { label: string; value: number; note: string }) { return <article className="stat"><span>{label}</span><strong>{value}</strong><small>{note}</small></article>; }
-function EvidenceList({ item }: { item: SupplyCase }) { return <div className="evidence-list">{item.evidence.length === 0 ? <p className="muted">No captured evidence.</p> : item.evidence.map(row => <div key={row.id}><span className="document-icon">▤</span><div><strong>{row.label}</strong><small>{row.source} · {fmt(row.at)}</small><code title={row.hash}>SHA-256 {row.hash.slice(0, 28)}…</code></div></div>)}</div>; }
+function EvidenceList({ item }: { item: SupplyCase }) { return <div className="evidence-list">{item.evidence.length === 0 ? <p className="muted">No supporting information captured.</p> : item.evidence.map(row => <div key={row.id}><span className="document-icon">▤</span><div><strong>{row.label}</strong><small>{row.source} · captured {fmt(row.at)}</small></div></div>)}</div>; }
 function message(reason: unknown): string { return reason instanceof Error ? reason.message : 'Unexpected failure. Refresh before retrying; no action is confirmed.'; }

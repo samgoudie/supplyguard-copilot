@@ -84,6 +84,24 @@ public sealed class RulesTests
     }
 
     [Fact]
+    public void MedicineCatalogCreatesDistinctVerifiedSyntheticReleases()
+    {
+        Assert.Equal(6, MedicineCatalog.All.Count);
+        Assert.Equal(6, MedicineCatalog.All.Select(medicine => medicine.Product.Code).Distinct().Count());
+        Assert.Equal(6, MedicineCatalog.All.Select(medicine => medicine.Product.Name).Distinct().Count());
+
+        foreach (var medicine in MedicineCatalog.All)
+        {
+            var release = SyntheticSourceGenerator.Create("normal-shortage", Now, medicine.Id);
+            Assert.Equal(medicine.Product, release.Product);
+            Assert.Equal(medicine.OnHand, release.Stock.OnHand);
+            Assert.Equal(medicine.DailyDemand, release.Stock.DailyDemand);
+            Assert.All(release.Suppliers, supplier => Assert.Equal(medicine.Product.Code, supplier.ProductCode));
+            Assert.True(SyntheticSourceGenerator.Verify(release));
+        }
+    }
+
+    [Fact]
     public void ScenarioReleasesApplyStaleIncompatibleAndNoAlternativeRules()
     {
         foreach (var scenario in new[] { "stale-supplier", "incompatible-formulation", "no-alternative" })

@@ -3,13 +3,21 @@ using System.Text.Json.Serialization;
 namespace SupplyGuard.Core;
 
 public sealed record WorkspaceResponse(UserInfo User, RuntimeInfo Runtime, IReadOnlyList<SupplyCase> Cases,
-    IReadOnlyList<ScenarioInfo> Scenarios, IReadOnlyList<ReadinessItem> Readiness);
+    IReadOnlyList<MedicineAvailabilityInfo> Medicines, IReadOnlyList<ScenarioInfo> Scenarios, IReadOnlyList<ReadinessItem> Readiness);
 public sealed record UserInfo(string Name, string Email);
 public sealed record RuntimeInfo(string Profile, string Model, string Deployment, string ModelVersion, string Geography, string Workflow);
 public sealed record ScenarioInfo(string Id, string Name, string Description);
 public sealed record ReadinessItem(string Name, string Status, string Detail);
 public sealed record ProductInfo(string Code, string Name, string Strength, string Formulation, string Route);
 public sealed record StockInfo(int OnHand, decimal DailyDemand, int DaysCover, DateTimeOffset ObservedAt);
+public sealed record MedicineAvailabilityInfo(string Id, ProductInfo Product, StockInfo Stock, SupplyOutlook Outlook);
+public sealed record DemandHistoryWeek(DateTimeOffset WeekEnding, decimal Demand, int ReceivedUnits, int SupplierLeadDays);
+public sealed record SupplyForecastWeek(int Week, DateTimeOffset WeekEnding, decimal Demand, decimal DemandLow,
+    decimal DemandHigh, int PlannedReceipts, decimal NetStock, decimal StockLow, decimal StockHigh);
+public sealed record ForecastBacktest(int HorizonWeeks, int Origins, decimal ModelWape, decimal BaselineWape);
+public sealed record SupplyOutlook(string Method, DateTimeOffset AsOf, IReadOnlyList<DemandHistoryWeek> History,
+    IReadOnlyList<SupplyForecastWeek> Forecast, IReadOnlyList<ForecastBacktest> Backtests,
+    decimal WeeklyTrend, string Limitations);
 public sealed record SpecialistInfo(string Name, string Status, string Summary);
 public sealed record ForecastInfo(int DaysUntilStockout, string Risk, string Method);
 public sealed record CriticalityInfo(int Score, string Level, IReadOnlyList<string> Factors);
@@ -36,7 +44,7 @@ public sealed record SupplyCase(
     public byte[]? RowVersionToken { get; init; }
 }
 
-public sealed record CreateCaseRequest(string Scenario);
+public sealed record CreateCaseRequest(string Scenario, string? MedicineId = null);
 public sealed record VersionRequest(int Version);
 public sealed record DecisionRequest(int Version, string ProposalHash, string Decision, string Note);
 public sealed record ExecuteRequest(int Version, string ProposalHash);

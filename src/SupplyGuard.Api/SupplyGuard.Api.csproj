@@ -5,6 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <Content Remove="App_Data\**" />
+    <None Remove="App_Data\**" />
     <ProjectReference Include="..\SupplyGuard.Core\SupplyGuard.Core.csproj" />
     <PackageReference Include="Azure.Identity" Version="1.21.0" />
     <PackageReference Include="Azure.Storage.Blobs" Version="12.30.1" />

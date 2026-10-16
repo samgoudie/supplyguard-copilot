@@ -48,6 +48,7 @@ jobs:
             }
             if (-not $ready) { throw 'Local API readiness timed out.' }
             & .\scripts\Test-LocalJourney.ps1
+            & .\scripts\Test-Forecast.ps1 -BaseUri 'http://localhost:5080'
           } finally {
             if (-not $process.HasExited) { Stop-Process -Id $process.Id }
           }

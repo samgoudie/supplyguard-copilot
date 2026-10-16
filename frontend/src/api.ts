@@ -20,7 +20,8 @@ async function request<T>(path: string, body?: object): Promise<T> {
 }
 
 export const getWorkspace = () => request<Workspace>('/api/workspace');
-export const createCase = (scenario: string) => request<SupplyCase>('/api/cases', { scenario });
+export const createCase = (scenario: string, medicineId?: string) =>
+  request<SupplyCase>('/api/cases', { scenario, medicineId });
 export const investigate = (item: SupplyCase) =>
   request<{ id: string }>(`/api/cases/${encodeURIComponent(item.id)}/investigate`, { version: item.version });
 export const decide = (item: SupplyCase, decision: 'approve' | 'reject', note: string) =>

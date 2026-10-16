@@ -23,10 +23,26 @@ export interface SupplyCase {
   error: string | null;
 }
 
+export interface MedicineAvailability {
+  id: string;
+  product: SupplyCase['product'];
+  stock: SupplyCase['stock'];
+  outlook: {
+    method: string;
+    asOf: string;
+    history: { weekEnding: string; demand: number; receivedUnits: number; supplierLeadDays: number }[];
+    forecast: { week: number; weekEnding: string; demand: number; demandLow: number; demandHigh: number; plannedReceipts: number; netStock: number; stockLow: number; stockHigh: number }[];
+    backtests: { horizonWeeks: number; origins: number; modelWape: number; baselineWape: number }[];
+    weeklyTrend: number;
+    limitations: string;
+  };
+}
+
 export interface Workspace {
   user: { name: string; email: string };
   runtime: { profile: string; model: string; deployment: string; modelVersion: string; geography: string; workflow: string };
   cases: SupplyCase[];
+  medicines: MedicineAvailability[];
   scenarios: { id: string; name: string; description: string }[];
   readiness: { name: string; status: string; detail: string }[];
 }

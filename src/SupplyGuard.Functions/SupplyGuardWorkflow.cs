@@ -10,11 +10,13 @@ using Microsoft.Azure.Functions.Worker.Http;
 using Microsoft.DurableTask;
 using Microsoft.DurableTask.Client;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using SupplyGuard.Core;
 
 namespace SupplyGuard.Functions;
 
-public sealed class SupplyGuardWorkflow(IConfiguration configuration, IHttpClientFactory clients, IAgentService agent)
+public sealed class SupplyGuardWorkflow(
+    IConfiguration configuration, IHttpClientFactory clients, IAgentService agent, ILogger<SupplyGuardWorkflow> logger)
 {
     [Function("WorkflowGateway")]
     public async Task<HttpResponseData> Gateway(
@@ -23,8 +25,14 @@ public sealed class SupplyGuardWorkflow(IConfiguration configuration, IHttpClien
         [DurableClient] DurableTaskClient durableClient,
         CancellationToken ct)
     {
-        if (!TrustedApiCaller(request, configuration))
+        var rejectionReason = ApiCallerRejectionReason(request, configuration);
+        if (rejectionReason is not null)
+        {
+            logger.LogWarning(
+                "Rejected workflow gateway request action={Action} reason={Reason}",
+                action, rejectionReason);
             return request.CreateResponse(HttpStatusCode.Forbidden);
+        }
         var payload = await JsonSerializer.DeserializeAsync<WorkflowRequest>(request.Body,
             new JsonSerializerOptions(JsonSerializerDefaults.Web), ct);
         if (payload is null || string.IsNullOrWhiteSpace(payload.CaseId)) return request.CreateResponse(HttpStatusCode.BadRequest);
@@ -33,9 +41,14 @@ public sealed class SupplyGuardWorkflow(IConfiguration configuration, IHttpClien
             if (string.IsNullOrWhiteSpace(payload.InstanceId)) return request.CreateResponse(HttpStatusCode.BadRequest);
             var existing = await durableClient.GetInstanceAsync(payload.InstanceId, false, ct);
             if (existing is null)
+            {
                 await durableClient.ScheduleNewOrchestrationInstanceAsync("SupplyGuardOrchestrator",
                     new WorkflowInput(payload.CaseId, payload.ApiBaseUrl ?? "", payload.Version),
                     new StartOrchestrationOptions { InstanceId = payload.InstanceId }, ct);
+                logger.LogInformation("Scheduled Durable investigation instance.");
+            }
+            else
+                logger.LogInformation("Durable investigation instance already exists with status={Status}.", existing.RuntimeStatus);
         }
         else if (action == "signal" && (payload.Event is "approve" or "reject") &&
                  !string.IsNullOrWhiteSpace(payload.InstanceId))
@@ -128,23 +141,29 @@ public sealed class SupplyGuardWorkflow(IConfiguration configuration, IHttpClien
         return result.RootElement.GetProperty("status").GetString();
     }
 
-    private static bool TrustedApiCaller(HttpRequestData request, IConfiguration config)
+    private static string? ApiCallerRejectionReason(HttpRequestData request, IConfiguration config)
     {
-        if (!string.Equals(Environment.GetEnvironmentVariable("WEBSITE_AUTH_ENABLED"), "true", StringComparison.OrdinalIgnoreCase) ||
-            string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("WEBSITE_INSTANCE_ID"))) return false;
+        if (!string.Equals(Environment.GetEnvironmentVariable("WEBSITE_AUTH_ENABLED"), "true", StringComparison.OrdinalIgnoreCase))
+            return "platformAuthenticationDisabled";
         var encoded = request.Headers.TryGetValues("X-MS-CLIENT-PRINCIPAL", out var values) ? values.FirstOrDefault() : null;
-        if (encoded is null) return false;
+        if (encoded is null) return "platformPrincipalMissing";
         try
         {
             using var document = JsonDocument.Parse(Convert.FromBase64String(encoded));
             var claims = document.RootElement.GetProperty("claims").EnumerateArray()
                 .ToDictionary(c => c.GetProperty("typ").GetString() ?? "", c => c.GetProperty("val").GetString() ?? "", StringComparer.OrdinalIgnoreCase);
-            return claims.TryGetValue("http://schemas.microsoft.com/identity/claims/objectidentifier", out var oid) &&
-                   string.Equals(oid, config["Workflow:ApiIdentityObjectId"], StringComparison.OrdinalIgnoreCase) &&
-                   claims.TryGetValue("http://schemas.microsoft.com/identity/claims/tenantid", out var tid) &&
-                   string.Equals(tid, config["Authentication:TenantId"], StringComparison.OrdinalIgnoreCase);
+            if (!claims.TryGetValue("http://schemas.microsoft.com/identity/claims/objectidentifier", out var oid) ||
+                !string.Equals(oid, config["Workflow:ApiIdentityObjectId"], StringComparison.OrdinalIgnoreCase))
+                return "apiIdentityMismatch";
+            if (!claims.TryGetValue("http://schemas.microsoft.com/identity/claims/tenantid", out var tid) ||
+                !string.Equals(tid, config["Authentication:TenantId"], StringComparison.OrdinalIgnoreCase))
+                return "tenantMismatch";
+            return null;
         }
-        catch (Exception ex) when (ex is FormatException or JsonException or KeyNotFoundException or InvalidOperationException) { return false; }
+        catch (Exception ex) when (ex is FormatException or JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            return "platformPrincipalInvalid";
+        }
     }
 
     private sealed record WorkflowRequest(string CaseId, string? InstanceId, int Version, string? Event, string? ApiBaseUrl);

@@ -233,7 +233,7 @@ app.MapGet("/api/workspace", async (HttpContext http, ICaseStore store, IConfigu
             config["AzureOpenAI:Deployment"] ?? "Replay v1",
             isReplay ? "replay-v1" : config["AzureOpenAI:ModelVersion"] ?? "configured deployment",
             geography, isReplay ? "Local in-process replay worker; no Durable Functions" : "Isolated .NET 8 Durable Functions; approval-gated"),
-        cases, ScenarioCatalog.All,
+        cases, MedicineCatalog.Snapshot(), ScenarioCatalog.All,
         new[]
         {
             new ReadinessItem("Authentication", isReplay ? "ready" : "configured", isReplay ? "Development-only replay principal." : "Microsoft Entra ID sign-in with tenant and object ID allowlist."),
@@ -250,8 +250,9 @@ app.MapPost("/api/cases", async (CreateCaseRequest request, HttpContext http, IC
 {
     if (!ValidMutation(http)) return Results.BadRequest(new { error = "Expected same-origin JSON and X-SupplyGuard-Request: 1." });
     if (!ScenarioCatalog.IsValid(request.Scenario)) return Results.BadRequest(new { error = "Choose one of the supported synthetic scenarios." });
+    if (!MedicineCatalog.IsValid(request.MedicineId)) return Results.BadRequest(new { error = "Choose one of the supported synthetic medicines." });
     var now = DateTimeOffset.UtcNow;
-    var source = SyntheticSourceGenerator.Create(request.Scenario, now);
+    var source = SyntheticSourceGenerator.Create(request.Scenario, now, request.MedicineId);
     try
     {
         await sources.PublishAsync(source, ct);
@@ -403,7 +404,7 @@ app.MapPost("/api/cases/{id}/invalidate", async (string id, VersionRequest reque
     if (item.Version != request.Version) return Results.Conflict(new { error = "Case version changed.", current = item });
     if (item.Receipt is not null) return Results.Conflict(new { error = "A simulated receipt is final and cannot be invalidated." });
     var now = DateTimeOffset.UtcNow;
-    var refreshedSource = SyntheticSourceGenerator.Create(item.Scenario, now.AddMilliseconds(1));
+    var refreshedSource = SyntheticSourceGenerator.Create(item.Scenario, now.AddMilliseconds(1), item.Product.Code);
     try
     {
         await sources.PublishAsync(refreshedSource, ct);

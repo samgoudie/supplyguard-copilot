@@ -1,6 +1,24 @@
 # Azure deployment record
 
-Recorded **16 October 2026**. **Infrastructure provisioned; application release verification remains partial.** Do not present this as a completed authenticated cloud demonstration or a compliance certification.
+## Weekend mode - 16 October 2026, 15:55 BST
+
+The user requested reversible weekend savings. Web and Function apps are stopped; SQL was reduced from S0 to Basic after checking approximately 23 MB of used storage, and is Online with its temporary 2 GB limit. Data, networking and authentication resources were retained. B1 hosting, private networking and storage charges continue. This state supersedes the running-state checks below until Monday resume. See [weekend mode and the restore script](weekend-mode.md); startup is manual, not scheduled.
+
+## Latest dashboard release - 16 October 2026, 15:10 BST
+
+The public application now includes six months of synthetic history, selectable 13/26-week forecasts, a six-colour all-medicine stock-balance chart and selectable medicine-specific details with small daily stock-duration charts. Labels explain units used each day, supply without deliveries, next planned delivery and the distinction between current cover and delivery-aware forecast shortages.
+
+App Service OneDeploy `0bcf7ebd-5d87-478f-8b65-aad53e4133cb` completed at `2026-10-16T14:10:01.1303744Z`, status 4, complete true, active true. ZIP SHA-256: `43EA28CFCC9943467EDD0DF4D4869C10799E62D385B499B033F3AFF95DEED291`, 8,057,391 bytes. Exact live assets: `index-7U-BvUQl.js` and `index-D28cN--W.css`.
+
+Authenticated live checks selected all six medicine rows and confirmed the correct detail name and individual daily chart. The main graph has six distinct colours; both horizon controls synchronise to 26 weeks and all six series have 27 points. Each API medicine contains 26 history and 26 forecast weeks. Liveness is HTTP 200, anonymous workspace HTTP 401, and runtime identity roles remain unchanged. No horizontal page overflow at the observed 737-pixel viewport.
+
+The existing hosted case remains version 5, simulated, receipt `sim-ef8f55ea3e844c9092843207936be0f4`, unchanged from the pre-release baseline. This user-generated state supersedes earlier pending-proposal observations below. No hosted cases were mutated by this release. Infrastructure, authentication, Functions and models were not changed; no new resources were created.
+
+The intermediate clarity deployment (`72faee65-1feb-4a35-ae5e-a5fdbaa416e6`) initially served new static files alongside the old API process. An explicit App Service restart loaded the matching forecast assembly; authenticated verification then passed before the final portfolio revision. Deployment acceptance alone is not treated as application readiness.
+
+Forecasts remain synthetic statistical demonstrations. Scripted delivery interruptions and synthetic demand backtests are not proof of real-world six-to-eight-week shortage detection. Existing current-stock case/approval rules are separate.
+
+Recorded **16 October 2026**. **Infrastructure and hosted investigation verification succeeded.** The proposal remains at the human decision boundary; no approval or simulated execution has been performed. This is not a compliance certification.
 
 ## Deployment identity
 
@@ -35,19 +53,37 @@ Both model deployments are **DataZoneStandard**, capacity 50, pay-per-token rath
 
 The [simple architecture drawing](architecture/supplyguard-architecture.png) shows six logical components, not the total billable resource count. API-owned SQL/lake/evidence access and authenticated workflow callbacks are distinguished. The editable SVG and Excalidraw sources are beside the PNG.
 
-## Observed checks and remaining blocker
+## Observed checks and decision boundary
 
-The API returns HTTP 200 liveness. Unauthenticated workspace/readiness calls and the Function gateway return HTTP 401. Static assets render, and the login link reaches the correct tenant's authorisation-code flow with Proof Key for Code Exchange (PKCE). The Key Vault credential reference reports `Resolved`.
+The API returns HTTP 200 liveness. Unauthenticated workspace/readiness calls and the Function gateway return HTTP 401. Static assets render, and the login link reaches the correct tenant's authorisation-code flow with Proof Key for Code Exchange (PKCE). The authorised user signed into the `Azure Live` workspace and inspected the synthetic case and pending proposal. The Key Vault credential reference reports `Resolved`.
 
-The API successfully initialised SQL, evidence and lake dependencies after restoring the human SQL administrator. Temporary managed-identity administrator access and the startup probe are both disabled. Storage shared-key access is disabled, and SQL/OpenAI/Key Vault/storage public network access remains disabled. SCM/FTP basic publishing is disabled on both compute apps; packages were published using Entra authentication.
+The API successfully initialised SQL, evidence and lake dependencies after restoring the human SQL administrator. Temporary managed-identity administrator access and the startup probe are both disabled. Storage shared-key access is disabled, and SQL/OpenAI/Key Vault/storage public network access remains disabled. SCM/FTP basic publishing is disabled on both compute apps. App Service code was published through the Entra-authenticated ZIP route; Functions used the documented `config-zip` route after a temporary SCM publishing enablement, then the policy was restored to disabled and verified. The gateway source fix remains uncommitted locally, so the deployed Functions package is newer than the repository's published commit.
 
 Both real models passed one normal-shortage probe, including strict numeric, source-evidence and bilingual-output validation. Primary: 4,398 input / 657 output tokens, four model calls and four tools, 8.284 seconds. Comparator: 5,037 / 1,651 tokens, four calls and four tools, 14.072 seconds. These are individual observations, not a benchmark or clinical evidence.
 
-**Remaining blocker:** the user was unavailable for interactive Entra sign-in. The callback, allowed-user decision, complete hosted Durable investigation, approval, simulation and cloud idempotency/source-change journey are therefore **not verified**. No identity was impersonated and authentication was not bypassed. Function bindings are present, but that alone is not full workflow proof.
+**Hosted test:** one synthetic `MED-1042` Normal shortage case (Amoxicillin 500 mg capsules) was created and investigated. After correcting the gateway's Flex Consumption authentication guard, telemetry recorded a scheduled Durable instance, a successful `BeginAnalysis` activity (11.111 seconds), and a subsequent successful orchestrator invocation. The authorised user then confirmed the persisted status is `Awaiting Approval`, read proposal v3 and reviewed its evidence and English/Norwegian drafts. Case metrics report 4 model calls, 4 tool calls, 5,205 tokens and 7.3 seconds. No approval, rejection or simulation was performed; simulated receipts remain zero.
+
+The proposal shows 160 units on hand at 40 units daily demand (four days' cover), and two synthetic eligible compatible sources: Nordic Medical Supply (120 units, two-day lead) and Arctic Health Wholesale (75 units, four-day lead). The proposed regional quantities are North 80, Central 60 and South 40 units. These are synthetic recommendations only, not a purchase or stock movement. The UI explicitly says the Norwegian draft has not had professional translation validation.
+
+A narrowly scoped gateway diagnostic change was built with zero warnings/errors and deployed through the documented ZIP route after the first deployment interface returned HTTP 415. Live logs confirmed the earlier rejection reason: the guard incorrectly required `WEBSITE_INSTANCE_ID`, which was absent on this Flex Consumption app. The change removes only that invalid check; it retains Easy Auth enablement, the platform-injected principal, exact API managed-identity object ID and tenant matching. Structured logs omit claims, tokens, prompts and payloads. The Function package is now published and SCM publishing credentials were restored to disabled and verified. No approval or real-world action was performed.
+
+A bounded API filesystem-log check at warning level did not expose outbox/gateway errors or HTTP response telemetry; the API's original filesystem logging setting (`Off`) was restored and verified. It did surface older platform startup-failure entries from earlier that morning, but the API currently returns HTTP 200 liveness and the authenticated workspace remains available; those historical entries do not establish the current workflow cause.
+
+**Human decision boundary:** proposal v3 is displayed as expiring at 17:00 on 16 October 2026 (local time). Approve, reject, execute and evidence-change controls were left untouched. Approval and simulation, cloud idempotency and source-change invalidation remain untested in Azure; no real-world action was performed.
 
 Local regression remains separate: 12 domain tests and 30 Replay journey assertions passed. See [build evidence](build-status.md).
 
-## Costs
+## Employee dashboard release - 16 October 2026, 14:41 BST
+
+Published the dark employee-facing dashboard, original capsule illustration, interactive stock-runway chart and six-medicine demonstrator catalogue to the existing App Service. Azure architecture, model and agent telemetry are no longer shown in the employee work surface. Medicine identifiers, stock, demand and supplier figures remain synthetic; the chart assumes constant demand and no replenishment.
+
+OneDeploy `c33138be-c90d-42ca-9155-43b25d606b3e` completed successfully. Liveness returns HTTP 200, unauthenticated workspace requests return HTTP 401, and the exact release JavaScript/CSS assets are served. Authenticated verification at 14:43 BST returned HTTP 200 and displayed all six medicines. The dark theme, illustration and hidden technical navigation were confirmed; selecting Salbutamol updated its chart to 45 units, 15/day and three days' illustrative cover. The existing case version, status and receipt matched the pre-release baseline. No authentication settings were weakened.
+
+Before deployment, the authenticated workspace contained one existing case at version 5, status `simulated`, with a simulated receipt. That state supersedes the earlier pending-proposal observation above; it existed before this release. This release did not approve, execute or otherwise mutate hosted cases.
+
+Frontend build, 13 domain tests, six real local API medicine/source checks, invalid-medicine rejection and the existing 30 local Replay journey assertions passed. The existing isolated .NET SDK was used. Local `App_Data` fixtures are now excluded from the API publish package. Infrastructure, Functions and model deployments were not changed; no new recurring resources were added.
+
+## Cost estimate
 
 Allow **£85-£150/month before VAT and unresolved incremental Defender charges**, assuming continuous hosting and small demonstration usage. App Service, SQL, nine private endpoints and seven DNS zones contribute approximately **£72.96/month** before variable compute, storage, logs, inference and traffic. Private networking/DNS alone is approximately **£51.92/month**.
 
@@ -82,7 +118,7 @@ An asynchronous upload is not a health check: inspect package completion, livene
 
 ## Post-deploy recommendations
 
-1. **Finish the hosted demonstration**: sign in as the authorised user, create a synthetic case, investigate, approve and simulate; then check duplicate execution and source-change invalidation.
+1. **Decide whether to approve the simulation**: the authorised user has reviewed the pending synthetic proposal in `MED-1042`. Approval and simulated execution are deliberately not automatic; if the four-hour proposal expires, create and investigate a fresh synthetic case before any decision. Then check duplicate execution and source-change invalidation only after an explicit human decision.
 2. **Upgrade the supported .NET baseline before end of support** (medium effort; App Service and Functions): .NET 8 support ends in November 2026. Validate the later isolated Functions runtime before production.
 3. **Complete clinical and security assurance** (high effort): obtain genuine practitioner feedback and resolve legal classification, clinical acceptance and operating responsibilities. Synthetic capstone evidence is not certification.
 4. **Resolve operational limits**: rotate the three-month Entra credential before expiry, review Defender costs, separate schema migrations from the runtime identity, and choose production deletion/recovery controls. The vault currently has seven-day soft delete but no enabled purge protection; there is no multi-region failover.

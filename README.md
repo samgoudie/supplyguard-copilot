@@ -4,7 +4,9 @@
 
 SupplyGuard separates five specialist capabilities from the authority to act: investigate a shortage, inspect evidence, review a version-bound proposal, then explicitly execute a **simulation**. Deterministic code calculates inventory cover, synthetic criticality, compatibility and allocations; the Live adapter supports bounded model tool selection.
 
-**Current status (16 October 2026):** Azure infrastructure and both model deployments exist, and application code has been published. Both models passed a bounded real-inference probe with strict output validation after the initial rejected response was corrected. Hosted human sign-in and the full Durable journey remain unverified. Local Development + Replay works, but is scripted engineering validation, not live-model quality evidence. Production compliance has not been established.
+**Current status (16 October 2026):** The dark six-medicine dashboard, long-range forecasts and Durable workflow compatibility fix are deployed. The authorised user completed a hosted synthetic case through human approval and simulated execution; subsequent dashboard releases preserved that case unchanged. Web and Function apps are now stopped for the weekend, with SQL temporarily on Basic. See [weekend mode and manual resume](docs/weekend-mode.md). Local Development + Replay is scripted engineering validation, not live-model quality evidence. Production compliance has not been established.
+
+**Next agreed phase (Monday, 19 October):** adopt a Fabric Lakehouse for persisted synthetic history and a repeatable generation/forecast notebook, subject to capacity, licensing and connectivity checks. Fabric is not deployed. See [scope and trade-offs](docs/fabric-extension.md) and the [Azure + proposed Fabric diagram](docs/architecture/supplyguard-fabric-target.png).
 
 ![Six-component Azure reference architecture](docs/architecture/supplyguard-architecture.png)
 
@@ -23,7 +25,23 @@ dotnet run --no-build --configuration Release --project C:\src\supplyguard-copil
 
 Open **http://localhost:5080**. The compiled React frontend is served by the API at the same origin. Local Replay uses a visibly labelled demo identity; it must not be exposed as a shared authenticated service. No Azure credentials or model access are needed.
 
-Choose **Normal shortage**, create a case and run the investigation. Inspect the five outputs and bilingual drafts, enter a reviewer rationale, approve the simulation and execute it. Try stale supplier, incompatible formulation and no-alternative cases. Use **Simulate source change** before execution to demonstrate approval invalidation.
+The employee-facing overview puts a six-medicine demonstrator catalogue first; Azure architecture, model details and agent/tool telemetry are kept out of that work surface. Selecting a medicine creates its assessment from the same product-specific synthetic catalogue. Medicine names are demonstrator examples; identifiers, stock, demand and supplier values are synthetic and do not represent real availability.
+
+### Long-range forecasting (deployed 16 October 2026)
+
+Each medicine now has 26 weekly synthetic demand, receipts and supplier-lead observations, with a selectable 13- or 26-week outlook. A linear regression model fits demand against time using the historical demand observations; this is a small statistical learning model, not a language model inventing future stock. Weekly projected net inventory is starting stock plus planned receipts minus predicted demand. Negative net balance means cumulative unmet units, not negative physical stock. Current stock cover remains separately visible.
+
+The dashboard highlights the 6–8-week warning window, shows first projected shortfalls and a higher-demand stress scenario, and exposes historical data and future delivery assumptions. Three-week delivery interruptions are explicitly scripted synthetic scenarios, not AI-discovered supplier failures. Historical receipts and supplier lead times are displayed as context but are not fitted model features. Current case assessments still use their original snapshot-based rules; this dashboard forecast does not change their proposals or approval logic.
+
+The stock overview spells out daily usage and days of supply, with a selected-medicine calculation and next planned delivery. "Stock lasts" excludes future deliveries; forecast shortage includes planned deliveries and changing demand. Warning colours indicate timing (within eight weeks, nine to 26 weeks, or none within 26 weeks), not clinical severity or confidence. Quantities are synthetic inventory units, not prescribing doses or patient counts.
+
+The main chart overlays all six medicines with distinct colours and a clickable named legend. Clicking a stock row or legend entry updates the medicine-specific details and small daily stock-duration chart. The daily chart excludes deliveries; the longer-range charts include them. Portfolio lines show raw inventory-unit balances, not comparable clinical doses. The main and selected-medicine horizon controls stay synchronised; detailed demand history remains available under forecast evidence.
+
+Rolling-origin backtests measure demand error at six and eight weeks ahead, refitting on observations before each origin only, against a last-observed-demand baseline. Weighted absolute percentage error is `100 × sum(abs(actual − predicted)) / sum(abs(actual))` across those test origins. These are demand errors on synthetic data, not shortage-detection accuracy or clinical evidence. Demand shading uses approximate regression residual ranges; cumulative stock shading is a stress envelope, not a calibrated probability. Weekly aggregation can hide within-week shortages. Forecast quality beyond eight weeks is not backtested; a six-month view is an extrapolation. Six months of synthetic history cannot validate annual seasonality or guarantee 6–8-week detection.
+
+For genuine deployment assurance, connect uncensored demand (including unmet requests), stock movements, dated purchase orders and actual delivery/lead-time records; obtain substantially longer real history, validate data quality and run held-out rolling-origin evaluations of both demand and shortage warning lead time. Compare trend/seasonal baselines before choosing a more complex model. See [Microsoft's time-series cross-validation guidance](https://learn.microsoft.com/azure/machine-learning/how-to-auto-train-forecast) for forecasting evaluation patterns.
+
+Choose **Normal shortage**, add a demonstration case and check shortage risk. Review the recommendation details and bilingual draft, then use the explicitly labelled simulation controls if you want to exercise the human decision flow. Try stale supplier, incompatible formulation and no-alternative cases. The architecture and operational details remain in this README and the linked deployment documentation for technical reviewers.
 
 In another PowerShell window:
 
@@ -37,7 +55,7 @@ This checks four scenario families, unapproved/tampered execution denial, alloca
 
 The reference design has six logical components: App Service (frontend/API), Durable Functions (workflow and specialists), Foundry inference, Azure SQL (case/approval ledger), Azure Data Lake Storage Gen2 (source releases), and separate Blob Storage (evidence). Entra ID and Monitor are cross-cutting; workflow backing storage and hosting plans are real additional resources.
 
-Local Replay runs in-process with file persistence instead of Azure SQL, Durable hosting and managed storage. It never silently switches into Live mode. The Live code uses Azure adapters; hosted end-to-end validation remains outstanding. The drawing shows the **logical design**, not proof of a completed application journey.
+Local Replay runs in-process with file persistence instead of Azure SQL, Durable hosting and managed storage. It never silently switches into Live mode. The Live code uses Azure adapters; a hosted synthetic journey has been exercised, including human approval and simulated execution. The original drawing shows the **logical design** with historical status text; the dated [deployment record](docs/azure-deployment.md) is authoritative for current state. Production recovery and clinical assurance remain outstanding.
 
 The approved infrastructure is represented by subscription-scope Bicep under `infra`. It is deployed in Sweden Central, with EU Data Zone inference and no Global fallback. SQL, OpenAI, Key Vault and storage public network access is disabled: nine private endpoints and seven private DNS zones connect the application subnets to dependencies.
 
@@ -64,6 +82,8 @@ Source releases use JSON stage envelopes with hashes, a manifest and a final `_P
 | Engineering results | [Recorded local validation](docs/build-status.md) |
 | Actual Azure deployment | [Deployed resources, costs, verification limits and operator commands](docs/azure-deployment.md) |
 | Architecture and editable drawing | [Architecture assets](docs/architecture/README.md) |
+| Fabric next phase | [Lakehouse design, persistence gap and trade-offs](docs/fabric-extension.md) |
+| Weekend operations | [Paused resources, remaining costs and manual resume](docs/weekend-mode.md) |
 | Decisions and alternatives | [ADLS versus Fabric, workflow and model trade-offs](docs/decisions.md) |
 | Regulatory context | [Boundaries and unresolved legal/clinical decisions](docs/regulatory-boundaries.md) |
 | Security | [Threat model](docs/threat-model.md) and [reporting policy](SECURITY.md) |

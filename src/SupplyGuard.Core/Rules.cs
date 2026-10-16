@@ -17,6 +17,33 @@ public static class ScenarioCatalog
     public static bool IsValid(string id) => All.Any(x => x.Id == id);
 }
 
+public static class MedicineCatalog
+{
+    public sealed record Entry(string Id, ProductInfo Product, int OnHand, decimal DailyDemand, int SupplierUnits);
+
+    private static readonly DateTimeOffset SampledAt = DateTimeOffset.UtcNow.AddMinutes(-10);
+
+    public static readonly IReadOnlyList<Entry> All =
+    [
+        new("MED-1042", new ProductInfo("MED-1042", "Amoxicillin", "500 mg", "capsule", "oral"), 160, 40m, 195),
+        new("MED-2057", new ProductInfo("MED-2057", "Paracetamol", "500 mg", "tablet", "oral"), 360, 60m, 420),
+        new("MED-3178", new ProductInfo("MED-3178", "Salbutamol", "100 micrograms/dose", "inhaler", "inhaled"), 45, 15m, 60),
+        new("MED-4289", new ProductInfo("MED-4289", "Metformin", "500 mg", "tablet", "oral"), 560, 80m, 300),
+        new("MED-5391", new ProductInfo("MED-5391", "Insulin glargine", "100 units/mL", "prefilled pen", "subcutaneous"), 48, 8m, 120),
+        new("MED-6402", new ProductInfo("MED-6402", "Apixaban", "5 mg", "tablet", "oral"), 900, 60m, 400)
+    ];
+
+    public static bool IsValid(string? id) => id is null || All.Any(x => x.Id == id);
+
+    public static Entry Get(string? id) => All.Single(x => x.Id == (id ?? All[0].Id));
+
+    public static IReadOnlyList<MedicineAvailabilityInfo> Snapshot() => All
+        .Select(item => new MedicineAvailabilityInfo(item.Id, item.Product,
+            new StockInfo(item.OnHand, item.DailyDemand, (int)Math.Ceiling(item.OnHand / item.DailyDemand), SampledAt),
+            SupplyForecasting.CreateSynthetic(item, SampledAt)))
+        .ToArray();
+}
+
 public static class SupplyRules
 {
     public static IReadOnlyList<AllocationInfo> Allocate(IReadOnlyList<(string Region, int Demand)> demand, int available)
@@ -138,21 +165,26 @@ public static class SupplyRules
 
 public static class SyntheticSourceGenerator
 {
-    public static SourceRelease Create(string scenario, DateTimeOffset now)
+    public static SourceRelease Create(string scenario, DateTimeOffset now, string? medicineId = null)
     {
         if (!ScenarioCatalog.IsValid(scenario)) throw new ArgumentException("Unknown scenario.", nameof(scenario));
-        var product = new ProductInfo("MED-1042", "Amoxicillin", "500 mg", "capsule", "oral");
+        if (!MedicineCatalog.IsValid(medicineId)) throw new ArgumentException("Unknown synthetic medicine.", nameof(medicineId));
+        var medicine = MedicineCatalog.Get(medicineId);
+        var product = medicine.Product;
         var observed = scenario == "stale-supplier" ? now.AddDays(-8) : now.AddMinutes(-15);
+        var supplierAUnits = (int)Math.Ceiling(medicine.SupplierUnits * 120m / 195m);
+        var supplierBUnits = medicine.SupplierUnits - supplierAUnits;
         var suppliers = new List<CandidateInfo>
         {
-            new("sup-a", "Nordic Medical Supply", "MED-1042", "500 mg",
-                scenario == "incompatible-formulation" ? "suspension" : "capsule", "oral",
-                scenario == "no-alternative" ? 0 : 120, 2, observed, false, ""),
-            new("sup-b", "Arctic Health Wholesale", "MED-1042", "500 mg",
-                scenario == "incompatible-formulation" ? "suspension" : "capsule", "oral",
-                scenario == "no-alternative" ? 0 : 75, 4, observed, false, "")
+            new("sup-a", "Nordic Medical Supply", product.Code, product.Strength,
+                scenario == "incompatible-formulation" ? "incompatible sample form" : product.Formulation, product.Route,
+                scenario == "no-alternative" ? 0 : supplierAUnits, 2, observed, false, ""),
+            new("sup-b", "Arctic Health Wholesale", product.Code, product.Strength,
+                scenario == "incompatible-formulation" ? "incompatible sample form" : product.Formulation, product.Route,
+                scenario == "no-alternative" ? 0 : supplierBUnits, 4, observed, false, "")
         };
-        var stock = new StockInfo(160, 40m, 4, now.AddMinutes(-10));
+        var stock = new StockInfo(medicine.OnHand, medicine.DailyDemand,
+            (int)Math.Ceiling(medicine.OnHand / medicine.DailyDemand), now.AddMinutes(-10));
         var demand = new[] { new AllocationInfo("North", 80, 0), new AllocationInfo("Central", 60, 0), new AllocationInfo("South", 40, 0) };
         var releaseId = $"{scenario}-{now:yyyyMMddHHmmssfff}";
         var evidence = new[]
