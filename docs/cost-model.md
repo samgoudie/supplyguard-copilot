@@ -2,6 +2,10 @@
 
 Reference date: **15 October 2026**. GBP retail list prices, excluding VAT and negotiated discounts. This is not an Azure invoice, guaranteed ceiling or production operating-cost assessment.
 
+**16 October deployment revision:** the deployed design has nine private endpoints and seven private DNS zones. Public access remains disabled for SQL, OpenAI, Key Vault and all three storage accounts. Using the retrieved Global Standard Private Endpoint meter (£0.0075/hour) gives `9 x 730 x £0.0075 = £49.28/month`. Seven Private Zones at £0.3774 each add **£2.64/month**, before queries and private-link traffic. Combined with the original workload assumptions, use **£85-£150/month before VAT and unresolved Defender charges**, not the earlier £35-£90 baseline. Inference remains pay-per-token, not reserved throughput.
+
+These are list-price estimates for running the environment continuously, not measured charges. For only a few demonstration sessions, inference should be small, but hosting, SQL and endpoint hourly charges continue.
+
 ## Baseline assumptions
 
 One small synthetic environment, 1-5 concurrent users, 500 investigations/month, 10 GB of source/evidence, modest redacted logs. No provisioned model throughput. Every estimate must be reconciled to actual deployed SKUs.
@@ -13,8 +17,10 @@ One small synthetic environment, 1-5 concurrent users, 500 investigations/month,
 | Functions on-demand | Usage allowance, not fixed quote | 1-5 |
 | Three storage accounts | Small data volume and request allowance | 1-3 |
 | Monitoring | Bounded ingestion allowance; no free-credit assumption | 0-5 |
+| Nine private endpoints | £0.0075/hour x 730 x 9 | 49.28 |
+| Seven private DNS zones | £0.3774/month x 7; queries extra | 2.64 |
 | Inference | Depends on measured model, token and retry totals | 10-50 |
-| **Rounded baseline envelope** | **Before unresolved security-plan charges** | **35-90** |
+| **Revised rounded envelope** | **Before unresolved security-plan charges** | **85-150** |
 
 App Service plan charges continue when the web application is stopped. Three storage accounts do not imply three fixed storage subscription fees; data, operations and optional protections are billed.
 
@@ -26,7 +32,9 @@ Sweden Central EU Data Zone GPT-5.4 mini retail meters returned **£0.6227 per m
 
 This token volume is an assumption across all specialist calls, not a measurement. Count reasoning/output tokens, retries and failed cases. Primary/comparator selection remains subject to actual tests and availability. A deployed model's capacity setting is not provisioned-throughput billing when using pay-per-token DataZoneStandard.
 
-The current adapter uses a lower 3,500-reported-token guard and an 800-output-token limit per call. The 40,000-token illustration is a sensitivity example for a larger workflow, not the configured case budget. A post-response usage guard cannot undo consumed tokens, and no live billed usage has been measured.
+The current adapter uses a 16,000-reported-token guard and a 3,000-completion-token limit per call (including reasoning). The 40,000-token illustration is a sensitivity example for a larger workflow, not the configured case budget. A post-response usage guard cannot undo consumed tokens.
+
+The accepted 16 October primary-model probe reported **4,398 input and 657 output tokens** across four calls: at the retrieved uncached rates, approximately **£0.00519 (0.52p)** for that probe. This is token-based list-price arithmetic, not a reconciled Azure bill or a representative average. Failed earlier probes and retries also consumed tokens. Live billed charges have not been measured.
 
 ## Existing Defender settings
 

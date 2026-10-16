@@ -9,6 +9,7 @@ resource account 'Microsoft.Storage/storageAccounts@2026-09-01' = {
   sku: { name: 'Standard_LRS' }
   kind: 'StorageV2'
   properties: {
+    publicNetworkAccess: 'Disabled'
     supportsHttpsTrafficOnly: true
     allowBlobPublicAccess: false
     minimumTlsVersion: 'TLS1_2'

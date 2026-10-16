@@ -102,3 +102,12 @@ resource apiOpenAi 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
     principalType: 'ServicePrincipal'
   }
 }
+resource functionOpenAi 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+    name: guid(foundry.id, functionPrincipalId, openAiUser)
+    scope: foundry
+    properties: {
+      roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', openAiUser)
+      principalId: functionPrincipalId
+      principalType: 'ServicePrincipal'
+  }
+}

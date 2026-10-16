@@ -8,7 +8,7 @@ async function request<T>(path: string, body?: object): Promise<T> {
     body: body ? JSON.stringify(body) : undefined,
   });
   if (!response.ok) {
-    if (response.status === 401) throw new Error('Sign-in required. Reload this page to authenticate.');
+    if (response.status === 401) throw new Error('Sign-in required. Use Sign in with Microsoft to authenticate.');
     if (response.status === 403) throw new Error('Access denied. This account is not an authorised SupplyGuard reviewer.');
     const payload: unknown = await response.json().catch(() => null);
     const detail = payload && typeof payload === 'object'

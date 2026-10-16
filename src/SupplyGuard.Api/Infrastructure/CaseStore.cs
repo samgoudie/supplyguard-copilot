@@ -106,6 +106,23 @@ public sealed class SqlCaseStore(IConfiguration config) : ICaseStore
         await using var connection = new SqlConnection(_connectionString);
         await connection.OpenAsync(ct);
         await EnsureSchemaAsync(connection, ct);
+        if (config.GetValue<bool>("Sql:ProvisionContainedIdentity"))
+        {
+            var token = await new Azure.Identity.ManagedIdentityCredential(Azure.Identity.ManagedIdentityId.SystemAssigned).GetTokenAsync(
+                new Azure.Core.TokenRequestContext(["https://database.windows.net/.default"]), ct);
+            var identityToken = new Microsoft.IdentityModel.JsonWebTokens.JsonWebToken(token.Token);
+            var clientId = Guid.Parse(identityToken.GetClaim("appid").Value);
+            var sid = Convert.ToHexString(clientId.ToByteArray());
+            await using var bootstrap = new SqlCommand($"""
+                IF DATABASE_PRINCIPAL_ID(N'supplyguard-runtime') IS NULL
+                  CREATE USER [supplyguard-runtime] WITH SID = 0x{sid}, TYPE = E;
+                GRANT CONNECT TO [supplyguard-runtime];
+                ALTER ROLE db_datareader ADD MEMBER [supplyguard-runtime];
+                ALTER ROLE db_datawriter ADD MEMBER [supplyguard-runtime];
+                ALTER ROLE db_ddladmin ADD MEMBER [supplyguard-runtime];
+                """, connection);
+            await bootstrap.ExecuteNonQueryAsync(ct);
+        }
     }
     private async Task EnsureSchemaAsync(SqlConnection connection, CancellationToken ct)
     {

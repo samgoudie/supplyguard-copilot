@@ -125,11 +125,12 @@ public static class SupplyRules
         if (output.Candidates.Count != assessed.Count || output.Candidates.Select(c => c.Id).Distinct().Count() != assessed.Count ||
             output.Candidates.Any(c => !assessed.Any(s => c == s)))
             throw new InvalidDataException("Model output changed supplier evidence or eligibility.");
-        if (output.Communication.English.Length > 2000 || output.Communication.Norwegian.Length > 2000 ||
-            output.Communication.English.Length == 0 || output.Communication.Norwegian.Length == 0 ||
-            !output.Communication.English.Contains(source.Product.Name, StringComparison.OrdinalIgnoreCase) ||
-            !output.Communication.Norwegian.Contains(source.Product.Name, StringComparison.OrdinalIgnoreCase) ||
-            output.Summary.Length > 1000 || output.ToolsUsed.Count > 10 ||
+        if (output.Communication.English.Length is 0 or > 2000 || output.Communication.Norwegian.Length is 0 or > 2000)
+            throw new InvalidDataException("Model communication drafts must contain 1-2000 characters in each language.");
+        if (!output.Communication.English.Contains(source.Product.Name, StringComparison.OrdinalIgnoreCase) ||
+            !output.Communication.Norwegian.Contains(source.Product.Name, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Model communication drafts must preserve the exact source product name in both languages.");
+        if (output.Summary.Length > 1000 || output.ToolsUsed.Count > 10 ||
             output.ToolsUsed.Any(t => t is not ("supplier_catalogue" or "supplier_list" or "supplier_read")))
             throw new InvalidDataException("Model output exceeds schema limits.");
     }

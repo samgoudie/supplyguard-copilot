@@ -9,6 +9,18 @@ param tenantId string
 param apiAudience string
 param functionAudience string
 param appInsightsConnectionString string
+var settings = {
+  AzureWebJobsStorage__accountName: workflowStorageName
+  AzureWebJobsStorage__credential: 'managedidentity'
+  AzureWebJobsStorage__blobServiceUri: 'https://${workflowStorageName}.blob.core.windows.net'
+  AzureWebJobsStorage__queueServiceUri: 'https://${workflowStorageName}.queue.core.windows.net'
+  AzureWebJobsStorage__tableServiceUri: 'https://${workflowStorageName}.table.core.windows.net'
+  Workflow__ApiAudience: apiAudience
+  Authentication__TenantId: tenantId
+  Workflow__ApiBaseUrl: 'https://${appServiceName}.azurewebsites.net'
+  Workflow__FunctionAudience: functionAudience
+  APPLICATIONINSIGHTS_CONNECTION_STRING: appInsightsConnectionString
+}
 
 resource functionApp 'Microsoft.Web/sites@2026-08-01' = {
   name: functionName
@@ -29,34 +41,19 @@ resource functionApp 'Microsoft.Web/sites@2026-08-01' = {
           authentication: { type: 'SystemAssignedIdentity' }
         }
       }
-      scaleAndConcurrency: { maximumInstanceCount: 10, instanceMemoryMB: 2048 }
+      scaleAndConcurrency: { maximumInstanceCount: 40, instanceMemoryMB: 2048 }
     }
     siteConfig: {
       minTlsVersion: '1.2'
       ftpsState: 'Disabled'
-      appSettings: [
-        { name: 'FUNCTIONS_WORKER_RUNTIME', value: 'dotnet-isolated' }
-        { name: 'FUNCTIONS_EXTENSION_VERSION', value: '~4' }
-        { name: 'FUNCTIONS_WORKER_RUNTIME_VERSION', value: '8.0' }
-        { name: 'AzureWebJobsStorage__accountName', value: workflowStorageName }
-        { name: 'AzureWebJobsStorage__credential', value: 'managedidentity' }
-        { name: 'AzureWebJobsStorage__blobServiceUri', value: 'https://${workflowStorageName}.blob.core.windows.net' }
-        { name: 'AzureWebJobsStorage__queueServiceUri', value: 'https://${workflowStorageName}.queue.core.windows.net' }
-        { name: 'AzureWebJobsStorage__tableServiceUri', value: 'https://${workflowStorageName}.table.core.windows.net' }
-        { name: 'Workflow__ApiAudience', value: apiAudience }
-        { name: 'Workflow__ApiIdentityObjectId', value: '' }
-        { name: 'Authentication__TenantId', value: tenantId }
-        { name: 'Workflow__ApiBaseUrl', value: 'https://${appServiceName}.azurewebsites.net' }
-        { name: 'Workflow__FunctionAudience', value: functionAudience }
-        { name: 'APPLICATIONINSIGHTS_CONNECTION_STRING', value: appInsightsConnectionString }
-      ]
+      appSettings: [for setting in items(settings): { name: setting.key, value: setting.value }]
     }
   }
 }
 resource scm 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@2026-08-01' = {
   parent: functionApp
   name: 'scm'
-  properties: { allow: true }
+  properties: { allow: false }
 }
 resource ftp 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@2026-08-01' = {
   parent: functionApp
@@ -65,3 +62,4 @@ resource ftp 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@2026-08-01'
 }
 output functionId string = functionApp.id
 output principalId string = functionApp.identity.principalId
+output baseSettings object = settings

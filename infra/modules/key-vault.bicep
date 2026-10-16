@@ -2,8 +2,8 @@ param location string
 param tags object
 param vaultName string
 param tenantId string
-@secure()
-param clientSecret string
+param privateEndpointSubnetId string
+param privateDnsZoneId string
 
 resource vault 'Microsoft.KeyVault/vaults@2026-05-15' = {
   name: vaultName
@@ -15,13 +15,24 @@ resource vault 'Microsoft.KeyVault/vaults@2026-05-15' = {
     enableRbacAuthorization: true
     enableSoftDelete: true
     softDeleteRetentionInDays: 7
-    networkAcls: { defaultAction: 'Allow', bypass: 'AzureServices' }
+    publicNetworkAccess: 'Disabled'
   }
-}
-resource oidcSecret 'Microsoft.KeyVault/vaults/secrets@2026-05-15' = if (!empty(clientSecret)) {
-  parent: vault
-  name: 'authentication-client-secret'
-  properties: { value: clientSecret }
 }
 output vaultId string = vault.id
 output vaultName string = vault.name
+resource endpoint 'Microsoft.Network/privateEndpoints@2026-05-01' = {
+  name: '${vaultName}-pe'
+  location: location
+  tags: tags
+  properties: {
+    subnet: { id: privateEndpointSubnetId }
+    privateLinkServiceConnections: [
+      { name: 'vault', properties: { privateLinkServiceId: vault.id, groupIds: ['vault'] } }
+    ]
+  }
+}
+resource zoneGroup 'Microsoft.Network/privateEndpoints/privateDnsZoneGroups@2026-05-01' = {
+  parent: endpoint
+  name: 'default'
+  properties: { privateDnsZoneConfigs: [{ name: 'vault', properties: { privateDnsZoneId: privateDnsZoneId } }] }
+}

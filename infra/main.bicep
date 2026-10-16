@@ -11,13 +11,15 @@ param deployerObjectId string
 param tenantId string = subscription().tenantId
 param approvedUserObjectId string
 param appClientId string
-@secure()
-param appClientSecret string
 param sqlEntraAdminObjectId string
 param sqlEntraAdminName string
 param sqlEntraAdminType string = 'User'
 param apiAudience string
 param functionAudience string
+param functionClientId string
+@description('Temporary private SQL bootstrap only. Restore false immediately after contained-user provisioning.')
+param bootstrapSql bool = false
+param runDeploymentProbe bool = false
 param openAiApiVersion string = '2024-10-21'
 
 var names = {
@@ -75,7 +77,8 @@ module keyVault './modules/key-vault.bicep' = {
     tags: tags
     vaultName: names.kv
     tenantId: tenantId
-    clientSecret: appClientSecret
+    privateEndpointSubnetId: network.outputs.privateEndpointSubnetId
+    privateDnsZoneId: network.outputs.vaultPrivateDnsZoneId
   }
 }
 
@@ -117,13 +120,28 @@ module sql './modules/sql.bicep' = {
     tags: tags
     serverName: names.sql
     databaseName: 'SupplyGuard'
-    adminObjectId: sqlEntraAdminObjectId
-    adminName: sqlEntraAdminName
-    adminType: sqlEntraAdminType
+    adminObjectId: bootstrapSql ? app.outputs.principalId : sqlEntraAdminObjectId
+    adminName: bootstrapSql ? names.app : sqlEntraAdminName
+    adminType: bootstrapSql ? 'Application' : sqlEntraAdminType
     privateDnsZoneId: network.outputs.sqlPrivateDnsZoneId
     privateEndpointSubnetId: network.outputs.privateEndpointSubnetId
   }
+
 }
+module storageNetwork './modules/storage-private-network.bicep' = {
+    name: 'storagePrivateNetwork'
+    scope: rg
+    dependsOn: [lake, evidence, workflow]
+    params: {
+      location: location
+      tags: tags
+      vnetId: network.outputs.vnetId
+      privateEndpointSubnetId: network.outputs.privateEndpointSubnetId
+      lakeName: names.lake
+      evidenceName: names.evidence
+      workflowName: names.workflow
+    }
+  }
 
 module foundry './modules/foundry.bicep' = {
   name: 'foundry'
@@ -202,5 +220,25 @@ module roles './modules/role-assignments.bicep' = {
     evidenceName: names.evidence
     workflowName: names.workflow
     foundryName: names.foundry
+  }
+
+}
+module runtime './modules/runtime-settings.bicep' = {
+    name: 'runtimeIdentityWiring'
+    scope: rg
+    dependsOn: [roles]
+    params: {
+      appName: names.app
+      functionName: names.functions
+      apiPrincipalId: app.outputs.principalId
+      functionPrincipalId: functions.outputs.principalId
+      functionClientId: functionClientId
+      functionAudience: functionAudience
+      tenantId: tenantId
+      foundryName: names.foundry
+      bootstrapSql: bootstrapSql
+      runDeploymentProbe: runDeploymentProbe
+      apiBaseSettings: app.outputs.baseSettings
+      functionBaseSettings: functions.outputs.baseSettings
   }
 }

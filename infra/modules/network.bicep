@@ -1,6 +1,7 @@
 param location string
 param tags object
 param vnetName string
+output vnetId string = vnet.id
 resource vnet 'Microsoft.Network/virtualNetworks@2026-05-01' = {
   name: vnetName
   location: location
@@ -21,7 +22,7 @@ resource vnet 'Microsoft.Network/virtualNetworks@2026-05-01' = {
         properties: {
           addressPrefix: '10.42.2.0/24'
           serviceEndpoints: [{ service: 'Microsoft.Storage' }]
-          delegations: [{ name: 'web', properties: { serviceName: 'Microsoft.Web/serverFarms' } }]
+          delegations: [{ name: 'functions', properties: { serviceName: 'Microsoft.App/environments' } }]
         }
       }
       {
@@ -39,6 +40,7 @@ resource dns 'Microsoft.Network/privateDnsZones@2024-06-01' = {
 resource link 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2024-06-01' = {
   parent: dns
   name: 'supplyguard-vnet'
+  location: 'global'
   properties: { virtualNetwork: { id: vnet.id }, registrationEnabled: false }
 }
 resource openAiDns 'Microsoft.Network/privateDnsZones@2024-06-01' = {
@@ -49,6 +51,7 @@ resource openAiDns 'Microsoft.Network/privateDnsZones@2024-06-01' = {
 resource openAiLink 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2024-06-01' = {
   parent: openAiDns
   name: 'supplyguard-vnet'
+  location: 'global'
   properties: { virtualNetwork: { id: vnet.id }, registrationEnabled: false }
 }
 output appSubnetId string = resourceId('Microsoft.Network/virtualNetworks/subnets', vnetName, 'appservice')
@@ -60,3 +63,15 @@ output privateEndpointSubnetId string = resourceId(
 )
 output sqlPrivateDnsZoneId string = dns.id
 output openAiPrivateDnsZoneId string = openAiDns.id
+resource vaultDns 'Microsoft.Network/privateDnsZones@2024-06-01' = {
+  name: 'privatelink.vaultcore.azure.net'
+  location: 'global'
+  tags: tags
+}
+resource vaultLink 'Microsoft.Network/privateDnsZones/virtualNetworkLinks@2024-06-01' = {
+  parent: vaultDns
+  name: 'supplyguard-vnet'
+  location: 'global'
+  properties: { virtualNetwork: { id: vnet.id }, registrationEnabled: false }
+}
+output vaultPrivateDnsZoneId string = vaultDns.id

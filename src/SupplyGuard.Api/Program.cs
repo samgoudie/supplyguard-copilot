@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Identity.Web;
+using Microsoft.AspNetCore.HttpOverrides;
 using SupplyGuard.Api.Infrastructure;
 using SupplyGuard.Core;
 
@@ -18,6 +19,15 @@ builder.Services.ConfigureHttpJsonOptions(o =>
 });
 
 var profile = builder.Configuration["Workflow:Profile"];
+if (!builder.Environment.IsDevelopment())
+{
+    builder.Services.Configure<ForwardedHeadersOptions>(options =>
+    {
+        options.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+        options.KnownNetworks.Clear();
+        options.KnownProxies.Clear();
+    });
+}
 if (builder.Environment.IsDevelopment() && profile == "Replay")
 {
     builder.Services.AddSingleton<ICaseStore, ReplayFileCaseStore>();
@@ -67,6 +77,11 @@ else
         options.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
     });
     authentication.AddMicrosoftIdentityWebApp(builder.Configuration.GetSection("Authentication"));
+    builder.Services.Configure<OpenIdConnectOptions>(OpenIdConnectDefaults.AuthenticationScheme, options =>
+    {
+        options.ResponseType = "code";
+        options.UsePkce = true;
+    });
     builder.Services.AddAuthentication().AddJwtBearer("FunctionBearer", options =>
         {
             var tenant = builder.Configuration["Authentication:TenantId"];
@@ -101,9 +116,31 @@ if (!(builder.Environment.IsDevelopment() && profile == "Replay"))
 builder.Services.AddHttpClient();
 
 var app = builder.Build();
+if (!builder.Environment.IsDevelopment())
+    app.UseForwardedHeaders();
 await app.Services.GetRequiredService<ICaseStore>().InitializeAsync(CancellationToken.None);
 await app.Services.GetRequiredService<IEvidenceStore>().InitializeAsync(CancellationToken.None);
 await app.Services.GetRequiredService<ISourceReleaseStore>().InitializeAsync(CancellationToken.None);
+if (!builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Diagnostics:RunDeploymentProbe"))
+{
+    using var probeTimeout = new CancellationTokenSource(TimeSpan.FromMinutes(4));
+    var source = SyntheticSourceGenerator.Create("normal-shortage", DateTimeOffset.UtcNow);
+    foreach (var model in new[] { ("gpt-5.4-mini", "2026-03-17"), ("gpt-5-mini", "2025-08-07") })
+    {
+        var probeConfiguration = new ConfigurationBuilder().AddConfiguration(builder.Configuration)
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["AzureOpenAI:Deployment"] = model.Item1,
+                ["AzureOpenAI:ModelVersion"] = model.Item2
+            }).Build();
+        var probe = new AzureOpenAiAgentService(probeConfiguration, app.Services.GetRequiredService<IHttpClientFactory>().CreateClient());
+        var (_, metrics) = await probe.RunAsync(source, probeTimeout.Token);
+        app.Logger.LogInformation("DEPLOYMENT_PROBE passed model={Model} input={Input} output={Output} calls={Calls} tools={Tools} durationMs={Duration}",
+            model.Item1, metrics.InputTokens, metrics.OutputTokens, metrics.ModelCalls, metrics.ToolCalls, metrics.DurationMs);
+    }
+}
+app.UseDefaultFiles();
+app.UseStaticFiles();
 app.UseAuthentication();
 app.Use(async (context, next) =>
 {
@@ -119,7 +156,13 @@ app.Use(async (context, next) =>
                 new Claim(ClaimTypes.Email, "demo@supplyguard.local")
             }, "DevelopmentReplay"));
         }
-        else if (context.User.Identity?.IsAuthenticated != true || !IsAllowed(context.User, builder.Configuration))
+        else if (context.User.Identity?.IsAuthenticated != true)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            await context.Response.WriteAsJsonAsync(new { error = "Sign in to access SupplyGuard." });
+            return;
+        }
+        else if (!IsAllowed(context.User, builder.Configuration))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             await context.Response.WriteAsJsonAsync(new { error = "This account is not authorised for SupplyGuard." });
@@ -129,8 +172,6 @@ app.Use(async (context, next) =>
     await next();
 });
 app.UseAuthorization();
-app.UseDefaultFiles();
-app.UseStaticFiles();
 
 app.MapGet("/healthz", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 app.MapGet("/readyz", async (ICaseStore store, IEvidenceStore evidence, ISourceReleaseStore sources,

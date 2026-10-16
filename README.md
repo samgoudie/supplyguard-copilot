@@ -4,7 +4,7 @@
 
 SupplyGuard separates five specialist capabilities from the authority to act: investigate a shortage, inspect evidence, review a version-bound proposal, then explicitly execute a **simulation**. Deterministic code calculates inventory cover, synthetic criticality, compatibility and allocations; the Live adapter supports bounded model tool selection.
 
-**Current status:** the local Development + Replay application works. Azure resources have not been provisioned, live inference has not been exercised, and production compliance has not been established. Replay is scripted engineering validation, not evidence of autonomous model behaviour.
+**Current status (16 October 2026):** Azure infrastructure and both model deployments exist, and application code has been published. Both models passed a bounded real-inference probe with strict output validation after the initial rejected response was corrected. Hosted human sign-in and the full Durable journey remain unverified. Local Development + Replay works, but is scripted engineering validation, not live-model quality evidence. Production compliance has not been established.
 
 ![Six-component Azure reference architecture](docs/architecture/supplyguard-architecture.png)
 
@@ -37,9 +37,9 @@ This checks four scenario families, unapproved/tampered execution denial, alloca
 
 The reference design has six logical components: App Service (frontend/API), Durable Functions (workflow and specialists), Foundry inference, Azure SQL (case/approval ledger), Azure Data Lake Storage Gen2 (source releases), and separate Blob Storage (evidence). Entra ID and Monitor are cross-cutting; workflow backing storage and hosting plans are real additional resources.
 
-Local Replay runs in-process with file persistence instead of Azure SQL, Durable hosting and managed storage. It never silently switches into Live mode. The Live code contains Azure adapters but requires deployment, identity/network configuration and end-to-end validation. The drawing is explicitly a **reference design, not a verified deployment**.
+Local Replay runs in-process with file persistence instead of Azure SQL, Durable hosting and managed storage. It never silently switches into Live mode. The Live code uses Azure adapters; hosted end-to-end validation remains outstanding. The drawing shows the **logical design**, not proof of a completed application journey.
 
-Infrastructure generation and provisioning remain pending the required approval gates. There is no deployable infrastructure template or automatic cloud deployment in this repository. No Global inference fallback is authorised.
+The approved infrastructure is represented by subscription-scope Bicep under `infra`. It is deployed in Sweden Central, with EU Data Zone inference and no Global fallback. SQL, OpenAI, Key Vault and storage public network access is disabled: nine private endpoints and seven private DNS zones connect the application subnets to dependencies.
 
 ### Configuration and operational limits
 
@@ -49,7 +49,7 @@ Replay persists cases at `src\SupplyGuard.Api\App_Data\supplyguard.json`, eviden
 
 Live requires an encrypted managed-identity SQL connection, separate source lake and evidence Blob endpoints, a permitted Foundry deployment, Entra web credentials and an explicitly allowed user object ID, plus both workflow/API audiences and managed-identity object IDs. Function hosting also needs its supported identity-based Durable backing storage and trusted authentication boundary. Configuration is not proof those permissions or network paths work.
 
-The deployment selects the actual inference model. The displayed `ModelVersion` is **operator-declared metadata**, not a verified deployment query. The model adapter limits reported usage to 3,500 tokens, output to 800 tokens per call, six investigation rounds, 12 tool calls and 90 seconds; usage checks cannot reverse tokens already consumed. There is no automatic model/region fallback. Live still uses synthetic scenarios and simulated receipts.
+The deployment selects the actual inference model. The displayed `ModelVersion` is **operator-declared metadata**, not a verified deployment query. The model adapter limits reported usage to 16,000 tokens, completion (including reasoning) to 3,000 tokens per call, six investigation rounds, 12 tool calls and 90 seconds; usage checks cannot reverse tokens already consumed. The supplier catalogue tool supplies deterministic policy results for exact copying, leaving communication drafting to the model. There is no automatic model/region fallback. Live still uses synthetic scenarios and simulated receipts.
 
 Cookie-authenticated mutations require JSON, a custom request header and same-origin checks; this is not an antiforgery-token implementation. Azure authentication, allowed-user checks, caller identity, Cross-Origin Resource Sharing (CORS), forwarded headers and network restrictions must be exercised together before sharing the Azure URL.
 
@@ -62,6 +62,7 @@ Source releases use JSON stage envelopes with hashes, a manifest and a final `_P
 | Topic | Evidence / limitation |
 |---|---|
 | Engineering results | [Recorded local validation](docs/build-status.md) |
+| Actual Azure deployment | [Deployed resources, costs, verification limits and operator commands](docs/azure-deployment.md) |
 | Architecture and editable drawing | [Architecture assets](docs/architecture/README.md) |
 | Decisions and alternatives | [ADLS versus Fabric, workflow and model trade-offs](docs/decisions.md) |
 | Regulatory context | [Boundaries and unresolved legal/clinical decisions](docs/regulatory-boundaries.md) |
@@ -71,7 +72,7 @@ Source releases use JSON stage envelopes with hashes, a manifest and a final `_P
 | Assessment | [Evidence index and unfulfilled criteria](docs/assessment-evidence.md) |
 | Presentation | [Outcome-first demo, recovery and challenge answers](presentation/demo-runbook.md) |
 
-The expected small Azure demonstrator baseline is **about £35-£90/month**, before unresolved incremental Defender charges and subject to model usage. This is a planning estimate, not deployed billing. Clinical validation, authorised real partner access, legal classification, live model comparison, tested cloud networking/recovery, genuine practitioner review and dissemination remain outstanding.
+The revised small Azure demonstrator estimate is **about £85-£150/month**, before VAT and unresolved incremental Defender charges and subject to model usage. Private endpoints and DNS account for approximately £51.92/month. This is a list-price estimate, not measured billing. Clinical validation, authorised real partner access, legal classification, live model comparison, hosted end-to-end networking/recovery checks, genuine practitioner review and dissemination remain outstanding.
 
 ## Official technical references
 

@@ -19,6 +19,7 @@ resource account 'Microsoft.CognitiveServices/accounts@2026-09-01' = {
   }
 }
 resource endpoint 'Microsoft.Network/privateEndpoints@2026-05-01' = {
+  dependsOn: [comparator]
   name: '${accountName}-pe'
   location: location
   tags: tags
@@ -44,6 +45,7 @@ resource primary 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' =
   }
 }
 resource comparator 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = {
+  dependsOn: [primary]
   parent: account
   name: 'gpt-5-mini'
   sku: { name: 'DataZoneStandard', capacity: 50 }

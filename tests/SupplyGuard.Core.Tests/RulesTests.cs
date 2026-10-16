@@ -133,4 +133,30 @@ public sealed class RulesTests
         Assert.Throws<InvalidDataException>(() => SupplyRules.ValidateOutput(output, source));
     }
 
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(2000, true)]
+    [InlineData(2001, false)]
+    public void CommunicationCharacterLimitIsEnforcedWithoutRelaxingProductBinding(int length, bool valid)
+    {
+        var source = SyntheticSourceGenerator.Create("normal-shortage", DateTimeOffset.UtcNow);
+        var candidates = SupplyRules.AssessCandidates(source.Product, source.Suppliers, DateTimeOffset.UtcNow, TimeSpan.FromHours(24));
+        var draft = length == 0 ? "" : source.Product.Name.PadRight(length, '.');
+        var output = new AgentOutput(new ForecastInfo(4, "moderate", "Deterministic inventory balance"),
+            SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand.Count),
+            candidates, SupplyRules.Allocate(source.RegionalDemand.Select(x => (x.Region, x.Demand)).ToArray(),
+                candidates.Where(x => x.Eligible).Sum(x => x.AvailableUnits)),
+            new CommunicationInfo(draft, draft), "Synthetic analysis", ["supplier_catalogue"]);
+        if (valid)
+        {
+            SupplyRules.ValidateOutput(output, source);
+            var translated = output with { Communication = output.Communication with { Norwegian = "Amoksicillin" } };
+            Assert.Contains("exact source product name",
+                Assert.Throws<InvalidDataException>(() => SupplyRules.ValidateOutput(translated, source)).Message);
+        }
+        else
+            Assert.Contains("1-2000 characters",
+                Assert.Throws<InvalidDataException>(() => SupplyRules.ValidateOutput(output, source)).Message);
+    }
+
 }

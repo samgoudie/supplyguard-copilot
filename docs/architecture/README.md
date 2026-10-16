@@ -4,7 +4,9 @@
 - `supplyguard-architecture.svg`: scalable drawing with embedded official Azure icons.
 - `supplyguard-architecture.excalidraw`: editable semantic layout and flows; icons remain in SVG/PNG.
 
-The status label is authoritative: the reference design is not a claim that resources have been deployed or verified. Five specialists are logical capabilities inside the workflow application. Supporting Durable storage, hosting and controls are explicitly shown.
+The status label is authoritative: infrastructure has been deployed, but hosted user-journey verification remains pending. Five specialists are logical capabilities inside the workflow application, not five Foundry hosted agents. Supporting Durable storage, hosting, Key Vault, nine private endpoints and seven DNS zones are explicitly called out.
+
+The arrows match the implementation: App Service accesses SQL, source releases and evidence. Durable Functions calls the model and sends authenticated callbacks to the API; it does not access SQL/lake/evidence directly.
 
 The resource-group boundary is logical; the diagram does not imply that PaaS compute is deployed inside the virtual network or that EU Data Zone model processing stays in Sweden. No multi-region or zone redundancy is claimed.
 

@@ -72,7 +72,7 @@ export default function App() {
       </div>
     </aside>
     <main>
-      <header className="topbar"><span>Norwegian medicines / <strong>Capstone workspace</strong></span><span className="pill neutral">{workspace?.runtime.profile ?? 'Connecting'}</span></header>
+      <header className="topbar"><span>Norwegian medicines / <strong>Capstone workspace</strong></span>{!workspace && <a className="button primary" href="/auth/login">Sign in with Microsoft</a>}<span className="pill neutral">{workspace?.runtime.profile ?? 'Connecting'}</span></header>
       <div className="page">
         <div className="safety-banner"><span>!</span><div><strong>Synthetic demonstrator</strong> — recommendations are nonbinding. Clinical rules and all external action receipts are simulated; no stock is moved or message sent.</div></div>
         <div className="page-heading"><div><div className="eyebrow">EVIDENCE FIRST. HUMAN CONTROL.</div><h1>{tab === 'operations' ? 'Supply operations' : tab === 'evidence' ? 'Evidence register' : tab === 'architecture' ? 'Azure architecture' : 'Readiness & limitations'}</h1><p>{tab === 'operations' ? 'Investigate supply risk. Review the evidence. Authorise a simulation.' : 'Traceable design, clear boundaries and no hidden production claims.'}</p></div><button className="button secondary" onClick={() => void act(refresh)} disabled={busy}>↻ Refresh</button></div>

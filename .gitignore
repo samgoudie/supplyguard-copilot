@@ -9,6 +9,7 @@
 **/local.settings.json
 **/TestResults/
 artifacts/
+.artifacts/
 .local/
 src/SupplyGuard.Api/wwwroot/assets/
 src/SupplyGuard.Api/wwwroot/index.html
