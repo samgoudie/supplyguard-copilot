@@ -47,8 +47,10 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
 .brand { gap: 10px; font-family: inherit; font-size: 20px; font-weight: 600; letter-spacing: -.6px; color: #fff4df; }
 .brand small { display: block; margin-top: 7px; color: #c9b797; font-family: inherit; font-size: 10px; font-weight: 400; letter-spacing: .5px; }
 .brand-mark { width: 36px; height: 44px; flex-shrink: 0; background: none; border-radius: 0; }
-.brand-shield { fill: #193c50; stroke: #d5ae72; stroke-width: 1.5; }
-.brand-link { fill: none; stroke: #ebc792; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.brand-shield { fill: none; stroke: #d5ae72; stroke-width: 1.5; }
+.brand-flag-field { fill: #ba0c2f; }
+.brand-flag-border { fill: none; stroke: #fff; stroke-width: 8; }
+.brand-flag-cross { fill: none; stroke: #00205b; stroke-width: 4; }
 .workspace-label { color: #a7bbc6; margin: 48px 10px 17px; font-size: 9px; letter-spacing: 2px; }
 .nav { padding: 13px 12px; border-radius: 6px; color: #b9c9d1; font-weight: 500; font-size: 12px; text-decoration: none; }
 .nav > .nav-index { font: 10px Consolas, monospace; color: #c9ad82; margin-right: 3px; }

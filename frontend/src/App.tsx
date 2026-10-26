@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { createCase, decide, execute, getWorkspace, investigate, invalidate } from './api';
 import type { SupplyCase, Workspace } from './contracts';
 import SupplyChat from './SupplyChat';
@@ -104,9 +104,16 @@ export default function App() {
 }
 
 function GuardMark() {
+  const clipId = useId();
+  const shield = 'M24 2 44 10v16c0 11-8 19-20 26C12 45 4 37 4 26V10Z';
   return <svg className="brand-mark" viewBox="0 0 48 54" aria-hidden="true">
-    <path className="brand-shield" d="M24 2 44 10v16c0 11-8 19-20 26C12 45 4 37 4 26V10Z" />
-    <path className="brand-link" d="M24 11c-17 9-17 17 0 26s17-20 0-11-17 11 0 19M24 11c17 9 17 17 0 26S7 17 24 26s17 11 0 19" />
+    <defs><clipPath id={clipId}><path d={shield} /></clipPath></defs>
+    <g clipPath={`url(#${clipId})`}>
+      <path className="brand-flag-field" d={shield} />
+      <path className="brand-flag-border" d="M19 0v54M0 22h48" />
+      <path className="brand-flag-cross" d="M19 0v54M0 22h48" />
+    </g>
+    <path className="brand-shield" d={shield} />
   </svg>;
 }
 

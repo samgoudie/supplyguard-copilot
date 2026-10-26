@@ -33,15 +33,16 @@ The employee-facing overview puts a six-medicine demonstrator catalogue first; A
 
 The local frontend uses the owner's supplied fjord photograph, an aurora-inspired
 night-sky background, ink-blue navigation, parchment surfaces, copper accents
-and an interlaced shield crest. The photo is bundled locally as an optimised
+and a Norway-flag shield logo. The photo is bundled locally as an optimised
 JPEG with its white frame removed; it is not loaded from an external image host.
 The aurora is original, locally bundled static SVG artwork, with no motion
 or remote assets.
-Its linework takes inspiration from Norway's timber and carved-portal
+The sidebar's decorative linework takes inspiration from Norway's timber and carved-portal
 traditions, described in [Visit Norway's stave-church history](https://www.visitnorway.com/typically-norwegian/stave-churches/)
 and [Setesdal craft story](https://www.visitnorway.com/typically-norwegian/how-to-build-a-stave-church/).
-The crest and aurora artwork are original, not reproductions or claims of
-historical authenticity. The separate photograph was supplied by the owner.
+The decorative linework and aurora artwork are original, not reproductions or
+claims of historical authenticity. The shield carries Norway's red field and
+white-bordered blue Nordic cross. The separate photograph was supplied by the owner.
 Indexed links navigate the overview, supply outlook and case-review sections.
 The sidebar still reads **Supply guard**, **powered by copilot**.
 
