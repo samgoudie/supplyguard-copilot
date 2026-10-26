@@ -1,5 +1,37 @@
 # Azure deployment record
 
+## Nordic dashboard and chatbot-preserving release - 26 October 2026, 17:41 UTC
+
+Published the approved compact dashboard, Forecast explorer and Shortage cases design
+with the Norwegian-flag shield, original wordmark and owner's mountain/fjord photograph.
+The integrated source is pushed to `samgoudie-webapp-redesign` (`ca998eb`).
+Existing chat, account identity labels, `/outlook` and `/cases` deep links, medicine/case
+queries, browser history and forecast-horizon persistence are retained.
+
+This was a frontend-only rollout: three hashed assets were deployed and checked before
+the index was switched, using Entra-authenticated App Service static-file deployment
+with cleaning and restart disabled. No infrastructure, Functions, API binary, settings,
+authentication or stored-data changes were deployed.
+
+Live assets are `index-BNmuR0LN.js`, `index-bTOJNWot.css` and
+`norway-fjord-C66y0MhZ.jpg`. The live index SHA-256 is
+`D60B415983D861911432FABC1523664106B629067B587D88772C4A433A55F8EF`.
+Public health is 200; anonymous workspace/chat access is 401; both existing page routes
+return 200. The Browser panel confirmed the new frontend; an already-open tab may need
+a hard refresh.
+
+Pre/post full-site archive comparison confirmed that all 128 non-frontend files,
+including both application DLLs and all 38 App_Data files, are byte-identical.
+The existing chatbot was not erased or replaced. Its read-only answers, context and
+conversation persistence passed local browser and HTTP checks; all 32 domain/chat
+tests passed. The embedded live browser was unauthenticated, so signed-in hosted
+chat interaction is not claimed as verified. Hosted chat retains its existing
+disconnected-Fabric notice rather than receiving a fabricated Replay fallback.
+
+Runtime roles and disabled SCM basic publishing were rechecked unchanged.
+The previous exact static index and complete live-site backup are retained for recovery.
+See [App Service file deployment](https://learn.microsoft.com/azure/app-service/deploy-zip#deploy-individual-files).
+
 ## Manual resume - 26 October 2026
 
 The documented resume script restored the existing database to S0/250 GB and started both application resources. Liveness is HTTP 200; anonymous workspace and Function access return HTTP 401. Authenticated workspace and backing-service readiness return HTTP 200, and the six-medicine dashboard renders. The existing case remains version 5, `simulated`, with its original receipt. No cases or deployed packages were changed.

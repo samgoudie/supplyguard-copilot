@@ -1,6 +1,6 @@
 # SupplyGuard Nordic dashboard release - 26 October 2026
 
-Status: Validated
+Status: Deployed
 
 ## 1. Scope and approval
 
@@ -93,6 +93,32 @@ Release artifact SHA-256:
 - CSS: `F4DDD6D6FA87B1F268A5F8297BD50EF139E3BE22AD93CFD4E0817BF8239A41CD`
 - Photograph: `321843417AC8300223A1E0A1C254D28125DD8216B25A69FA0FE693DE94D488A1`
 - Index: `D60B415983D861911432FABC1523664106B629067B587D88772C4A433A55F8EF`
+
+## 8. Deployment result
+
+Deployed from pushed release commit `ca998eb` on branch `samgoudie-webapp-redesign`.
+The three hashed assets were uploaded and individually SHA-256 verified before the
+index was switched at 17:41 UTC on 26 October 2026. Every upload used Entra-authenticated
+`az webapp deploy --type static --clean false --restart false` with an explicit
+static-file destination. The live index matches the validated SHA-256.
+
+Post-release verification at 17:42 UTC:
+- `/healthz` returns 200; anonymous `/api/workspace` and `/api/chat` return 401.
+- Existing `/outlook?medicine=MED-1042` and `/cases` routes return 200.
+- The Browser panel loads the new Supply dashboard bundle, navigation and flag branding.
+  An existing tab required a cache-busting reload; a hard refresh may be needed.
+- A second full-site download compared to the pre-release backup confirms all 128
+  non-frontend files are byte-identical, including the API/Core DLLs and all 38 App_Data files.
+  No backend binary, settings file, saved state, authentication control or restart was deployed.
+- Runtime roles are unchanged and SCM basic publishing remains false.
+- The chatbot launcher, contracts, local responses, page-persistent conversation and
+  disconnected-Live behaviour passed real local browser/HTTP tests. Its live API is
+  unchanged byte-for-byte. The embedded browser remains unauthenticated, so a signed-in
+  private workspace/chat interaction was not claimed as completed.
+
+Rollback retains the prior exact static index, prior hashed assets on the server and
+the original complete recovery ZIP in the session release artifacts. Recovery would
+replace only the static index, not the stored application data.
 
 ---
 
