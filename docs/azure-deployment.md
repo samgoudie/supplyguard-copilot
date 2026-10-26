@@ -1,5 +1,11 @@
 # Azure deployment record
 
+## Manual resume - 26 October 2026
+
+The documented resume script restored the existing database to S0/250 GB and started both application resources. Liveness is HTTP 200; anonymous workspace and Function access return HTTP 401. Authenticated workspace and backing-service readiness return HTTP 200, and the six-medicine dashboard renders. The existing case remains version 5, `simulated`, with its original receipt. No cases or deployed packages were changed.
+
+The first web container hit its startup timeout before a subsequent startup recovered. This is not evidence that model inference or a new Durable investigation was exercised. Temporary diagnostic filesystem logging was restored to `Off`. See the [resume execution record](weekend-mode.md#resume-execution---26-october-2026) and [Fabric prerequisite findings](fabric-extension.md#preflight---26-october-2026). The running state supersedes the weekend state below.
+
 ## Weekend mode - 16 October 2026, 15:55 BST
 
 The user requested reversible weekend savings. Web and Function apps are stopped; SQL was reduced from S0 to Basic after checking approximately 23 MB of used storage, and is Online with its temporary 2 GB limit. Data, networking and authentication resources were retained. B1 hosting, private networking and storage charges continue. This state supersedes the running-state checks below until Monday resume. See [weekend mode and the restore script](weekend-mode.md); startup is manual, not scheduled.

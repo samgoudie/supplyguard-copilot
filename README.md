@@ -4,9 +4,11 @@
 
 SupplyGuard separates five specialist capabilities from the authority to act: investigate a shortage, inspect evidence, review a version-bound proposal, then explicitly execute a **simulation**. Deterministic code calculates inventory cover, synthetic criticality, compatibility and allocations; the Live adapter supports bounded model tool selection.
 
-**Current status (16 October 2026):** The dark six-medicine dashboard, long-range forecasts and Durable workflow compatibility fix are deployed. The authorised user completed a hosted synthetic case through human approval and simulated execution; subsequent dashboard releases preserved that case unchanged. Web and Function apps are now stopped for the weekend, with SQL temporarily on Basic. See [weekend mode and manual resume](docs/weekend-mode.md). Local Development + Replay is scripted engineering validation, not live-model quality evidence. Production compliance has not been established.
+**Current status (26 October 2026):** The documented resume procedure restored SQL S0/250 GB and started the existing Web and Function apps. The authenticated six-medicine dashboard and SQL/Blob/ADLS readiness checks pass; the saved version 5 simulated case retains its original receipt. No case was changed. See [resume evidence](docs/weekend-mode.md). Local Development + Replay is scripted engineering validation, not live-model quality evidence. Production compliance has not been established.
 
 **Next agreed phase (Monday, 19 October):** adopt a Fabric Lakehouse for persisted synthetic history and a repeatable generation/forecast notebook, subject to capacity, licensing and connectivity checks. Fabric is not deployed. See [scope and trade-offs](docs/fabric-extension.md) and the [Azure + proposed Fabric diagram](docs/architecture/supplyguard-fabric-target.png).
+
+**Fabric preflight (26 October):** the external Microsoft account has Fabric access and can see active trial capacity, but all returned capacities are in West Central US. The application's demo account is unlicensed. Region, capacity ownership/remaining trial duration and cross-tenant private connectivity need resolution before provisioning; no paid capacity or trial was activated.
 
 ![Six-component Azure reference architecture](docs/architecture/supplyguard-architecture.png)
 
