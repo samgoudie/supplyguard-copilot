@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createCase, decide, execute, getWorkspace, investigate, invalidate } from './api';
 import type { SupplyCase, Workspace } from './contracts';
+import SupplyChat from './SupplyChat';
+import fjordPhoto from './assets/norway-fjord.jpg';
 
 const fmt = (date: string) => new Date(date).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 const readable = (value: string) => value.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ');
@@ -57,24 +59,28 @@ export default function App() {
 
   return <div className="app">
     <aside className="sidebar">
-      <a className="brand" href="/" aria-label="SupplyGuard Copilot home"><span className="brand-mark">S</span><span>SupplyGuard<small>COPILOT</small></span></a>
-      <div className="workspace-label">MEDICINE SUPPLY OPERATIONS</div>
+      <a className="brand" href="/" aria-label="Supply guard home, powered by copilot"><GuardMark /><span>Supply guard<small>powered by copilot</small></span></a>
+      <div className="workspace-label">YOUR WORKSPACE</div>
       <nav aria-label="Main navigation">
-        <button className="nav active" aria-current="page"><span>◈</span>Medicine overview</button>
+        <a className="nav active" href="#overview"><span className="nav-index">01</span>Overview</a>
+        <a className="nav" href="#availability-title"><span className="nav-index">02</span>Supply outlook</a>
+        <a className="nav" href="#case-review"><span className="nav-index">03</span>Case review</a>
       </nav>
+      <div className="sidebar-motif" aria-hidden="true"><svg viewBox="0 0 100 180"><path d="M50 5C5 30 5 60 50 90s45 60 0 85M50 5c45 25 45 55 0 85s-45 60 0 85M50 5v170" /><path d="M50 35C25 50 25 65 50 80s25 30 0 45-25 30 0 45" /></svg></div>
       <div className="sidebar-bottom">
-        <span className="status-dot" />Demonstration workspace
-        <p>Sample stock information only.<br />No live orders or messages.</p>
-        <div className="avatar">{workspace?.user.name?.slice(0, 1) ?? 'S'}</div>
-        <strong>{workspace?.user.name ?? 'Authenticating'}</strong>
-        <small>Medicine supply team</small>
+        <span className="status-dot" />Supply operations
+        <span className="sidebar-caption">Inspired by Norway.<br />Decisions led by people.</span>
       </div>
     </aside>
     <main>
-      <header className="topbar"><span>Medicine supply / <strong>Overview</strong></span>{!workspace && <a className="button primary" href="/auth/login">Sign in with Microsoft</a>}<span className="employee-context">{workspace?.user.name ?? 'Connecting to workspace'}</span></header>
+      <header className="topbar"><span className="breadcrumb">Medicine supply <span>/</span> <strong>Overview</strong></span><AccountIdentity workspace={workspace} />{!workspace && <a className="button primary" href="/auth/login">Sign in with Microsoft</a>}</header>
       <div className="page">
-        <div className="safety-banner"><span>!</span><div><strong>Demonstration data</strong> — stock figures and forecasts are illustrative. Recommendations require staff review; no orders are placed and no messages are sent.</div></div>
-        <div className="page-heading"><div><div className="eyebrow">MEDICINE SUPPLY TEAM</div><h1>Medicine availability</h1><p>See current stock snapshots, spot potential shortages and review cases that need attention.</p></div><div className="heading-actions"><HeroIllustration /><button className="button secondary" onClick={() => void act(refresh)} disabled={busy}>↻ Refresh</button></div></div>
+        <section className="page-heading heritage-hero" id="overview" aria-labelledby="overview-title">
+          <div className="hero-photo"><img src={fjordPhoto} alt="" width={740} height={740} decoding="async" fetchPriority="high" /></div>
+          <div className="hero-copy"><div className="eyebrow">MEDICINE SUPPLY OPERATIONS</div><h1 id="overview-title">Medicine availability.<em>A clearer horizon.</em></h1><p>Anticipate shortages. Explore the evidence.<br />Keep every decision in human hands.</p><div className="hero-details"><span>26-week synthetic outlook</span><span>Human review required</span></div><button className="button hero-refresh" onClick={() => void act(refresh)} disabled={busy}>↻ Refresh overview</button></div>
+          <span className="hero-coordinate" aria-hidden="true">NORWEGIAN HERITAGE / A NEW PERSPECTIVE</span>
+        </section>
+        <div className="safety-banner"><span>!</span><div><strong>Synthetic data</strong> — business stock feeds are not connected. Recommendations require staff review. Ordering and messaging are not connected.</div></div>
         {error && <div className="error" role="alert"><strong>Operation not confirmed.</strong> {error}<button onClick={() => setError(null)} aria-label="Dismiss error">×</button></div>}
         {!workspace && !error && <div className="loading"><div className="spinner" />Connecting to the authenticated workspace…</div>}
         {workspace && <>
@@ -82,37 +88,39 @@ export default function App() {
           <AvailabilityOverview medicines={medicines} cases={cases} selected={selectedMedicine} busy={busy}
             onSelect={id => { setSelectedMedicine(id); setSelected(cases.find(item => item.product.code === id)?.id ?? null); setNote(''); }}
             onAssess={id => { const existing = cases.find(item => item.product.code === id); if (existing) { setSelected(existing.id); return; } void act(async () => { const item = await createCase('normal-shortage', id); setSelected(item.id); setSelectedMedicine(id); }); }} />
-          <div className="operations-grid">
+          <div className="operations-grid" id="case-review">
               <section className="panel case-panel"><div className="panel-header"><h2>Shortage cases</h2><span className="count">{cases.length}</span></div>
-                <details className="demo-controls"><summary>Add a sample case</summary><div className="new-case"><label htmlFor="medicine">Choose medicine</label><select id="medicine" value={newMedicine} onChange={event => setNewMedicine(event.target.value)} disabled={busy}>{medicines.map(item => <option key={item.id} value={item.id}>{item.product.name} · {item.product.strength}</option>)}</select><label htmlFor="scenario">Choose a sample scenario</label><select id="scenario" value={scenario} onChange={event => setScenario(event.target.value)} disabled={busy}>{workspace.scenarios.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><p>{workspace.scenarios.find(item => item.id === scenario)?.description}</p><button className="button primary" disabled={busy} onClick={() => void act(async () => { const item = await createCase(scenario, newMedicine); setSelected(item.id); setSelectedMedicine(newMedicine); })}>+ Add case</button></div></details>
+                <details className="scenario-controls"><summary>Add a case</summary><div className="new-case"><label htmlFor="medicine">Choose medicine</label><select id="medicine" value={newMedicine} onChange={event => setNewMedicine(event.target.value)} disabled={busy}>{medicines.map(item => <option key={item.id} value={item.id}>{item.product.name} · {item.product.strength}</option>)}</select><label htmlFor="scenario">Choose a synthetic scenario</label><select id="scenario" value={scenario} onChange={event => setScenario(event.target.value)} disabled={busy}>{workspace.scenarios.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><p>{workspace.scenarios.find(item => item.id === scenario)?.description}</p><button className="button primary" disabled={busy} onClick={() => void act(async () => { const item = await createCase(scenario, newMedicine); setSelected(item.id); setSelectedMedicine(newMedicine); })}>+ Add case</button></div></details>
                 <div className="case-list">{cases.length === 0 && <div className="empty">No cases have been assessed. Choose a medicine above to begin.</div>}{cases.map(item => <button key={item.id} className={selected === item.id ? 'case-card selected' : 'case-card'} onClick={() => { setSelected(item.id); setSelectedMedicine(item.product.code); setNote(''); }}><div className="row"><span className="case-code">{item.product.code}</span><Badge status={item.status} /></div><strong>{item.product.name}</strong><span>{item.product.strength} · {item.product.formulation}</span><div className="row case-meta"><span>{item.stock.daysCover.toFixed(1)} days cover</span><span>v{item.version}</span></div></button>)}</div>
               </section>
-              <div className="case-workspace">{current ? <CaseWorkspace item={current} busy={busy} note={note} setNote={setNote} act={act} /> : <section className="panel welcome"><div className="welcome-icon">◈</div><h2>Review a medicine case</h2><p>Select a case to see its stock position, shortage outlook, suggested alternatives and draft messages.</p><div className="journey">Check stock → Review options → Decide</div><p className="muted">Recommendations are for demonstration only. Nothing is ordered or sent.</p></section>}</div>
+              <div className="case-workspace">{current ? <CaseWorkspace item={current} busy={busy} note={note} setNote={setNote} act={act} /> : <section className="panel welcome"><div className="welcome-icon">◈</div><h2>Review a medicine case</h2><p>Select a case to see its stock position, shortage outlook, suggested alternatives and draft messages.</p><div className="journey">Check stock → Review options → Decide</div><p className="muted">Recommendations use synthetic stock data. No orders or messages are sent.</p></section>}</div>
           </div>
         </>}
-        <footer><span>SupplyGuard · Staff review required</span><span>{lastRefresh ? `Updated ${lastRefresh.toLocaleTimeString('en-GB')}` : 'Not synchronised'}</span></footer>
+        {workspace && <SupplyChat medicines={medicines} selectedMedicineId={selectedMedicine} />}
+        <footer><span>Supply guard · powered by copilot · Staff review required</span><span>{lastRefresh ? `Updated ${lastRefresh.toLocaleTimeString('en-GB')}` : 'Not synchronised'}</span></footer>
       </div>
     </main>
   </div>;
 }
 
-function HeroIllustration() {
-  return <svg className="hero-illustration" viewBox="0 0 250 150" role="img" aria-label="A cheerful superhero capsule watches over a medicine stock box">
-    <ellipse cx="131" cy="133" rx="88" ry="9" fill="var(--hero-shadow)" />
-    <path d="M94 80c-25 9-33 31-47 48 23 2 47-2 62-20l12-21z" fill="var(--hero-cape)" />
-    <path d="M137 87c13-5 22-1 30 7l16 17-19 6-18-12-17 2z" fill="var(--hero-cape)" />
-    <path d="M108 55c0-12 10-22 22-22h10c12 0 22 10 22 22v30c0 12-10 22-22 22h-10c-12 0-22-10-22-22z" fill="var(--hero-pill)" stroke="var(--hero-line)" strokeWidth="3" />
-    <path d="M108 70h54v15c0 12-10 22-22 22h-10c-12 0-22-10-22-22z" fill="var(--hero-pill-half)" />
-    <path d="M135 34v70" stroke="var(--hero-line)" strokeWidth="3" />
-    <circle cx="124" cy="61" r="2.7" fill="var(--hero-face)" /><circle cx="145" cy="61" r="2.7" fill="var(--hero-face)" />
-    <path d="M125 73c4 5 11 5 15 0" fill="none" stroke="var(--hero-face)" strokeLinecap="round" strokeWidth="2.5" />
-    <path d="m135 18 5 9 10 1-7 7 2 10-10-5-9 5 2-10-7-7 10-1z" fill="var(--hero-star)" />
-    <path d="M35 114h31v19H35z" fill="var(--hero-box)" stroke="var(--hero-line)" strokeWidth="2" /><path d="M35 114h31l-7-8H43z" fill="var(--hero-box-top)" stroke="var(--hero-line)" strokeWidth="2" />
-    <path d="M50 115v17" stroke="var(--hero-line)" strokeWidth="2" /><path d="M43 123h15" stroke="var(--hero-line)" strokeWidth="2" />
-    <path d="M160 28h65a10 10 0 0 1 10 10v16a10 10 0 0 1-10 10h-28l-10 9v-9h-27a10 10 0 0 1-10-10V38a10 10 0 0 1 10-10z" fill="var(--hero-bubble)" stroke="var(--hero-line)" strokeWidth="2" />
-    <text x="192" y="49" textAnchor="middle" fill="var(--hero-face)" fontFamily="Segoe UI, sans-serif" fontSize="11" fontWeight="700">Stock? On it!</text>
-    <circle cx="89" cy="52" r="3" fill="var(--hero-star)" /><circle cx="187" cy="99" r="4" fill="var(--hero-star)" />
+function GuardMark() {
+  return <svg className="brand-mark" viewBox="0 0 48 54" aria-hidden="true">
+    <path className="brand-shield" d="M24 2 44 10v16c0 11-8 19-20 26C12 45 4 37 4 26V10Z" />
+    <path className="brand-link" d="M24 11c-17 9-17 17 0 26s17-20 0-11-17 11 0 19M24 11c17 9 17 17 0 26S7 17 24 26s17 11 0 19" />
   </svg>;
+}
+
+function AccountIdentity({ workspace }: { workspace: Workspace | null }) {
+  const mode = workspace?.runtime.profile === 'Azure Live' ? 'entra'
+    : workspace?.runtime.profile === 'Local Development + Replay' ? 'replay' : 'unknown';
+  const label = mode === 'entra' ? 'Microsoft Entra ID' : mode === 'replay' ? 'Local development session' : 'Identity not confirmed';
+  const detail = mode === 'entra' ? 'Tenant-restricted sign-in'
+    : mode === 'replay' ? 'Replay identity; Entra ID sign-in is on the hosted app' : 'Waiting for account information';
+  return <section className="account-identity" aria-label="Current account">
+    <div className="account-avatar" aria-hidden="true">{workspace?.user.name.trim().slice(0, 1).toUpperCase() ?? '?'}</div>
+    <div className="account-details"><strong>{workspace?.user.name ?? 'Connecting to workspace'}</strong>{workspace?.user.email && <span>{workspace.user.email}</span>}</div>
+    <div className={`identity-status ${mode}`} data-authentication={mode}><span className="identity-badge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 8 3v6c0 4-3 7-8 10-5-3-8-6-8-10V6Z" /><path d={mode === 'entra' ? 'm8 12 3 3 5-6' : 'M12 8v5m0 3v1'} /></svg>{label}</span><small>{detail}</small></div>
+  </section>;
 }
 
 function AvailabilityOverview({ medicines, cases, selected, busy, onSelect, onAssess }: { medicines: Workspace['medicines']; cases: SupplyCase[]; selected: string | null; busy: boolean; onSelect: (id: string) => void; onAssess: (id: string) => void }) {
@@ -121,7 +129,7 @@ function AvailabilityOverview({ medicines, cases, selected, busy, onSelect, onAs
 
   return <section className="panel availability-panel" aria-labelledby="availability-title">
     <div className="availability-heading">
-      <div><span className="eyebrow">LONG-RANGE EARLY WARNING</span><h2 id="availability-title">Stock and shortage outlook</h2><p>See what is available today, how quickly it is being used and when future deliveries may no longer meet demand.</p></div>
+      <div><span className="eyebrow">02 / LONG-RANGE EARLY WARNING</span><h2 id="availability-title">Stock and shortage outlook</h2><p>See what is available today, how quickly it is being used and when future deliveries may no longer meet demand.</p></div>
       <span className="pill neutral">Synthetic case data</span>
     </div>
     {medicines.length === 0 ? <div className="empty">No synthetic medicine snapshots are available.</div> : <>
@@ -149,7 +157,7 @@ function AvailabilityOverview({ medicines, cases, selected, busy, onSelect, onAs
   </section>;
 }
 
-const medicineColours = ['#55e2c8', '#ffb36b', '#b7a0ff', '#ff8994', '#87bcff', '#e5dc6b'];
+const medicineColours = ['#245e7c', '#a55528', '#785498', '#b13f55', '#31746f', '#70651e'];
 
 function PortfolioChart({ medicines, selected, horizon, onHorizon, onSelect }: { medicines: Workspace['medicines']; selected: string | null; horizon: number; onHorizon: (value: number) => void; onSelect: (id: string) => void }) {
   const series = medicines.map(item => [item.stock.onHand, ...item.outlook.forecast.slice(0, horizon).map(week => week.netStock)]);
@@ -219,7 +227,7 @@ function StockRunway({ item, horizon, onHorizon, busy, assessed, onAssess }: { i
       <p>Fitted demand trend: {outlook.weeklyTrend.toLocaleString('en-GB')} units/week. Training window: {date(outlook.history[0].weekEnding)} to {date(outlook.asOf)}.</p>
       <p>Rolling-origin backtest: lower weighted absolute percentage error is better. Baseline repeats the last observed weekly demand. Each fit uses only observations before its test origin.</p>
       <table><thead><tr><th>Ahead</th><th>Tests</th><th>Fitted error</th><th>Baseline error</th></tr></thead><tbody>{outlook.backtests.map(test => <tr key={test.horizonWeeks}><td>{test.horizonWeeks} weeks</td><td>{test.origins}</td><td>{test.modelWape}%</td><td>{test.baselineWape}%</td></tr>)}</tbody></table>
-      <p>{outlook.limitations} This is a small statistical learning demonstrator, not a validated clinical or production forecasting system. The existing case assessment still uses its separate snapshot rules.</p>
+      <p>{outlook.limitations} This forecast uses a small statistical model and has not been validated for clinical or production use. The existing case assessment still uses its separate snapshot rules.</p>
       <div className="table-scroll"><table><caption>Weekly forecast, all quantities in inventory units. A negative balance means unmet demand.</caption><thead><tr><th>Week ending</th><th>Expected usage</th><th>Planned deliveries</th><th>End-of-week balance</th></tr></thead><tbody>{future.map(week => <tr key={week.week}><td>{week.week} · {date(week.weekEnding)}</td><td>{Math.round(week.demand)}</td><td>{week.plannedReceipts}</td><td>{Math.round(week.netStock)}</td></tr>)}</tbody></table></div>
       <h4>Synthetic historical observations</h4><div className="table-scroll"><table><thead><tr><th>Week ending</th><th>Demand</th><th>Receipts</th><th>Supplier lead</th></tr></thead><tbody>{outlook.history.map(week => <tr key={week.weekEnding}><td>{date(week.weekEnding)}</td><td>{week.demand}</td><td>{week.receivedUnits}</td><td>{week.supplierLeadDays}d</td></tr>)}</tbody></table></div>
     </details>
@@ -276,11 +284,11 @@ function CaseWorkspace({ item, busy, note, setNote, act }: { item: SupplyCase; b
     <section className="panel approval-panel"><div className="panel-header"><h2>Review recommendation</h2><Badge status={item.approval?.status ?? 'No proposal'} /></div>
       {item.proposal ? <><p>{item.proposal.summary}</p><div className="proposal-meta"><span>Review by {fmt(item.proposal.expiresAt)}</span></div>
         <label htmlFor="review-note">Decision note</label><textarea id="review-note" value={note} onChange={event => setNote(event.target.value)} placeholder="Add a short note before recording your decision." maxLength={500} disabled={busy || !canReview} />
-        <div className="action-row"><button className="button primary" disabled={busy || !canReview || !note.trim()} onClick={() => void act(() => decide(item, 'approve', note))}>Approve recommendation (demo)</button><button className="button secondary danger-text" disabled={busy || !canReview || !note.trim()} onClick={() => void act(() => decide(item, 'reject', note))}>Do not approve</button><button className="button secondary" disabled={busy || !approved || !!item.receipt || isRunning} onClick={() => void act(() => execute(item))}>Record simulated action</button></div>
+        <div className="action-row"><button className="button primary" disabled={busy || !canReview || !note.trim()} onClick={() => void act(() => decide(item, 'approve', note))}>Approve recommendation</button><button className="button secondary danger-text" disabled={busy || !canReview || !note.trim()} onClick={() => void act(() => decide(item, 'reject', note))}>Do not approve</button><button className="button secondary" disabled={busy || !approved || !!item.receipt || isRunning} onClick={() => void act(() => execute(item))}>Record simulated action</button></div>
         {item.approval?.by && item.approval.at && <p className="muted">Decision by {item.approval.by} · {fmt(item.approval.at)} · {item.approval.note}</p>}
       </> : <p className="muted">Run an investigation first. A reviewer cannot approve a missing proposal.</p>}
       {item.receipt && <div className="receipt"><strong>✓ Simulated execution receipt</strong><code>{item.receipt.id}</code><span>{fmt(item.receipt.at)} · No real stock movement or external communication.</span></div>}
-      <details><summary>Test an updated stock snapshot</summary><p>This demonstration replaces the sample stock information and removes the previous recommendation so it can be reviewed again.</p><button className="button secondary" disabled={busy || isRunning || !!item.receipt} onClick={() => void act(() => invalidate(item))}>Update demonstration snapshot</button></details>
+      <details><summary>Test an updated stock snapshot</summary><p>This replaces the synthetic stock information and removes the previous recommendation so it can be reviewed again.</p><button className="button secondary" disabled={busy || isRunning || !!item.receipt} onClick={() => void act(() => invalidate(item))}>Update synthetic snapshot</button></details>
     </section>
   </>;
 }

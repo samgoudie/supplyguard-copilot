@@ -1,6 +1,358 @@
-# SupplyGuard long-range forecast release
+# SupplyGuard deployment plan
 
-Status: Deployed
+## Aurora background and supplied fjord photograph - 26 October 2026
+
+Status: Validated (local preview only; no hosted deployment).
+
+Refine the approved Norwegian design with a static aurora-inspired background,
+replace the illustrated hero with the owner's attached fjord photograph, and
+remove only the sidebar copy "Sample stock information only. No live orders
+or messages." Keep the separate demonstration banner, synthetic-data labels,
+identity distinction, case controls and chat behaviour unchanged.
+
+The attached image shows a turquoise fjord between steep green cliffs, a
+waterfall and warm clouds. Use that supplied photograph directly as a bundled
+local JPEG, cropping only its white frame. Replace the decorative hero SVG
+with the photo and a solid/dark-gradient text area. No external image hosts.
+Use static green/teal/violet aurora ribbons on the dark page background and
+sidebar, with opaque readable data/account surfaces and no new animation.
+
+Implementation approval: owner selected "Yes, apply those changes locally".
+Validate the production frontend bundle and image URL, responsive crops/layout, foreground contrast,
+unchanged identity indicators, chat and retained demonstration warnings.
+No backend behaviour, infrastructure, authentication control or capacity changes.
+
+Scope amendment: owner requested removal of demo/demonstration branding, then
+selected "Keep it local until real business data and operational integrations
+are connected". Remove that branding from the interface and chat responses,
+rename the local Replay identity to SupplyGuard Local User, and keep truthful
+synthetic-data, unavailable integration and simulated-action labels. This
+changes display text only, not authentication controls, workflow behaviour,
+saved records or their historical audit identities. No hosted deployment.
+
+### All validation checks pass (aurora, photograph and operational branding; local-only)
+
+- [x] AZD installation, schema, environment, Azure authentication,
+  subscription/location and provision preview: not applicable to this local-only
+  display change; Azure configuration and infrastructure are unchanged.
+- [x] Aspire checks, Docker context/package and Azure policy: not applicable;
+  no Aspire, container, infrastructure, role or policy changes.
+- [x] Build verification: frontend TypeScript/Vite, API Release build and
+  existing core tests.
+- [x] Local health, real workspace identity, bundled photo and original static
+  aurora artwork load successfully.
+- [x] Responsive layout and photo crops at 320, 390, 768, 1024 and 1680 pixels;
+  account visibility, foreground contrast and no horizontal page overflow.
+- [x] Interface/chat have no demo branding; synthetic-data and unavailable
+  integration labels remain. Local Replay does not claim an Entra sign-in.
+- [x] Chat HTTP regression checks, medicine/horizon selection, section links
+  and retained local case/audit ledger are unchanged.
+
+### 7. Validation Proof - aurora, photograph and operational branding
+
+| Check | Evidence | Outcome |
+|---|---|---|
+| Frontend | `npm run build --prefix frontend` | Pass; index-DZDG4eF9.js / index-R5kuudff.css |
+| API | Isolated .NET 8 SDK: `dotnet build src\SupplyGuard.Api\SupplyGuard.Api.csproj --configuration Release --no-restore` | Pass; no warnings or errors |
+| Core regression | `dotnet test tests\SupplyGuard.Core.Tests\SupplyGuard.Core.Tests.csproj --configuration Release --no-restore` | 32 tests pass |
+| Chat and identity | `scripts\Test-Chat.ps1 -BaseUri http://127.0.0.1:5192` | 21 assertions pass, including local identity, six grounded unbranded responses and unchanged case state |
+| Assets | HTTP JPEG response; browser image decode and CSS background inspection; desktop/mobile screenshots | Photo 740 x 740, 140799 bytes, image/jpeg; original aurora visible; no external image host |
+| Responsive UI | Same-origin frames at 320, 390, 768, 1024 and 1680 pixels | No horizontal page overflow; account in bounds; photo loads; no demo branding; synthetic-data warning retained |
+| Readability | Protected opaque hero/account/card surfaces; desktop and 390px mobile visual inspection | Existing foreground colours/contrast retained; photo and aurora do not underlay hero text |
+| Interaction | Medicine selection, synchronised 26-week controls, section anchor, local receipt, disabled re-execution and stock-cover chat | Pass; approval label is now Approve recommendation; answer remains 4 days |
+| Local persistence | SHA256 of `.artifacts\chat-validation\cases.json` before/after checks | Unchanged: DB60F86250258BA0DF301596634D13A91D74172D6DB8B30B0B8C6F6579944555 |
+| Scope | `git diff --name-only -- infra azure.yaml` returns no changes | Static roles, policy, Azure provisioning and packaging not applicable to this local-only display change |
+| Delivery | Loopback-only Replay preview restarted with existing isolated data paths | No deployment, capacity provisioning, commit or push; historical audit identities preserved |
+
+The initial saved-case check incorrectly used the hosted case ID against the
+isolated local ledger. Inspection confirmed these are separate workspaces,
+not a changed case. The corrected check preserves all six local cases,
+including the existing version-5 simulated receipt, and verifies the persisted
+ledger byte-for-byte. No data or audit records were edited.
+
+## Norwegian heritage redesign and identity visibility - 26 October 2026
+
+Status: Validated (local preview only; no hosted deployment).
+
+Replace the understated green theme with a more distinctive Norwegian-inspired
+composition, informed by researched historic design references. The owner
+authorises structural exploration. Retain the Supply guard / powered by
+copilot branding and all demonstration, forecast and approval boundaries.
+Make the current account and authentication mode visible without representing
+the local Replay identity as an actual Microsoft Entra ID session.
+
+Research: Visit Norway's stave-church and Setesdal craft histories describe
+timber construction, carved portals and the continuation of older wood-carving
+traditions. Use those as inspiration for original interlaced-line details,
+not copied museum artwork, sacred motifs or claims of historical authenticity:
+https://www.visitnorway.com/typically-norwegian/stave-churches/
+https://www.visitnorway.com/typically-norwegian/how-to-build-a-stave-church/
+
+Proposed direction: fjord-blue and charcoal with parchment, copper and red
+accents; a wide original fjord illustration, editorial headline, carved-line
+crest, indexed sidebar navigation and a more purposeful summary/chart layout.
+Preserve data meanings, accessible chart colours, all warnings and mobile use.
+
+Identity: existing authenticated workspace returns name, email and a server-set
+runtime profile. Display those account details prominently, even on mobile.
+Only exact "Azure Live" identifies the hosted Entra authentication path.
+Exact "Local Development + Replay" must show a demo session and clarify that
+Entra ID sign-in is on the hosted app; unknown/loading states cannot claim a
+verified login. No account is copied from another origin or substituted.
+
+Execution approval: owner selected "Go ahead with that local redesign".
+No backend/infrastructure/authentication changes or new costs. Validate the
+frontend build, 320-1680px layouts, chart contrast, account-mode branches,
+selection/horizon/case controls and read-only chat before hand-off.
+
+### All validation checks pass (Norwegian redesign; local-only)
+
+- [x] Frontend TypeScript/Vite build and diff checks pass.
+- [x] Azure authentication, ARM/Bicep validation/what-if, Docker, policy and
+  static role changes are not applicable: this phase only changes the
+  frontend and documentation, with no new infrastructure or backend changes.
+- [x] Desktop and 390 x 844 mobile screenshots inspected. Original fjord
+  artwork, carved-line crest, section links and account panel are visible.
+- [x] At 320, 390, 768, 1024 and 1680 pixel iframe widths, no horizontal page
+  overflow; account stays visible. Focus outline is 3 pixels.
+- [x] Isolated iframe UI fixtures cover exact Azure Live, Replay and unknown
+  profiles: only Live shows Microsoft Entra ID, Replay states no local Entra
+  sign-in, unknown cannot claim authentication. Name/email remain visible.
+  These are display-branch tests, not new Entra authentication tests.
+  Fetch mocks were restored and temporary iframes removed.
+- [x] Existing hosted browser still displays its signed-in account. The local
+  demo account is separate; no sign-out, credential transfer or Entra changes.
+- [x] Section navigation reaches its target, medicine selection updates the
+  detail view, 26-week selectors synchronise, simulated receipt remains and
+  execution stays disabled. Chat returns grounded stock cover and sources.
+- [x] All 20 existing chat HTTP checks pass, including ledger preservation.
+  Mobile chat stays within left 8/right 367, top 16/bottom 776 at 390 x 844.
+- [x] Contrast: muted text 5.68:1, primary button 7.08:1, hero title 13.22:1,
+  hero accent 7.98:1; all chart lines >=4.90:1 against the plot surface.
+  Not a full accessibility or production security certification.
+
+### 7. Validation Proof - Norwegian redesign only
+
+| Check | Evidence | Outcome |
+|---|---|---|
+| Frontend | `npm run build --prefix frontend` | Pass; index-TlCVEAjt.js / index-DMw9ckqu.css |
+| Layout and interaction | Desktop, five iframe widths, section navigation, medicine/horizon controls, receipt and chat | Pass; warnings and state boundaries retained |
+| Identity display | Scoped iframe fixtures for Live/Replay/unknown; existing hosted account read-only inspection | Pass; no fake local Entra session |
+| Regression | `scripts\Test-Chat.ps1 -BaseUri http://127.0.0.1:5192` | 20 assertions pass; cases unchanged |
+| Scope | Frontend/docs only for this phase; existing backend/infrastructure untouched | Azure role/policy/deployment steps not applicable |
+| Delivery | Loopback Replay preview only | No hosted deployment or push |
+
+## Visual refresh and branding - 26 October 2026
+
+Status: Validated (local preview only; no hosted deployment).
+
+Scope: refresh the existing React dashboard and chat styling, replace the
+sidebar letter logo with an original vector mark, and display "Supply guard"
+with the subtitle "powered by copilot". Preserve all data, authentication,
+warnings, case decisions and read-only chat behaviour. No infrastructure,
+licensing, permissions or capacity changes.
+
+The owner selected "Nordic minimal: soft-grey canvas, forest-green accents,
+crisp typography" and approved the local redesign. Use warm-white cards,
+a forest sidebar, restrained shadows and clear chart/status colours. Replace
+the cartoon header artwork with an abstract supply-network illustration.
+Validate the frontend build, desktop/mobile layouts, chart readability,
+keyboard focus and existing interactions before handing over the local preview.
+
+### All validation checks pass (visual refresh; local-only scope)
+
+- [x] No backend, infrastructure, identity, tenant or capacity changes.
+- [x] Azure authentication, infrastructure recipe validation/what-if, Docker
+  build, deployment policy and static role changes are not applicable to this
+  frontend-only local phase. Existing Bicep deployment records are unchanged.
+- [x] Frontend TypeScript/Vite build and diff whitespace checks pass.
+- [x] Desktop screenshot inspected: new shield/network branding, forest sidebar,
+  soft-grey canvas, warm-white cards, status badges and dark chart series.
+- [x] Browser medicine selection and both 13/26-week horizon controls remain
+  synchronised; the selected simulated case retains its receipt and disabled
+  execution control. No case mutation was performed.
+- [x] Same-origin iframe viewports at 320, 390, 768, 1024 and 1680 pixels have
+  no horizontal page overflow. The subtitle remains visible on mobile;
+  keyboard-focus outline is 3 pixels. Mobile chat bounds remain inside the
+  viewport (left 8/right 367, top 16/bottom 776 at 390 x 844).
+- [x] Mobile chat screenshot inspected and grounded stock-cover answer confirmed:
+  160 units / 40 units per day = 4 days. All 20 existing chat HTTP checks pass,
+  including unchanged case/approval state.
+- [x] Palette contrast checked: normal text 12.62:1, muted text 5.80:1,
+  primary-button text 6.94:1, sidebar subtitle 7.86:1 and chart series
+  4.63:1 or higher against the plot surface. This is not a full accessibility
+  certification.
+
+### 7. Validation Proof - visual refresh only
+
+| Check | Evidence | Outcome |
+|---|---|---|
+| Frontend | `npm run build --prefix frontend` | Pass; index-BxJhiXbH.js / index-BFUyQJw5.css |
+| Functional UI | Local desktop and five iframe widths; medicine selection, horizons, receipt and chat | Pass; no page overflow or state mutation |
+| API regression | `scripts\Test-Chat.ps1 -BaseUri http://127.0.0.1:5192` | 20 assertions pass |
+| Scope | No infrastructure/backend changes in this visual-refresh phase | Azure auth/ARM, Docker, roles and policy changes not applicable |
+| Delivery | Existing loopback-only Replay preview | Not deployed or pushed; hosted app remains unchanged |
+
+## In-app supply-chain chat - 26 October 2026
+
+Status: Validated (local implementation only; not approved for hosted deployment).
+
+The owner selected "Build the chat UI/backend locally now; connect live Fabric
+once ready". Implement and validate the UI/backend locally. Local Replay may
+answer bounded questions from the actual synthetic catalogue/forecast, labelled
+as rule-based Replay with no Fabric or model inference. Hosted Live must remain
+visibly unavailable until a real Fabric data-agent connection and delegated
+authentication have been implemented and validated.
+
+### Proposed user experience
+
+Add an accessible chat panel to the existing medicine dashboard, with clickable
+starter questions and context from the selected medicine. Support portfolio and
+medicine-specific questions, follow-up messages, visible loading/cancellation
+and clear upstream or permission errors. Answers must identify synthetic data,
+state freshness/source limitations and distinguish forecast assumptions from
+observed events. Do not imply that supplier delays or causal explanations are
+known when the connected data does not establish them.
+
+Initial prompt examples:
+
+- Which medicines are forecast to run short within eight weeks?
+- Why is this medicine's projected stock falling?
+- How long will current stock last if no deliveries arrive?
+- When is the next planned delivery, and how many units are expected?
+- How has demand for this medicine changed over the historical period?
+- Which assumptions or missing data make this forecast uncertain?
+
+Only offer prompts supported by the configured data sources. Show selected
+medicine context explicitly; retain prior turns without silently changing the
+subject when the dashboard selection changes.
+
+### Proposed implementation and boundaries
+
+Use a separate React chat component and authenticated backend endpoints, keeping
+Fabric bearer tokens server-side. Connect the backend to a published Fabric
+data agent through a supported MCP client. Preserve the allowlist, same-origin
+request checks and user-level Fabric permissions. Existing sign-in does not
+acquire downstream Fabric user tokens, so delegated-token acquisition and any
+required consent must be explicitly configured and validated.
+
+Keep chat read-only: no case creation, proposal decisions, execution, purchases
+or regulatory submission tools. Bound inputs, conversation size and runtime.
+Do not render model-provided HTML or use an elevated identity as a silent
+substitute for user permissions. Report disconnected/paused/unavailable Fabric
+explicitly; do not present scripted or local answers as live Fabric results.
+Local Replay, if used for engineering checks, must remain labelled and must not
+activate in the hosted Live profile.
+
+Build and validate locally before a separately validated hosted release.
+Cover prompt/context handling, unauthorised access, invalid/oversized inputs,
+upstream failures, cancellation and unchanged case/approval behaviour.
+Do not deploy the app or change Entra permissions/tenant settings during local
+preparation. No new capacity costs beyond the existing approval are authorised.
+
+### Outstanding live integration prerequisites
+
+No Fabric capacity, Lakehouse or published data agent exists. Tenant home
+region, AI/network settings, source permissions and the delegated authentication
+path still need validation. The owner chose local UI/backend preparation first;
+these live-integration checks do not block labelled local engineering validation.
+
+### All validation checks pass (local-only scope)
+
+- [x] Core validation: frontend type-check/build, API build, 32 passing domain
+  tests including chat prompts, grounding, follow-ups and request boundaries.
+  Azure CLI auth, ARM validate and what-if are not applicable: no Azure
+  deployment or infrastructure change is proposed in this local phase.
+- [x] Docker build: not applicable; existing .NET/React application, no container.
+- [x] Azure policy/static roles: no infrastructure, role, Entra permission or
+  tenant setting changes. Existing API authentication/allowlist and same-origin
+  middleware apply to chat. Hosted authentication and Fabric permission
+  integration are not claimed as validated by local Replay.
+- [x] Local HTTP checks: all six grounded prompts, snapshot calculation,
+  follow-up context, unsupported actions, malformed/oversized bodies,
+  same-origin checks and unchanged case/approval state pass.
+- [x] Browser: prompts and grounded answers, frozen medicine context across
+  dashboard selection changes, new-chat context, surfaced upstream failure,
+  cancellation with restored question, HTML-as-text and six-question cap pass.
+  A same-origin iframe provided a real 390 x 844 viewport; it exposed a fixed
+  panel/scrollbar width issue. Replacing viewport-width sizing with containing
+  block percentages fixed it; final mobile bounds are left 8/right 367,
+  top 16/bottom 776, with no panel overflow. Screenshot inspected.
+- [x] Final review/diff check and validation proof.
+
+### 7. Validation Proof - local chat only
+
+| Check | Commands/evidence | Outcome |
+|---|---|---|
+| Frontend | `npm run build --prefix frontend` | TypeScript and Vite pass; final assets index-DF8dBysh.js / index-CWYtV-Cb.css |
+| Core | `dotnet test tests\SupplyGuard.Core.Tests\SupplyGuard.Core.Tests.csproj --configuration Release` | 32 pass, including bounded chat/grounding/validation tests |
+| API | `dotnet build src\SupplyGuard.Api\SupplyGuard.Api.csproj --configuration Release` | Zero warnings/errors |
+| HTTP | `scripts\Test-Chat.ps1 -BaseUri http://127.0.0.1:5192` | 20 assertions pass, including after the local ledger contains cases |
+| Existing behaviour | `scripts\Test-LocalJourney.ps1 -BaseUri http://127.0.0.1:5192 -OutputDirectory .artifacts\chat-validation\journey` | 30 assertions pass across all four scenarios and approval/execution boundaries |
+| Browser | Local loopback app, desktop and real 390-pixel iframe viewport | Grounding, context, errors, cancellation, safe text, cap and mobile layout pass |
+| Scope | No changes beneath infra; existing API auth/allowlist applies to both routes | No role/Entra/tenant changes or hosted deployment |
+| Diff | `git diff --check` | Pass |
+
+The global host had no .NET SDK and frontend packages were absent. Restored
+locked frontend dependencies with npm ci and installed Microsoft's .NET 8 SDK
+8.0.427 into this session's isolated tools folder. No dependency manifest or
+lockfile change was required. All HTTP/regression activity used isolated local
+Replay storage under .artifacts\chat-validation, never the hosted case.
+
+This validates local code, not live Fabric queries, delegated user access,
+clinical safety, production performance or deployment readiness for Fabric.
+No MCP client/agent connection or live data source is implemented in this phase.
+
+## Incremental Fabric phase - 26 October 2026
+
+Status: Preparing; Fabric user enrolment resolved, tenant home region and private-networking prerequisites outstanding. No capacity provisioned.
+
+### Scope and cost approval
+
+The owner explicitly approved F2 pay-as-you-go in Sweden Central in subscription
+837e8181-490b-4b26-88de-1e3a895924e0, tenant
+b1687307-eff6-4c06-98a5-b11dd5b1c503, with autoscale billing off and a pause
+after initial validation. Use existing resource group rg-supplyguard-dev-def4.
+The presented compute estimate is GBP 0.2868/hour, excluding storage, network
+and VAT. No larger SKU, extra paid services, US trial or corporate-subscription
+deployment is approved.
+
+Keep the running application, SQL approval ledger, saved case, model deployments
+and storage restrictions unchanged. The analytical extension uses synthetic data.
+
+### Preparation evidence and outstanding gates
+
+Device-code login succeeded for the existing tenant-native demo account.
+Initial Fabric API access returned UserNotLicensed. The owner then completed
+portal enrolment; capacities and workspaces API calls now succeed, with no
+capacities and only the personal workspace returned.
+
+Microsoft.Fabric is NotRegistered. Provider metadata lists Sweden Central;
+the regional provider usage API reports CapacityQuota limit 512 CU and current
+usage 0 CU. No provider registration or resource creation has occurred.
+
+The owner intends to integrate Fabric data agents into the app. Include a
+published, read-only data agent over curated data in the design, with a supported
+MCP backend client, identity/permission checks, processing-boundary review and
+workload-specific private-networking validation. Paid F2 meets the feature's
+entry-capacity prerequisite, not a production sizing guarantee. No additional
+Foundry resources or cross-geography processing settings are approved.
+
+Before deployment: verify enrolled Fabric API access, workspace permissions,
+tenant settings/home region, capacity-unit quota, required source permissions
+and supported private connectivity. Prepare and validate the additive
+infrastructure; do not reuse the historical code-release validation below.
+After any approved provisioning, validate the intended workload and explicitly
+pause the capacity, verify its paused state and record outcomes.
+
+### Current validation status
+
+No new infrastructure template, what-if, deployment or Fabric private read/write
+probe has passed. Historical validation below applies only to the old app release.
+
+## Historical long-range forecast release
+
+Status: Deployed (16 October 2026 code-only release)
 
 ## Current release - 16 October 2026, 15:00 BST
 
