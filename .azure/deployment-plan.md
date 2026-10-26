@@ -1,6 +1,6 @@
 # SupplyGuard Nordic blend release - 26 October 2026, 21:55 UTC
 
-Status: Validated
+Status: Deployed (runtime paused at the owner's request)
 
 ## 1. Scope and approval
 
@@ -72,6 +72,27 @@ Do not delete resources, downsize databases, execute paid Fabric generation or e
 Stopping Web/Functions does not eliminate App Service plan, SQL or storage charges.
 The current generated observations expire at 27 October 00:00 UTC: next-day use needs a fresh,
 approved publication from the existing SupplyGuard resume workflow, not simply starting the apps.
+
+## 9. Delivery and pause result
+
+The approved blend and current Fabric frontend safeguards were pushed on
+`samgoudie-webapp-redesign` in `e7aaa8c` and `125f430`.
+The four validated static files were published and SHA-256 verified at 22:15 UTC.
+Health returned 200, anonymous workspace/chat returned 401, and existing page routes returned 200.
+A fresh post-release archive comparison confirmed all 86 non-frontend files, including
+the currently deployed API/Core DLLs, are byte-identical to the immediate pre-release backup.
+No backend, configuration, source dataset or case data was uploaded or modified.
+
+At 22:16:54 UTC, ARM confirmed:
+- `app-supplyguard-dev-def4`: Stopped.
+- `func-supplyguard-dev-def4`: Stopped.
+- Fabric `fabsgdevdef4`: Paused (already paused before this rollout).
+
+The application is intentionally offline until resumed. Local SupplyGuard preview processes
+on 5195, 5201 and 5211 were stopped by their verified specific PIDs; the coordinating session
+also stopped its original 5192 preview. Checked preview ports have no remaining listener.
+Source worktrees and local/cloud data are retained. Restart and fresh-publication requirements
+are recorded in `docs/weekend-mode.md`; no automatic wake-up or paid generation is scheduled.
 
 ---
 

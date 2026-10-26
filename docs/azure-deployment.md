@@ -1,5 +1,31 @@
 # Azure deployment record
 
+## Nordic blend and overnight pause - 26 October 2026
+
+At the owner's explicit request, published the approved dark-sidebar/aurora/copper design
+and retained the newer live Fabric data provenance, immutable dataset-release bindings,
+stale-source action gates and variable history lengths. The chatbot contract, account
+identity, page routes and conversation persistence remain intact. Source commits `e7aaa8c`
+and `125f430` are pushed to `samgoudie-webapp-redesign`.
+
+The four-file, no-clean/no-restart static rollout completed at 22:15 UTC. Live assets
+`index-DRj73DYo.js`, `index-C8sRcSs5.css` and `norway-fjord-C66y0MhZ.jpg` matched their
+validated SHA-256 values. The index hash is
+`50349B5177910407D61AEF2CADA35D0FC92941A9E642FF7C9915C3D2E5395E4E`.
+Health was 200, anonymous workspace/chat access 401, and both existing page routes 200.
+All 86 non-frontend files were byte-identical before/after, including the current API/Core
+binaries. No backend, configuration, case or dataset writes were deployed.
+
+After verification, the owner's reversible pause instruction was applied. ARM confirmed
+both Web and Function apps **Stopped** at 22:16:54 UTC; Fabric capacity `fabsgdevdef4`
+was already **Paused** and remains so. The app is intentionally unavailable until resumed.
+SQL, storage, networking and identities remain provisioned; their charges and App Service
+plan charges continue. No resources or datasets were deleted or downsized.
+
+Current dataset observations expire at 27 October 00:00 UTC. A later-day resume therefore
+requires a fresh approved publication, not only starting the apps. The Fabric workflow
+remains in the retained SupplyGuard resume worktree. See [restart instructions](weekend-mode.md#overnight-pause---26-october-2026).
+
 ## Nordic dashboard and chatbot-preserving release - 26 October 2026, 17:41 UTC
 
 Published the approved compact dashboard, Forecast explorer and Shortage cases design

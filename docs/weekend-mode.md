@@ -1,4 +1,57 @@
-# Weekend cost control - 16 to 19 October 2026
+# SupplyGuard reversible pause and resume
+
+## Overnight pause - 26 October 2026
+
+After the approved UI rollout, the owner requested stopping resources that are easy to
+restart. At 22:16:54 UTC, ARM confirmed `app-supplyguard-dev-def4` and
+`func-supplyguard-dev-def4` **Stopped**. Fabric capacity `fabsgdevdef4` was already
+**Paused**, with no remaining Fabric work reported by its coordinating session.
+Local SupplyGuard previews were also stopped. No worktrees, data, models, identities,
+capacity, databases, storage or networking were deleted.
+
+The web application is intentionally offline. App Service plan, provisioned SQL, storage,
+networking and any outstanding Fabric smoothed-usage settlement charges still apply.
+This pause did not repeat the historical SQL Basic downgrade documented below.
+
+### Restart the application resources
+
+Use the original tenant-native Azure CLI profile and existing targets:
+
+```powershell
+$env:AZURE_CONFIG_DIR = 'C:\Users\sagoudie\.copilot\chats\2026-10-15\verbose-disco-0e8c2c33\.azure-capstone-auth'
+az functionapp start --subscription 837e8181-490b-4b26-88de-1e3a895924e0 -g rg-supplyguard-dev-def4 -n func-supplyguard-dev-def4
+if ($LASTEXITCODE -ne 0) { throw 'Function app startup failed.' }
+az webapp start --subscription 837e8181-490b-4b26-88de-1e3a895924e0 -g rg-supplyguard-dev-def4 -n app-supplyguard-dev-def4
+if ($LASTEXITCODE -ne 0) { throw 'Web app startup failed.' }
+```
+
+Starting the app alone does not require Fabric compute: it reads the private Azure
+serving copy. However, the current observations expire **27 October 2026 at 00:00 UTC**.
+For another-day operation, generate and publish a fresh release before claiming workspace
+readiness. Expired data must not be presented as current or replaced with a Replay fallback.
+
+### Refresh the dataset only when paid generation is approved
+
+The existing validated publication script is retained at:
+
+`C:\Users\sagoudie\.copilot\repos\copilot-worktrees\supplyguard-copilot\samgoudie-miniature-guide\scripts\Publish-FabricScenario.ps1`
+
+Use its existing authorised administrator/publisher parameters and resume/execute options.
+Before asserting `CapacityBillingVerified`, confirm Spark on-demand billing and capacity
+overage remain Off. The script uses the current UTC date by default, resumes only the
+scoped F2 capacity, validates and publishes the release, and pauses capacity in `finally`.
+Verify the final **Paused** state and the authenticated workspace/readiness/new release.
+There is no recurring publication or automatic wake-up schedule.
+
+Fabric resource:
+
+`/subscriptions/837e8181-490b-4b26-88de-1e3a895924e0/resourceGroups/rg-supplyguard-dev-def4/providers/Microsoft.Fabric/capacities/fabsgdevdef4`
+
+The newer Fabric source/tooling is still in that separate retained worktree; it was not
+copied into this frontend-only release branch. Do not remove that worktree before its
+changes are separately committed. SQL, storage and published datasets are preserved.
+
+## Historical weekend procedure - 16 to 19 October 2026
 
 Scope: SupplyGuard only, subscription `837e8181-490b-4b26-88de-1e3a895924e0`, resource group `rg-supplyguard-dev-def4`, Sweden Central.
 
