@@ -3,6 +3,7 @@ import type { MouseEvent } from 'react';
 import { createCase, decide, execute, getWorkspace, investigate, invalidate } from './api';
 import type { SupplyCase, Workspace } from './contracts';
 import SupplyChat from './SupplyChat';
+import DataProvenance from './DataProvenance';
 import { buildOperationalSummary } from './operational-summary';
 import { readWorkspaceLocation, shouldHandleNavigation, workspacePageHref } from './workspace-navigation';
 import fjordPhoto from './assets/norway-fjord.jpg';
@@ -24,6 +25,7 @@ export default function App() {
   const [selected, setSelected] = useState<string | null>(route.caseId);
   const [selectedMedicine, setSelectedMedicine] = useState<string | null>(route.medicineId);
   const [error, setError] = useState<string | null>(null);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [scenario, setScenario] = useState('normal-shortage');
   const [newMedicine, setNewMedicine] = useState('MED-1042');
@@ -33,6 +35,7 @@ export default function App() {
   const mounted = useRef(true);
   const viewHeading = useRef<HTMLHeadingElement>(null);
   const previousView = useRef<MainView | 'not-found'>('dashboard');
+  const pollEvery = workspace?.dataSource?.provider === 'Fabric' && !workspace.cases.some(running) ? 30000 : 5000;
 
   useEffect(() => {
     const restoreLocation = () => {
@@ -54,18 +57,27 @@ export default function App() {
   }, [view]);
 
   const refresh = useCallback(async () => {
-    const next = await getWorkspace();
-    if (!mounted.current) return;
-    setWorkspace(next);
-    setLastRefresh(new Date());
-    setSelectedMedicine(current => current ?? next.medicines[0]?.id ?? null);
+    try {
+      const next = await getWorkspace();
+      if (!mounted.current) return;
+      setWorkspace(next);
+      setLastRefresh(new Date());
+      setRefreshError(null);
+      setScenario(current => next.scenarios.some(item => item.id === current) ? current : next.scenarios[0]?.id ?? '');
+      setNewMedicine(current => next.medicines.some(item => item.id === current) ? current : next.medicines[0]?.id ?? '');
+      setSelectedMedicine(current => current ?? next.medicines[0]?.id ?? null);
+    } catch (reason: unknown) {
+      if (mounted.current) setRefreshError(message(reason));
+      throw reason;
+    }
   }, []);
   useEffect(() => {
     mounted.current = true;
-    void refresh().catch((reason: unknown) => setError(message(reason)));
-    const timer = setInterval(() => { void refresh().catch((reason: unknown) => setError(message(reason))); }, 5000);
+    const poll = () => { void refresh().catch(() => undefined); };
+    poll();
+    const timer = setInterval(poll, pollEvery);
     return () => { mounted.current = false; clearInterval(timer); };
-  }, [refresh]);
+  }, [refresh, pollEvery]);
 
   useEffect(() => {
     if (previousView.current === view) return;
@@ -138,8 +150,10 @@ export default function App() {
     <main id="main-content" tabIndex={-1}>
       <div className="page">
         <div className="safety-banner"><Icon name="info" /><div><strong>Demonstration only.</strong> Synthetic stock and forecasts. Staff review required. No orders placed or messages sent.</div></div>
+        {workspace?.dataSource && <DataProvenance source={workspace.dataSource} lastKnown={!!refreshError} />}
+        {refreshError && !error && <div className="error" role="alert"><strong>Workspace refresh failed.</strong> {refreshError} Any figures shown are from the last successful load.</div>}
         {error && <div className="error" role="alert"><strong>Operation not confirmed.</strong> {error}<button onClick={() => setError(null)} aria-label="Dismiss error">×</button></div>}
-        {!workspace && !error && <div className="loading"><div className="spinner" />Connecting to the authenticated workspace…</div>}
+        {!workspace && !error && !refreshError && <div className="loading"><div className="spinner" />Connecting to the authenticated workspace…</div>}
         {workspace && view === 'dashboard' && <>
           <div className="dashboard-heading">
             <img className="dashboard-landscape" src={fjordPhoto} alt="" width={740} height={740} fetchPriority="high" />
@@ -154,19 +168,19 @@ export default function App() {
         {workspace && view === 'forecasts' && <>
           <div className="view-heading"><div><span className="dashboard-kicker">Plan ahead with confidence</span><h1 ref={viewHeading} tabIndex={-1}>Forecast explorer</h1><p>Projected stock, planned deliveries and the assumptions behind them.</p></div><button className="button secondary" onClick={() => void act(refresh)} disabled={busy}><Icon name="refresh" />{busy ? 'Updating…' : 'Refresh data'}</button></div>
           {missingMedicine ? <div className="error" role="alert"><strong>Medicine not found.</strong> The requested medicine is not in this workspace. {medicines[0] && <button className="button secondary" onClick={() => openForecast(medicines[0].id)}>Show available medicines</button>}</div> :
-          <AvailabilityOverview medicines={medicines} cases={cases} selected={selectedMedicine} busy={busy} horizon={horizon} onHorizon={setHorizon}
+          <AvailabilityOverview medicines={medicines} cases={cases} selected={selectedMedicine} busy={busy || !!refreshError} horizon={horizon} onHorizon={setHorizon}
             onSelect={id => { openForecast(id); setNote(''); }}
-            onAssess={id => { const existing = cases.find(item => item.product.code === id); if (existing) { openCase(existing); return; } void act(async () => { const item = await createCase('normal-shortage', id); setView('cases', id, item.id); }); }} />}
+            onAssess={id => { const existing = cases.find(item => item.product.code === id); if (existing) { openCase(existing); return; } void act(async () => { const item = await createCase(scenario, id, workspace.dataSource?.releaseId); setView('cases', id, item.id); }); }} />}
         </>}
         {workspace && view === 'cases' && <>
           <div className="view-heading"><div><span className="dashboard-kicker">Your expertise. Every decision.</span><h1 ref={viewHeading} tabIndex={-1}>Shortage cases</h1><p>Investigate the evidence. Review the proposal. Record your decision.</p></div><div className="view-heading-actions"><span className="cases-view-count">{cases.length} {cases.length === 1 ? 'case' : 'cases'}</span><button className="button secondary" onClick={() => void act(refresh)} disabled={busy}><Icon name="refresh" />{busy ? 'Updating…' : 'Refresh data'}</button></div></div>
           {selected && !current && !busy && <div className="error" role="alert"><strong>Case not found.</strong> The requested case is not in this workspace. Choose another case below.</div>}
           <div className="operations-grid">
               <section className="panel case-panel" aria-labelledby="cases-title"><div className="panel-header"><h2 id="cases-title">Shortage cases</h2><span className="count">{cases.length}</span></div>
-                <details className="demo-controls"><summary>Add a sample case</summary><div className="new-case"><label htmlFor="medicine">Choose medicine</label><select id="medicine" value={newMedicine} onChange={event => setNewMedicine(event.target.value)} disabled={busy}>{medicines.map(item => <option key={item.id} value={item.id}>{item.product.name} · {item.product.strength}</option>)}</select><label htmlFor="scenario">Choose a sample scenario</label><select id="scenario" value={scenario} onChange={event => setScenario(event.target.value)} disabled={busy}>{workspace.scenarios.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><p>{workspace.scenarios.find(item => item.id === scenario)?.description}</p><button className="button primary" disabled={busy} onClick={() => void act(async () => { const item = await createCase(scenario, newMedicine); setView('cases', newMedicine, item.id); })}>+ Add case</button></div></details>
+                <details className="demo-controls"><summary>Add a sample case</summary><div className="new-case"><label htmlFor="medicine">Choose medicine</label><select id="medicine" value={newMedicine} onChange={event => setNewMedicine(event.target.value)} disabled={busy}>{medicines.map(item => <option key={item.id} value={item.id}>{item.product.name} · {item.product.strength}</option>)}</select><label htmlFor="scenario">Case source</label><select id="scenario" value={scenario} onChange={event => setScenario(event.target.value)} disabled={busy}>{workspace.scenarios.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><p>{workspace.scenarios.find(item => item.id === scenario)?.description}</p><button className="button primary" disabled={busy || !!refreshError || !scenario || !newMedicine} onClick={() => void act(async () => { const item = await createCase(scenario, newMedicine, workspace.dataSource?.releaseId); setView('cases', newMedicine, item.id); })}>+ Add case</button></div></details>
                 <div className="case-list">{cases.length === 0 && <div className="empty">No cases have been assessed. Choose a medicine above to begin.</div>}{cases.map(item => <button key={item.id} aria-pressed={selected === item.id} className={selected === item.id ? 'case-card selected' : 'case-card'} onClick={() => openCase(item)}><div className="row"><span className="case-code">{item.product.code}</span><Badge status={item.status} /></div><strong>{item.product.name}</strong><span>{item.product.strength} · {item.product.formulation}</span><div className="row case-meta"><span>{item.stock.daysCover.toFixed(1)} days cover</span><span>v{item.version}</span></div></button>)}</div>
               </section>
-              <div className="case-workspace">{current ? <CaseWorkspace item={current} busy={busy} note={note} setNote={setNote} act={act} /> : <section className="panel welcome"><span className="eyebrow">Case review</span><h2>Select a case to get started</h2><p>Stock information, supply alternatives and draft messages appear here. Review the evidence before recording a decision.</p><p className="muted">Demonstration only. Nothing is ordered or sent.</p></section>}</div>
+              <div className="case-workspace">{current ? <CaseWorkspace item={current} busy={busy || !!refreshError} note={note} setNote={setNote} act={act} datasetReleaseId={workspace.dataSource?.releaseId} /> : <section className="panel welcome"><span className="eyebrow">Case review</span><h2>Select a case to get started</h2><p>Stock information, supply alternatives and draft messages appear here. Review the evidence before recording a decision.</p><p className="muted">Demonstration only. Nothing is ordered or sent.</p></section>}</div>
           </div>
         </>}
         {view === 'not-found' && <section className="panel welcome"><h1 ref={viewHeading} tabIndex={-1}>Page not found</h1><p>This workspace page does not exist.</p><button className="button primary" onClick={() => setView('dashboard')}>Return to dashboard</button></section>}
@@ -369,13 +383,13 @@ function StockRunway({ item, horizon, onHorizon, busy, assessed, onAssess }: { i
     <p className="runway-note">Highlighted: 6–8-week warning window. Below zero = cumulative unmet units, not physical negative stock. Stock shading is a stress envelope, not a probability.</p>
     <details className="forecast-evidence"><summary>Forecast evidence, deliveries and limitations</summary>
       <h4>Units needed each week: history and forecast</h4>
-      <p>Left of Now: six months of recorded synthetic usage. Right of Now: estimated future usage. A rising line means more units are expected to be needed each week.</p>
+      <p>Left of Now: {outlook.history.length} weeks of recorded generated usage. Right of Now: estimated future usage. A rising line means more units are expected to be needed each week.</p>
       <OutlookChart title={`Weekly demand history and forecast for ${item.product.name}`} values={[...outlook.history.map(week => week.demand), ...future.map(week => week.demand)]}
         lower={[...outlook.history.map(week => week.demand), ...future.map(week => week.demandLow)]}
-        upper={[...outlook.history.map(week => week.demand), ...future.map(week => week.demandHigh)]} split={25}
-        labels={[[0, '25 weeks ago'], [25, 'Now'], [25 + horizon, `In ${horizon} weeks`]]} />
+        upper={[...outlook.history.map(week => week.demand), ...future.map(week => week.demandHigh)]} split={outlook.history.length - 1}
+        labels={[[0, `${outlook.history.length - 1} weeks ago`], [outlook.history.length - 1, 'Now'], [outlook.history.length - 1 + horizon, `In ${horizon} weeks`]]} />
       <div className="chart-legend"><span><i className="legend-stock" />History / fitted forecast</span><span>Shading: demand range estimate</span></div>
-      <p>Fitted demand trend: {outlook.weeklyTrend.toLocaleString('en-GB')} units/week. Training window: {date(outlook.history[0].weekEnding)} to {date(outlook.asOf)}.</p>
+      <p>Method: {outlook.method}. Weekly demand change: {outlook.weeklyTrend.toLocaleString('en-GB')} units/week. History window: {date(outlook.history[0].weekEnding)} to {date(outlook.asOf)}.</p>
       <p>Rolling-origin backtest: lower weighted absolute percentage error is better. Baseline repeats the last observed weekly demand. Each fit uses only observations before its test origin.</p>
       <table><thead><tr><th>Ahead</th><th>Tests</th><th>Fitted error</th><th>Baseline error</th></tr></thead><tbody>{outlook.backtests.map(test => <tr key={test.horizonWeeks}><td>{test.horizonWeeks} weeks</td><td>{test.origins}</td><td>{test.modelWape}%</td><td>{test.baselineWape}%</td></tr>)}</tbody></table>
       <p>{outlook.limitations} This is a small statistical learning demonstrator, not a validated clinical or production forecasting system. The existing case assessment still uses its separate snapshot rules.</p>
@@ -407,7 +421,7 @@ function OutlookChart({ title, values, lower, upper, labels, split, warningWindo
   </svg>;
 }
 
-function CaseWorkspace({ item, busy, note, setNote, act }: { item: SupplyCase; busy: boolean; note: string; setNote: (value: string) => void; act: (operation: () => Promise<unknown>) => Promise<void> }) {
+function CaseWorkspace({ item, busy, note, setNote, act, datasetReleaseId }: { item: SupplyCase; busy: boolean; note: string; setNote: (value: string) => void; act: (operation: () => Promise<unknown>) => Promise<void>; datasetReleaseId?: string | null }) {
   const [detailTab, setDetailTab] = useState<'findings' | 'drafts'>('findings');
   const isRunning = running(item);
   const approved = item.approval?.status.toLowerCase() === 'approved';
@@ -439,7 +453,7 @@ function CaseWorkspace({ item, busy, note, setNote, act }: { item: SupplyCase; b
         {item.approval?.by && item.approval.at && <p className="muted">Decision by {item.approval.by} · {fmt(item.approval.at)} · {item.approval.note}</p>}
       </> : <p className="muted">Run an investigation first. A reviewer cannot approve a missing proposal.</p>}
       {item.receipt && <div className="receipt"><strong>✓ Simulated execution receipt</strong><code>{item.receipt.id}</code><span>{fmt(item.receipt.at)} · No real stock movement or external communication.</span></div>}
-      <details><summary>Test an updated stock snapshot</summary><p>This demonstration replaces the sample stock information and removes the previous recommendation so it can be reviewed again.</p><button className="button secondary" disabled={busy || isRunning || !!item.receipt} onClick={() => void act(() => invalidate(item))}>Update demonstration snapshot</button></details>
+      <details><summary>Refresh case evidence</summary><p>This loads the configured source's current facts and removes the previous recommendation so it can be reviewed again. The dataset itself is not changed.</p><button className="button secondary" disabled={busy || isRunning || !!item.receipt} onClick={() => void act(() => invalidate(item, datasetReleaseId))}>Refresh from current dataset</button></details>
     </section>
   </>;
 }

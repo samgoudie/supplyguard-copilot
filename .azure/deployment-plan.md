@@ -1,4 +1,81 @@
-# SupplyGuard Nordic dashboard release - 26 October 2026
+# SupplyGuard Nordic blend release - 26 October 2026, 21:55 UTC
+
+Status: Validated
+
+## 1. Scope and approval
+
+The owner approved the dark-sidebar/aurora/copper blend and requested "push / deploy the chnages".
+Publish committed design `e7aaa8c`, preserving the flag, mountain banner, compact dashboard,
+existing routes, account identity and chatbot. Reuse the same explicitly confirmed live target.
+Only frontend static files may be uploaded. No API binaries, configuration, authentication,
+infrastructure, Functions, model, stored-data changes or restart.
+
+## 2. Existing target and recipe
+
+- Subscription: ME-MngEnvMCAP246494-sagoudie-1 (`837e8181-490b-4b26-88de-1e3a895924e0`)
+- Tenant: `b1687307-eff6-4c06-98a5-b11dd5b1c503`
+- Resource group: `rg-supplyguard-dev-def4`
+- Region: Sweden Central
+- App Service: `app-supplyguard-dev-def4`
+- Endpoint: https://app-supplyguard-dev-def4.azurewebsites.net/
+- `recipe.type: azcli`; Entra-authenticated individual static-file deployments.
+
+## 3. Artifact and recovery
+
+Freshly build the committed frontend; identify/hash JavaScript, CSS, the bundled fjord photograph
+and index. Back up the current live application and exact index before uploading. Retain old
+assets; upload hashed assets first and the index last. Use `--type static --clean false
+--restart false` and exact destinations under `/home/site/wwwroot/wwwroot`. Guard against a
+concurrent index change. The recovery archive may contain App_Data; never upload that data.
+
+## 4. All validation checks pass
+
+- [x] Core: CLI identity and exact running target, fresh frontend build and artifact hashes.
+- [x] Build/behaviour: responsive UI, contrast and keyboard checks, real local chatbot/context,
+  deep links and conversation persistence; no hosted mutating checks.
+- [x] Infrastructure compile/validate/what-if: not applicable; no infrastructure changes.
+- [x] Docker: not applicable; existing App Service static-file update.
+- [x] Policy/roles: publishing basic authentication remains disabled; roles/configuration unchanged.
+- [x] Recovery: current-site backup and old index retained; only static assets selected.
+
+## 7. Validation Proof
+
+Fresh release validation completed on 26 October 2026; evidence consolidated at 22:11 UTC.
+
+| Check | Command/evidence | Result |
+|---|---|---|
+| Identity/target | Isolated-profile Azure CLI account and Web App reads | Correct approved subscription/tenant; Running, Sweden Central |
+| Build | `npm --prefix frontend run build`; `git diff --check` | TypeScript/Vite and whitespace checks pass |
+| Dependency audit | `npm --prefix frontend audit --omit=dev --audit-level=high` | Pass, zero vulnerabilities after a transient proxy rate limit cleared |
+| UI browser | External `check-ui.cjs`, isolated loopback 5211 | Six viewports, compact dashboard, contrast, keyboard, routes, approval/simulation guards and refresh recovery pass |
+| Real chat browser | External `check-release-chat.cjs`, isolated loopback 5211 | Context, answers, reset, persistent conversation across views, mobile launcher/Escape, unavailable hosted state and unchanged cases pass |
+| Existing live integration | Current live bundle and the SupplyGuard resume worktree read | Chat contract unchanged; current Fabric provenance, release bindings, scenario selection, 30-second polling, stale-action guards and variable history retained |
+| Fabric compatibility | External `check-fabric-compat.cjs`, browser-intercepted generated fixture | Release-bound create/invalidate, provenance, stale-source gating, 156-week history and mobile reflow pass; no hosted mutations |
+| Roles/policy | App managed-identity role reads, scoped policy query, SCM publishing policy | Original four runtime roles retained; no applicable policy assignments returned; basic publishing false |
+| Recovery | Fresh Entra-authenticated live-site ZIP and exact index | 10,665,289 bytes, 90 entries; current API/Core differ from earlier release and will not be uploaded or replaced |
+| Artifact | Four-file SHA-256 manifest | Only JS, CSS, original fjord image and index; no API, settings, infrastructure or data uploads |
+| Hosted preflight | Anonymous health/workspace/chat requests | 200 / 401 / 401 |
+| Scope | No `src` or `infra` changes; no dependency-manifest changes | Backend, infrastructure, auth configuration and data preserved |
+| Cost/pause coordination | ARM capacity read and peer confirmation at 22:06 UTC | SupplyGuard F2 `fabsgdevdef4` already Paused; no in-flight Fabric work, no paid generation needed now |
+
+Final assets:
+- `index-DRj73DYo.js`, 280086 bytes, SHA-256 `12D8F996151F5D7B11A63E84BF16C671E4595E9E873FC6845B7C7A2CFC0C79D4`
+- `index-C8sRcSs5.css`, 41851 bytes, SHA-256 `C4F353BBA52119671E7050452770879A00FB4CEF3DFCDE9B95CA5360802DEFEA`
+- `norway-fjord-C66y0MhZ.jpg`, unchanged, SHA-256 `321843417AC8300223A1E0A1C254D28125DD8216B25A69FA0FE693DE94D488A1`
+- `index.html`, 484 bytes, SHA-256 `50349B5177910407D61AEF2CADA35D0FC92941A9E642FF7C9915C3D2E5395E4E`
+
+## 8. Approved overnight pause
+
+After deployment verification, stop only the existing SupplyGuard Web and Function apps.
+Fabric capacity is already paused; retain it and all SQL, storage, networking and model resources.
+Do not delete resources, downsize databases, execute paid Fabric generation or erase local worktrees.
+Stopping Web/Functions does not eliminate App Service plan, SQL or storage charges.
+The current generated observations expire at 27 October 00:00 UTC: next-day use needs a fresh,
+approved publication from the existing SupplyGuard resume workflow, not simply starting the apps.
+
+---
+
+# Previous SupplyGuard Nordic dashboard release - 26 October 2026
 
 Status: Deployed
 

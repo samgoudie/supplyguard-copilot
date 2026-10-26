@@ -112,6 +112,15 @@
   .stock-explainer dd { font-size: 22px; }
 }
 
+.data-provenance { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--muted); font-size: 12px; line-height: 1.6; }
+.data-provenance > div { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.data-provenance strong { color: var(--ink); }
+.data-provenance summary { margin-top: 4px; min-height: 24px; color: var(--accent); }
+.data-provenance p { margin-top: 6px; }
+.data-provenance code { overflow-wrap: anywhere; }
+.data-provenance details[open] { flex-basis: 100%; }
+.data-provenance--last-known { background: var(--amber-soft); border-color: var(--amber); }
+
 .view-heading {
   display: flex;
   align-items: center;
