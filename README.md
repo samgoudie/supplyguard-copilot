@@ -35,6 +35,8 @@ The main webapp combines its pharmacy-inspired layout with a muted Nordic palett
 
 The mountain-and-fjord photograph (`frontend/src/assets/norway-fjord.jpg`) was supplied by the owner and recovered from the earlier Norwegian visual refresh. The shield uses Norway's red field and white-bordered blue Nordic cross; it does not imply clinical or governmental endorsement.
 
+**Local follow-up preview:** the compact layout is being blended with the earlier Norwegian design: a dark navigation sidebar, the original static aurora artwork and restrained copper accents around the light data surfaces. The flag, mountain banner, routes, account identity and persistent chatbot are retained. This preview has not replaced the live release recorded above.
+
 The account panel remains visible on mobile and shows the workspace's user
 name/email. The server's `Azure Live` profile displays a **Microsoft Entra ID**
 sign-in badge; `Local Development + Replay` instead shows **Local development session** and

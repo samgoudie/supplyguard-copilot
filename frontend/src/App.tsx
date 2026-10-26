@@ -119,15 +119,21 @@ export default function App() {
 
   return <div className="app">
     <a className="skip-link" href="#main-content">Skip to main content</a>
+    <aside className="sidebar" aria-label="SupplyGuard workspace">
+      <a className="brand" href={workspacePageHref('overview', selectedMedicine, selected)} onClick={event => followPage(event, 'dashboard')} aria-label="Supply guard home, powered by copilot"><GuardMark /><span>Supply guard<small>powered by copilot</small></span></a>
+      <span className="sidebar-label">YOUR WORKSPACE</span>
+      <nav aria-label="Main navigation">
+        {(['dashboard', 'forecasts', 'cases'] as const).map(page => <a key={page} href={workspacePageHref(routePages[page], selectedMedicine, selected)} className={`nav${view === page ? ' active' : ''}`} aria-current={view === page ? 'page' : undefined} onClick={event => followPage(event, page)}><Icon name={page === 'dashboard' ? 'overview' : page === 'forecasts' ? 'stock' : 'cases'} />{pageTitles[page]}</a>)}
+      </nav>
+      <div className="sidebar-motif" aria-hidden="true"><svg viewBox="0 0 100 180"><path d="M50 5C5 30 5 60 50 90s45 60 0 85M50 5c45 25 45 55 0 85s-45 60 0 85M50 5v170" /><path d="M50 35C25 50 25 65 50 80s25 30 0 45-25 30 0 45" /></svg></div>
+      <div className="sidebar-caption"><strong>Norwegian roots.</strong><span>Decisions led by people.</span></div>
+    </aside>
     <header className="masthead">
       <div className="masthead-identity">
-        <a className="brand" href={workspacePageHref('overview', selectedMedicine, selected)} onClick={event => followPage(event, 'dashboard')} aria-label="Supply guard home, powered by copilot"><GuardMark /><span>Supply guard<small>powered by copilot</small></span></a>
+        <div className="workspace-title"><span>Medicine supply</span><strong>{view === 'not-found' ? 'Workspace' : pageTitles[view]}</strong></div>
         <div className="header-medicine-picker"><label htmlFor="header-medicine">Go to a medicine forecast</label><select id="header-medicine" value="" onChange={event => openForecast(event.target.value)} disabled={!medicines.length}><option value="" disabled>Choose a medicine</option>{medicines.map(item => <option key={item.id} value={item.id}>{item.product.name} · {item.product.strength}</option>)}</select></div>
         <div className="workspace-identity"><AccountIdentity workspace={workspace} />{!workspace && <a className="button secondary" href="/auth/login">Sign in with Microsoft</a>}</div>
       </div>
-      <nav aria-label="Main navigation">
-        {(['dashboard', 'forecasts', 'cases'] as const).map(page => <a key={page} href={workspacePageHref(routePages[page], selectedMedicine, selected)} className={`nav${view === page ? ' active' : ''}`} aria-current={view === page ? 'page' : undefined} onClick={event => followPage(event, page)}>{pageTitles[page]}</a>)}
-      </nav>
     </header>
     <main id="main-content" tabIndex={-1}>
       <div className="page">
