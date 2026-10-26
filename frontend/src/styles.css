@@ -73,10 +73,17 @@ code { font-family: Consolas, monospace; font-size: 12px; overflow-wrap: anywher
 .header-medicine-picker > label { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-bottom: 3px; }
 .header-medicine-picker select { min-height: 40px; padding: 7px 12px; background: var(--surface-soft); border-color: var(--control-border); font-size: 13px; }
 .workspace-identity { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 12px; font-size: 13px; }
-.workspace-mode { color: var(--ink); padding: 8px 14px; background: var(--accent-mark); border-radius: 8px; font-size: 12px; font-weight: 600; }
-.reviewer-name { color: var(--ink); overflow-wrap: anywhere; }
+.account-identity { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; max-width: 100%; font-size: 12px; }
+.account-avatar { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; color: var(--ink); background: var(--accent-mark); border-radius: 50%; font-weight: 600; }
+.account-details { min-width: 0; }
+.account-details strong, .account-details > span { display: block; overflow-wrap: anywhere; }
+.account-details > span { color: var(--muted); margin-top: 2px; }
+.identity-status { max-width: 220px; padding-left: 12px; border-left: 1px solid var(--control-border); }
+.identity-badge { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 600; }
+.identity-badge .icon { width: 16px; height: 16px; flex-basis: 16px; }
+.identity-status small { display: block; color: var(--muted); font-size: 12px; }
 .masthead nav { display: flex; flex-wrap: wrap; gap: 40px; border-bottom: 1px solid var(--border); }
-.nav { display: flex; align-items: center; min-height: 44px; padding: 10px 4px; color: var(--brand-blue); background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; font-size: 15px; }
+.nav { display: flex; align-items: center; min-height: 44px; padding: 10px 4px; color: var(--brand-blue); background: transparent; border: 0; border-bottom: 3px solid transparent; border-radius: 0; font-size: 15px; text-decoration: none; }
 .nav:hover { color: var(--ink); background: var(--accent-soft); }
 .nav.active { color: var(--ink); border-bottom-color: var(--accent); font-weight: 650; }
 main { min-width: 0; }
@@ -213,7 +220,9 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12
   .brand small { font-size: 12px; max-width: 160px; line-height: 1.5; }
   .workspace-identity { flex-direction: column; align-items: flex-end; gap: 6px; max-width: 45%; }
   .header-medicine-picker { flex: 1 1 100%; }
-  .reviewer-name { font-size: 12px; text-align: right; }
+  .account-identity { justify-content: flex-end; }
+  .account-avatar { display: none; }
+  .identity-status { border-left: 0; padding-left: 0; text-align: right; }
   .masthead nav { gap: 16px; }
   .nav { font-size: 13px; }
   .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
@@ -227,6 +236,8 @@ footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12
   .masthead, .page { width: calc(100% - 32px); }
   .masthead-identity { flex-wrap: wrap; }
   .workspace-identity { flex-direction: row; justify-content: flex-start; max-width: 100%; margin-left: 0; }
+  .account-identity { justify-content: flex-start; }
+  .identity-status { text-align: left; max-width: 100%; }
   .masthead nav { justify-content: space-between; gap: 8px; }
   .nav { font-size: 12px; }
   .stat { padding: 12px; align-items: flex-start; }

@@ -34,4 +34,14 @@ The script uses the original isolated Azure CLI profile and exact subscription, 
 
 Applied on 16 October 2026 at 15:55 BST. Azure confirmed both application resources are `Stopped`, and SQL is `Online`, service objective `Basic`, capacity 5, maximum size 2,147,483,648 bytes, backup redundancy `Geo`.
 
-The resume script passes PowerShell syntax parsing. It has deliberately not been executed, because doing so would undo weekend mode. Restoring S0 is a service-tier change, not restoration from a backup; the existing database is retained throughout.
+At the 16 October checkpoint, the resume script passed PowerShell syntax parsing but had deliberately not been executed, because doing so would undo weekend mode. Restoring S0 is a service-tier change, not restoration from a backup; the existing database is retained throughout. The subsequent execution is recorded below.
+
+## Resume execution - 26 October 2026
+
+Weekend mode ended at the owner's request. Ran the repository's `scripts\Resume-AfterWeekend.ps1` with the original isolated Azure CLI profile passed explicitly through `-AzureConfigDirectory`. This override matters in a new worktree: the script's relative default does not locate the original profile there.
+
+Azure confirmed SQL `Online`, objective `S0`, maximum size 268,435,456,000 bytes, and both application resources `Running`. The first web container exceeded its 230-second startup probe limit; a subsequent startup recovered without redeployment, scaling or changes to network/authentication controls. The script completed with liveness HTTP 200 and anonymous workspace HTTP 401. Anonymous Function access also returned HTTP 401. Temporary error-level application filesystem logging was restored and read back as `Off`.
+
+After sign-in with the documented reviewer account, `/api/workspace` and `/readyz` returned HTTP 200. All six medicines have 26 historical and 26 forecast observations. Readiness confirmed SQL schema/connectivity, Blob evidence access and the ADLS filesystem. It checks model configuration only and does not probe Durable execution or inference.
+
+Saved case `43d8da6f822042d985a0eaa3b42523e4` remains version 5, status `simulated`, with receipt `sim-ef8f55ea3e844c9092843207936be0f4` dated 16 October. No case creation, approval, investigation or simulation was performed. A tenant administrator account was correctly denied by the single-reviewer allowlist; that allowlist was not broadened.

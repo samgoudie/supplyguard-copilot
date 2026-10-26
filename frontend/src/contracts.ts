@@ -46,3 +46,26 @@ export interface Workspace {
   scenarios: { id: string; name: string; description: string }[];
   readiness: { name: string; status: string; detail: string }[];
 }
+
+export interface ChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
+export interface ChatConfiguration {
+  available: boolean;
+  mode: 'replay' | 'notConnected';
+  notice: string;
+  maxMessages: number;
+  maxMessageLength: number;
+  prompts: { label: string; question: string; requiresMedicine: boolean }[];
+}
+
+export interface ChatAnswer {
+  mode: 'replay';
+  supported: boolean;
+  answer: string;
+  medicineId: string | null;
+  dataAsOf: string;
+  sources: { id: string; label: string; detail: string; asOf: string }[];
+}

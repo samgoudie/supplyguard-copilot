@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import type { MouseEvent } from 'react';
 import { createCase, decide, execute, getWorkspace, investigate, invalidate } from './api';
 import type { SupplyCase, Workspace } from './contracts';
+import SupplyChat from './SupplyChat';
+import { buildOperationalSummary } from './operational-summary';
+import { readWorkspaceLocation, shouldHandleNavigation, workspacePageHref } from './workspace-navigation';
 import fjordPhoto from './assets/norway-fjord.jpg';
 
 const fmt = (date: string) => new Date(date).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
@@ -11,21 +15,43 @@ const statusTone = (status: string) => /fail|reject|error|invalid|block|critical
     : /complet|approved|resolved|passed|ready|simulat|low/i.test(status) ? 'success' : 'neutral';
 type MainView = 'dashboard' | 'forecasts' | 'cases';
 const pageTitles: Record<MainView, string> = { dashboard: 'Supply dashboard', forecasts: 'Forecast explorer', cases: 'Shortage cases' };
+const routePages = { dashboard: 'overview', forecasts: 'outlook', cases: 'cases' } as const;
 
 export default function App() {
+  const [route, setRoute] = useState(() => readWorkspaceLocation(new URL(window.location.href)));
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
-  const [view, setView] = useState<MainView>('dashboard');
-  const [selected, setSelected] = useState<string | null>(null);
-  const [selectedMedicine, setSelectedMedicine] = useState<string | null>(null);
+  const view = route.page === 'overview' ? 'dashboard' : route.page === 'outlook' ? 'forecasts' : route.page;
+  const [selected, setSelected] = useState<string | null>(route.caseId);
+  const [selectedMedicine, setSelectedMedicine] = useState<string | null>(route.medicineId);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [scenario, setScenario] = useState('normal-shortage');
   const [newMedicine, setNewMedicine] = useState('MED-1042');
   const [note, setNote] = useState('');
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
+  const [horizon, setHorizon] = useState(13);
   const mounted = useRef(true);
   const viewHeading = useRef<HTMLHeadingElement>(null);
-  const previousView = useRef<MainView>('dashboard');
+  const previousView = useRef<MainView | 'not-found'>('dashboard');
+
+  useEffect(() => {
+    const restoreLocation = () => {
+      const next = readWorkspaceLocation(new URL(window.location.href));
+      setRoute(next);
+      setSelectedMedicine(next.medicineId);
+      setSelected(next.caseId);
+      if (next.caseId !== selected) setNote('');
+    };
+    window.addEventListener('popstate', restoreLocation);
+    window.addEventListener('hashchange', restoreLocation);
+    return () => {
+      window.removeEventListener('popstate', restoreLocation);
+      window.removeEventListener('hashchange', restoreLocation);
+    };
+  }, [selected]);
+  useEffect(() => {
+    document.title = `${view === 'not-found' ? 'Page not found' : pageTitles[view]} | Supply guard`;
+  }, [view]);
 
   const refresh = useCallback(async () => {
     const next = await getWorkspace();
@@ -65,31 +91,42 @@ export default function App() {
   const current = workspace?.cases.find(item => item.id === selected);
   const cases = workspace?.cases ?? [];
   const medicines = workspace?.medicines ?? [];
-  const highRisk = medicines.filter(item => item.outlook.forecast.some(week => week.week <= 8 && week.netStock <= 0)).length;
-  const pending = cases.filter(item => item.proposal && !item.receipt && !/approved|rejected/i.test(item.approval?.status ?? '')).length;
+  const summary = workspace ? buildOperationalSummary(workspace) : null;
+  const highRisk = summary?.shortageRisks.length ?? 0;
+  const pending = summary?.pendingCases.length ?? 0;
   const completed = cases.filter(item => item.receipt).length;
+  const missingMedicine = !!workspace && !!selectedMedicine && !medicines.some(item => item.id === selectedMedicine);
+  function setView(page: MainView, medicineId: string | null = selectedMedicine, caseId: string | null = selected) {
+    const href = workspacePageHref(routePages[page], medicineId, caseId);
+    if (href !== window.location.pathname + window.location.search + window.location.hash) window.history.pushState(null, '', href);
+    setRoute(readWorkspaceLocation(new URL(window.location.href)));
+    setSelectedMedicine(medicineId);
+    setSelected(caseId);
+    if (caseId !== selected) setNote('');
+  }
+  function followPage(event: MouseEvent<HTMLAnchorElement>, page: MainView) {
+    if (!shouldHandleNavigation(event)) return;
+    event.preventDefault();
+    setView(page);
+  }
   const openCase = (item: SupplyCase) => {
-    setSelected(item.id);
-    setSelectedMedicine(item.product.code);
     setNote('');
-    setView('cases');
+    setView('cases', item.product.code, item.id);
   };
   const openForecast = (id: string) => {
-    setSelectedMedicine(id);
-    setSelected(cases.find(item => item.product.code === id)?.id ?? null);
-    setView('forecasts');
+    setView('forecasts', id, cases.find(item => item.product.code === id)?.id ?? null);
   };
 
   return <div className="app">
     <a className="skip-link" href="#main-content">Skip to main content</a>
     <header className="masthead">
       <div className="masthead-identity">
-        <a className="brand" href="/" aria-label="Supply guard home, powered by copilot"><GuardMark /><span>Supply guard<small>powered by copilot</small></span></a>
+        <a className="brand" href={workspacePageHref('overview', selectedMedicine, selected)} onClick={event => followPage(event, 'dashboard')} aria-label="Supply guard home, powered by copilot"><GuardMark /><span>Supply guard<small>powered by copilot</small></span></a>
         <div className="header-medicine-picker"><label htmlFor="header-medicine">Go to a medicine forecast</label><select id="header-medicine" value="" onChange={event => openForecast(event.target.value)} disabled={!medicines.length}><option value="" disabled>Choose a medicine</option>{medicines.map(item => <option key={item.id} value={item.id}>{item.product.name} · {item.product.strength}</option>)}</select></div>
-        <div className="workspace-identity"><span className="workspace-mode">Demo workspace</span>{workspace ? <span className="reviewer-name">{workspace.user.name}</span> : <a className="button secondary" href="/auth/login">Sign in with Microsoft</a>}</div>
+        <div className="workspace-identity"><AccountIdentity workspace={workspace} />{!workspace && <a className="button secondary" href="/auth/login">Sign in with Microsoft</a>}</div>
       </div>
       <nav aria-label="Main navigation">
-        {(['dashboard', 'forecasts', 'cases'] as const).map(page => <button key={page} type="button" className={`nav${view === page ? ' active' : ''}`} aria-current={view === page ? 'page' : undefined} onClick={() => setView(page)}>{pageTitles[page]}</button>)}
+        {(['dashboard', 'forecasts', 'cases'] as const).map(page => <a key={page} href={workspacePageHref(routePages[page], selectedMedicine, selected)} className={`nav${view === page ? ' active' : ''}`} aria-current={view === page ? 'page' : undefined} onClick={event => followPage(event, page)}>{pageTitles[page]}</a>)}
       </nav>
     </header>
     <main id="main-content" tabIndex={-1}>
@@ -110,20 +147,24 @@ export default function App() {
         </>}
         {workspace && view === 'forecasts' && <>
           <div className="view-heading"><div><span className="dashboard-kicker">Plan ahead with confidence</span><h1 ref={viewHeading} tabIndex={-1}>Forecast explorer</h1><p>Projected stock, planned deliveries and the assumptions behind them.</p></div><button className="button secondary" onClick={() => void act(refresh)} disabled={busy}><Icon name="refresh" />{busy ? 'Updating…' : 'Refresh data'}</button></div>
-          <AvailabilityOverview medicines={medicines} cases={cases} selected={selectedMedicine} busy={busy}
-            onSelect={id => { setSelectedMedicine(id); setSelected(cases.find(item => item.product.code === id)?.id ?? null); setNote(''); }}
-            onAssess={id => { const existing = cases.find(item => item.product.code === id); if (existing) { openCase(existing); return; } void act(async () => { const item = await createCase('normal-shortage', id); setSelected(item.id); setSelectedMedicine(id); setView('cases'); }); }} />
+          {missingMedicine ? <div className="error" role="alert"><strong>Medicine not found.</strong> The requested medicine is not in this workspace. {medicines[0] && <button className="button secondary" onClick={() => openForecast(medicines[0].id)}>Show available medicines</button>}</div> :
+          <AvailabilityOverview medicines={medicines} cases={cases} selected={selectedMedicine} busy={busy} horizon={horizon} onHorizon={setHorizon}
+            onSelect={id => { openForecast(id); setNote(''); }}
+            onAssess={id => { const existing = cases.find(item => item.product.code === id); if (existing) { openCase(existing); return; } void act(async () => { const item = await createCase('normal-shortage', id); setView('cases', id, item.id); }); }} />}
         </>}
         {workspace && view === 'cases' && <>
           <div className="view-heading"><div><span className="dashboard-kicker">Your expertise. Every decision.</span><h1 ref={viewHeading} tabIndex={-1}>Shortage cases</h1><p>Investigate the evidence. Review the proposal. Record your decision.</p></div><div className="view-heading-actions"><span className="cases-view-count">{cases.length} {cases.length === 1 ? 'case' : 'cases'}</span><button className="button secondary" onClick={() => void act(refresh)} disabled={busy}><Icon name="refresh" />{busy ? 'Updating…' : 'Refresh data'}</button></div></div>
+          {selected && !current && !busy && <div className="error" role="alert"><strong>Case not found.</strong> The requested case is not in this workspace. Choose another case below.</div>}
           <div className="operations-grid">
               <section className="panel case-panel" aria-labelledby="cases-title"><div className="panel-header"><h2 id="cases-title">Shortage cases</h2><span className="count">{cases.length}</span></div>
-                <details className="demo-controls"><summary>Add a sample case</summary><div className="new-case"><label htmlFor="medicine">Choose medicine</label><select id="medicine" value={newMedicine} onChange={event => setNewMedicine(event.target.value)} disabled={busy}>{medicines.map(item => <option key={item.id} value={item.id}>{item.product.name} · {item.product.strength}</option>)}</select><label htmlFor="scenario">Choose a sample scenario</label><select id="scenario" value={scenario} onChange={event => setScenario(event.target.value)} disabled={busy}>{workspace.scenarios.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><p>{workspace.scenarios.find(item => item.id === scenario)?.description}</p><button className="button primary" disabled={busy} onClick={() => void act(async () => { const item = await createCase(scenario, newMedicine); setSelected(item.id); setSelectedMedicine(newMedicine); })}>+ Add case</button></div></details>
+                <details className="demo-controls"><summary>Add a sample case</summary><div className="new-case"><label htmlFor="medicine">Choose medicine</label><select id="medicine" value={newMedicine} onChange={event => setNewMedicine(event.target.value)} disabled={busy}>{medicines.map(item => <option key={item.id} value={item.id}>{item.product.name} · {item.product.strength}</option>)}</select><label htmlFor="scenario">Choose a sample scenario</label><select id="scenario" value={scenario} onChange={event => setScenario(event.target.value)} disabled={busy}>{workspace.scenarios.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><p>{workspace.scenarios.find(item => item.id === scenario)?.description}</p><button className="button primary" disabled={busy} onClick={() => void act(async () => { const item = await createCase(scenario, newMedicine); setView('cases', newMedicine, item.id); })}>+ Add case</button></div></details>
                 <div className="case-list">{cases.length === 0 && <div className="empty">No cases have been assessed. Choose a medicine above to begin.</div>}{cases.map(item => <button key={item.id} aria-pressed={selected === item.id} className={selected === item.id ? 'case-card selected' : 'case-card'} onClick={() => openCase(item)}><div className="row"><span className="case-code">{item.product.code}</span><Badge status={item.status} /></div><strong>{item.product.name}</strong><span>{item.product.strength} · {item.product.formulation}</span><div className="row case-meta"><span>{item.stock.daysCover.toFixed(1)} days cover</span><span>v{item.version}</span></div></button>)}</div>
               </section>
               <div className="case-workspace">{current ? <CaseWorkspace item={current} busy={busy} note={note} setNote={setNote} act={act} /> : <section className="panel welcome"><span className="eyebrow">Case review</span><h2>Select a case to get started</h2><p>Stock information, supply alternatives and draft messages appear here. Review the evidence before recording a decision.</p><p className="muted">Demonstration only. Nothing is ordered or sent.</p></section>}</div>
           </div>
         </>}
+        {view === 'not-found' && <section className="panel welcome"><h1 ref={viewHeading} tabIndex={-1}>Page not found</h1><p>This workspace page does not exist.</p><button className="button primary" onClick={() => setView('dashboard')}>Return to dashboard</button></section>}
+        {workspace && <SupplyChat medicines={medicines} selectedMedicineId={selectedMedicine} />}
         <footer><span>SupplyGuard / Medicine supply operations</span><span>Demonstration · Human approval required</span></footer>
       </div>
     </main>
@@ -142,6 +183,19 @@ function GuardMark() {
     </g>
     <path className="brand-shield" d={shield} />
   </svg>;
+}
+
+function AccountIdentity({ workspace }: { workspace: Workspace | null }) {
+  const mode = workspace?.runtime.profile === 'Azure Live' ? 'entra'
+    : workspace?.runtime.profile === 'Local Development + Replay' ? 'replay' : 'unknown';
+  const label = mode === 'entra' ? 'Microsoft Entra ID' : mode === 'replay' ? 'Local development session' : 'Identity not confirmed';
+  const detail = mode === 'entra' ? 'Tenant-restricted sign-in'
+    : mode === 'replay' ? 'Replay identity; Entra ID sign-in is on the hosted app' : 'Waiting for account information';
+  return <section className="account-identity" aria-label="Current account">
+    <div className="account-avatar" aria-hidden="true">{workspace?.user.name.trim().slice(0, 1).toUpperCase() ?? '?'}</div>
+    <div className="account-details"><strong>{workspace?.user.name ?? 'Connecting to workspace'}</strong>{workspace?.user.email && <span>{workspace.user.email}</span>}</div>
+    <div className={`identity-status ${mode}`} data-authentication={mode}><span className="identity-badge"><Icon name={mode === 'entra' ? 'shield' : 'info'} />{label}</span><small>{detail}</small></div>
+  </section>;
 }
 
 type IconName = 'shield' | 'overview' | 'stock' | 'cases' | 'refresh' | 'info' | 'warning' | 'check' | 'document' | 'arrow';
@@ -167,8 +221,7 @@ function DashboardHome({ medicines, cases, onForecast, onCase, onCases }: { medi
     const week = item.outlook.forecast.find(entry => entry.netStock <= 0);
     return week ? [{ item, week }] : [];
   }).sort((left, right) => left.week.week - right.week.week)[0];
-  const attentionCases = cases
-    .filter(item => !item.receipt && !/rejected|resolved|closed|completed/i.test(`${item.status} ${item.approval?.status ?? ''}`))
+  const attentionCases = buildOperationalSummary({ medicines, cases }).attentionCases
     .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
   const signalValues = signal ? [signal.item.stock.onHand, ...signal.item.outlook.forecast.filter(week => week.week <= signal.week.week).map(week => week.netStock)] : [];
   const signalMax = Math.max(1, ...signalValues);
@@ -216,9 +269,8 @@ function DashboardHome({ medicines, cases, onForecast, onCase, onCases }: { medi
   </div>;
 }
 
-function AvailabilityOverview({ medicines, cases, selected, busy, onSelect, onAssess }: { medicines: Workspace['medicines']; cases: SupplyCase[]; selected: string | null; busy: boolean; onSelect: (id: string) => void; onAssess: (id: string) => void }) {
+function AvailabilityOverview({ medicines, cases, selected, busy, horizon, onHorizon, onSelect, onAssess }: { medicines: Workspace['medicines']; cases: SupplyCase[]; selected: string | null; busy: boolean; horizon: number; onHorizon: (value: number) => void; onSelect: (id: string) => void; onAssess: (id: string) => void }) {
   const current = medicines.find(item => item.id === selected) ?? medicines[0];
-  const [horizon, setHorizon] = useState(13);
 
   return <section className="panel availability-panel" aria-labelledby="availability-title">
     <div className="availability-heading">
@@ -243,9 +295,9 @@ function AvailabilityOverview({ medicines, cases, selected, busy, onSelect, onAs
           </button>;
         })}
         <div className="availability-footnote"><strong>Warning key:</strong> High = forecast shortage within 8 weeks; Moderate = within 9–26 weeks; Low = none within 26 weeks. These are timing categories, not clinical severity or probabilities. Select a medicine for the calculation and charts. All figures are synthetic inventory units, not milligrams, patient counts or prescribing doses.</div>
-        <PortfolioChart medicines={medicines} selected={current?.id ?? null} horizon={horizon} onHorizon={setHorizon} onSelect={onSelect} />
+        <PortfolioChart medicines={medicines} selected={current?.id ?? null} horizon={horizon} onHorizon={onHorizon} onSelect={onSelect} />
       </div>
-      {current && <StockRunway item={current} horizon={horizon} onHorizon={setHorizon} busy={busy} assessed={cases.some(item => item.product.code === current.id)} onAssess={onAssess} />}
+      {current && <StockRunway item={current} horizon={horizon} onHorizon={onHorizon} busy={busy} assessed={cases.some(item => item.product.code === current.id)} onAssess={onAssess} />}
     </div></>}
   </section>;
 }

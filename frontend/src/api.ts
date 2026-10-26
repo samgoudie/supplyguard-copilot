@@ -1,11 +1,12 @@
-import type { SupplyCase, Workspace } from './contracts';
+import type { ChatAnswer, ChatConfiguration, ChatTurn, SupplyCase, Workspace } from './contracts';
 
-async function request<T>(path: string, body?: object): Promise<T> {
+async function request<T>(path: string, body?: object, signal?: AbortSignal): Promise<T> {
   const response = await fetch(path, {
     method: body ? 'POST' : 'GET',
     credentials: 'same-origin',
     headers: body ? { 'Content-Type': 'application/json', 'X-SupplyGuard-Request': '1' } : {},
     body: body ? JSON.stringify(body) : undefined,
+    signal,
   });
   if (!response.ok) {
     if (response.status === 401) throw new Error('Sign-in required. Use Sign in with Microsoft to authenticate.');
@@ -20,6 +21,9 @@ async function request<T>(path: string, body?: object): Promise<T> {
 }
 
 export const getWorkspace = () => request<Workspace>('/api/workspace');
+export const getChatConfiguration = (signal?: AbortSignal) => request<ChatConfiguration>('/api/chat', undefined, signal);
+export const askSupplyChat = (messages: ChatTurn[], medicineId: string | null, signal: AbortSignal) =>
+  request<ChatAnswer>('/api/chat', { messages, medicineId }, signal);
 export const createCase = (scenario: string, medicineId?: string) =>
   request<SupplyCase>('/api/cases', { scenario, medicineId });
 export const investigate = (item: SupplyCase) =>

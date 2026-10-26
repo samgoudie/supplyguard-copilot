@@ -141,6 +141,15 @@ if (!builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>
 }
 app.UseDefaultFiles();
 app.UseStaticFiles();
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path == "/api/chat" && HttpMethods.IsPost(context.Request.Method))
+    {
+        var bodyLimit = context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
+        if (bodyLimit is { IsReadOnly: false }) bodyLimit.MaxRequestBodySize = 32 * 1024;
+    }
+    await next();
+});
 app.UseAuthentication();
 app.Use(async (context, next) =>
 {
@@ -152,8 +161,8 @@ app.Use(async (context, next) =>
             {
                 new Claim("oid", "cdc201d6-d8e1-4293-8048-3ffd1462131c"),
                 new Claim("tid", "b1687307-eff6-4c06-98a5-b11dd5b1c503"),
-                new Claim(ClaimTypes.Name, "SupplyGuard Demo User"),
-                new Claim(ClaimTypes.Email, "demo@supplyguard.local")
+                new Claim(ClaimTypes.Name, "SupplyGuard Local User"),
+                new Claim(ClaimTypes.Email, "local@supplyguard.local")
             }, "DevelopmentReplay"));
         }
         else if (context.User.Identity?.IsAuthenticated != true)
@@ -243,6 +252,34 @@ app.MapGet("/api/workspace", async (HttpContext http, ICaseStore store, IConfigu
             new ReadinessItem("Model", isReplay ? "replay" : "configured", isReplay ? "Deterministic outputs are labelled Replay." : "Azure OpenAI live calls; no silent fallback.")
         });
     return Results.Ok(data);
+}).RequireAuthorization();
+
+app.MapGet("/api/chat", () =>
+{
+    var replay = builder.Environment.IsDevelopment() && profile == "Replay";
+    return Results.Ok(new
+    {
+        available = replay,
+        mode = replay ? "replay" : "notConnected",
+        notice = replay ? SupplyChat.ReplayNotice
+            : "Fabric data agent is not connected. No live chat answers are available. No Replay fallback is used.",
+        maxMessages = SupplyChat.MaxMessages,
+        maxMessageLength = SupplyChat.MaxMessageLength,
+        prompts = SupplyChat.Prompts
+    });
+}).RequireAuthorization();
+
+app.MapPost("/api/chat", (ChatRequest request, HttpContext http) =>
+{
+    if (!ValidMutation(http))
+        return Results.BadRequest(new { error = "Expected same-origin JSON and X-SupplyGuard-Request: 1." });
+    if (SupplyChat.Validate(request) is { } error)
+        return Results.BadRequest(new { error });
+    if (!(builder.Environment.IsDevelopment() && profile == "Replay"))
+        return Results.Problem("Fabric data agent is not connected. No answer was generated and no Replay fallback was used.",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    http.RequestAborted.ThrowIfCancellationRequested();
+    return Results.Ok(SupplyChat.Reply(request));
 }).RequireAuthorization();
 
 app.MapPost("/api/cases", async (CreateCaseRequest request, HttpContext http, ICaseStore store,

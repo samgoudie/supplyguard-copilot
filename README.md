@@ -4,9 +4,11 @@
 
 SupplyGuard separates five specialist capabilities from the authority to act: investigate a shortage, inspect evidence, review a version-bound proposal, then explicitly execute a **simulation**. Deterministic code calculates inventory cover, synthetic criticality, compatibility and allocations; the Live adapter supports bounded model tool selection.
 
-**Current status (16 October 2026):** The dark six-medicine dashboard, long-range forecasts and Durable workflow compatibility fix are deployed. The authorised user completed a hosted synthetic case through human approval and simulated execution; subsequent dashboard releases preserved that case unchanged. Web and Function apps are now stopped for the weekend, with SQL temporarily on Basic. See [weekend mode and manual resume](docs/weekend-mode.md). Local Development + Replay is scripted engineering validation, not live-model quality evidence. Production compliance has not been established.
+**Current status (26 October 2026):** The documented resume procedure restored SQL S0/250 GB and started the existing Web and Function apps. The authenticated six-medicine dashboard and SQL/Blob/ADLS readiness checks pass; the saved version 5 simulated case retains its original receipt. No case was changed. See [resume evidence](docs/weekend-mode.md). Local Development + Replay is scripted engineering validation, not live-model quality evidence. Production compliance has not been established.
 
 **Next agreed phase (Monday, 19 October):** adopt a Fabric Lakehouse for persisted synthetic history and a repeatable generation/forecast notebook, subject to capacity, licensing and connectivity checks. Fabric is not deployed. See [scope and trade-offs](docs/fabric-extension.md) and the [Azure + proposed Fabric diagram](docs/architecture/supplyguard-fabric-target.png).
+
+**Fabric preflight (26 October):** the owner approved F2 pay-as-you-go in Sweden Central in the existing SupplyGuard subscription, with autoscale billing off and a pause after initial validation. Device-code sign-in and subsequent free user enrolment restored Azure CLI and Fabric API access. The regional provider usage API reports 0/512 capacity units used. Tenant home region/settings, workspace creation and private connectivity still need validation before provisioning. The Fabric resource provider is not registered; no capacity or trial was activated. The owner also intends to integrate Fabric data agents into the application; their identity, processing-boundary and networking prerequisites are part of the design, not deployed functionality. See [approved scope and prerequisites](docs/fabric-extension.md#approved-paid-capacity-scope---26-october-2026).
 
 ![Six-component Azure reference architecture](docs/architecture/supplyguard-architecture.png)
 
@@ -23,13 +25,40 @@ $env:Workflow__Profile = 'Replay'
 dotnet run --no-build --configuration Release --project C:\src\supplyguard-copilot\src\SupplyGuard.Api\SupplyGuard.Api.csproj
 ```
 
-Open **http://localhost:5080**. The compiled React frontend is served by the API at the same origin. Local Replay uses a visibly labelled demo identity; it must not be exposed as a shared authenticated service. No Azure credentials or model access are needed.
+Open **http://localhost:5080**. The compiled React frontend is served by the API at the same origin. Local Replay uses a visibly labelled local development identity; it must not be exposed as a shared authenticated service. No Azure credentials or model access are needed.
 
 The employee-facing overview puts a six-medicine demonstrator catalogue first; Azure architecture, model details and agent/tool telemetry are kept out of that work surface. Selecting a medicine creates its assessment from the same product-specific synthetic catalogue. Medicine names are demonstrator examples; identifiers, stock, demand and supplier values are synthetic and do not represent real availability.
 
 The main webapp combines its pharmacy-inspired layout with a muted Nordic palette: blue-grey canvas, pale sage surfaces and slate sans-serif type instead of large white areas or bright turquoise. The original Norwegian-flag shield and **Supply guard / powered by copilot** wordmark are retained. The owner's supplied mountain-and-fjord photograph forms the background of the compact **Supply at a glance** banner, with a dark overlay to keep text and controls readable. The key counts and medicine stock dashboard sit directly below, with the earliest forecast shortfall and active review queue alongside. The header's medicine picker opens the selected forecast directly. Separate **Forecast explorer** and **Shortage cases** views contain the detailed portfolio charts, selected-medicine runway, forecast evidence and human-review workflow. Changing views resets the scroll position and moves keyboard focus to the new page heading. High-contrast text, inline vector icons, visible keyboard focus and reduced-motion support are retained. On narrow screens the mountain background remains, stock rows gain visible labels and the supporting panels stack below the stock overview. System fonts and the locally bundled photograph require no third-party requests at runtime. Forecast calculations, approval requirements and simulation-only actions are unchanged.
 
 The mountain-and-fjord photograph (`frontend/src/assets/norway-fjord.jpg`) was supplied by the owner and recovered from the earlier Norwegian visual refresh. The shield uses Norway's red field and white-bordered blue Nordic cross; it does not imply clinical or governmental endorsement.
+
+The account panel remains visible on mobile and shows the workspace's user
+name/email. The server's `Azure Live` profile displays a **Microsoft Entra ID**
+sign-in badge; `Local Development + Replay` instead shows **Local development session** and
+explicitly states that Entra ID sign-in belongs to the hosted app. Unknown or
+loading profiles cannot claim verified authentication. SupplyGuard Local User
+does not replace or sign out the account in the separate hosted app.
+The badge describes the configured sign-in path, not multifactor verification
+or a security/compliance certification. No credentials are copied between
+those origins. See [Microsoft identity
+platform and OpenID Connect](https://learn.microsoft.com/en-us/entra/identity-platform/v2-protocols-oidc).
+
+Explicit synthetic-data, disconnected-integration and simulated-action labels
+remain; risk meanings, calculations and approval controls are unchanged.
+Historical audit identities in existing saved cases are not rewritten.
+The owner approved a code-only release of this design on 26 October 2026,
+explicitly requiring the existing chatbot to be preserved.
+
+### Ask SupplyGuard chat
+
+The dashboard includes an **Ask SupplyGuard** panel with six clickable starter questions: portfolio shortage risks, forecast drivers, stock cover, next delivery, demand history and forecast assumptions. Type questions and simple follow-ups, refer to a medicine by name/code, inspect source details, or start a new conversation. Chat keeps its medicine context when dashboard selection changes and explicitly indicates the difference. The existing `/outlook` and `/cases` routes, medicine/case query parameters and browser back/forward navigation are retained; the selected forecast horizon survives page changes.
+
+In **Development + Replay only**, the backend performs bounded, rule-based queries over the same generated catalogue and forecast as the dashboard. This is not general natural-language understanding, a language-model answer or a Fabric connection. Unsupported questions, location filters, supplier comparisons and what-if scenarios request clarification instead of inventing an answer. Snapshot reference times describe generated demonstration data, not actual operational updates. Chat cannot change cases, approve proposals, send messages or execute purchases.
+
+In hosted **Live**, chat is explicitly unavailable until a published Fabric data agent, delegated authentication and the network/processing-boundary prerequisites are implemented. No scripted answer substitutes for Fabric. The backend exposes authenticated `GET /api/chat` availability/prompts and `POST /api/chat` questions, with same-origin JSON checks, bounded request bodies and conversations. Conversation state is held in the browser component, not saved to the approval ledger or browser storage. The floating launcher remains mounted when navigating between dashboard, forecasts and case review, so changing views does not erase the current conversation.
+
+Local HTTP checks: `C:\src\supplyguard-copilot\scripts\Test-Chat.ps1 -BaseUri http://127.0.0.1:5192` against a separately started, isolated Development + Replay instance on that port. The script rejects non-local targets and verifies that chat leaves case state unchanged.
 
 ### Long-range forecasting (deployed 16 October 2026)
 
