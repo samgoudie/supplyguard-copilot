@@ -3,7 +3,8 @@ using System.Text.Json.Serialization;
 namespace SupplyGuard.Core;
 
 public sealed record WorkspaceResponse(UserInfo User, RuntimeInfo Runtime, IReadOnlyList<SupplyCase> Cases,
-    IReadOnlyList<MedicineAvailabilityInfo> Medicines, IReadOnlyList<ScenarioInfo> Scenarios, IReadOnlyList<ReadinessItem> Readiness);
+    IReadOnlyList<MedicineAvailabilityInfo> Medicines, IReadOnlyList<ScenarioInfo> Scenarios, IReadOnlyList<ReadinessItem> Readiness,
+    DataSourceInfo? DataSource = null);
 public sealed record UserInfo(string Name, string Email);
 public sealed record RuntimeInfo(string Profile, string Model, string Deployment, string ModelVersion, string Geography, string Workflow);
 public sealed record ScenarioInfo(string Id, string Name, string Description);
@@ -44,8 +45,8 @@ public sealed record SupplyCase(
     public byte[]? RowVersionToken { get; init; }
 }
 
-public sealed record CreateCaseRequest(string Scenario, string? MedicineId = null);
-public sealed record VersionRequest(int Version);
+public sealed record CreateCaseRequest(string Scenario, string? MedicineId = null, string? DatasetReleaseId = null);
+public sealed record VersionRequest(int Version, string? DatasetReleaseId = null);
 public sealed record DecisionRequest(int Version, string ProposalHash, string Decision, string Note);
 public sealed record ExecuteRequest(int Version, string ProposalHash);
 public sealed record WorkflowCompletion(int Version, string SourceHash, AgentOutput Output, MetricsInfo Metrics);

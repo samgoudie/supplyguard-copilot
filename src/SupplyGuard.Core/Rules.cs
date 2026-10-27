@@ -14,7 +14,7 @@ public static class ScenarioCatalog
         new ScenarioInfo("no-alternative", "No alternative supply", "No eligible supplier can meet the regional need.")
     };
 
-    public static bool IsValid(string id) => All.Any(x => x.Id == id);
+    public static bool IsValid(string id) => id == FabricScenarioData.ScenarioId || All.Any(x => x.Id == id);
 }
 
 public static class MedicineCatalog
@@ -167,7 +167,7 @@ public static class SyntheticSourceGenerator
 {
     public static SourceRelease Create(string scenario, DateTimeOffset now, string? medicineId = null)
     {
-        if (!ScenarioCatalog.IsValid(scenario)) throw new ArgumentException("Unknown scenario.", nameof(scenario));
+        if (!ScenarioCatalog.All.Any(x => x.Id == scenario)) throw new ArgumentException("Unknown generated application scenario.", nameof(scenario));
         if (!MedicineCatalog.IsValid(medicineId)) throw new ArgumentException("Unknown synthetic medicine.", nameof(medicineId));
         var medicine = MedicineCatalog.Get(medicineId);
         var product = medicine.Product;

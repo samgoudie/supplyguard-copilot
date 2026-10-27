@@ -1,5 +1,52 @@
 # SupplyGuard reversible pause and resume
 
+## Resume and fresh publication - 27 October 2026
+
+The owner authorised restarting the existing Web/Function apps and one fresh,
+current-dated publication, with Spark on-demand billing and capacity overage Off.
+No application code was deployed, SQL tier or authentication changed, or existing
+cases mutated. The separate SupplyGuard resume worktree remains uncommitted and intact.
+
+Read-only inspection of the exact F2 capacity in the Fabric portal at 16:18 UTC
+confirmed Apache Spark on-demand billing **Off**, capacity overage **Off**,
+rolling threshold **0 CUhr** and disabled Apply. The apps were started with their
+existing scoped `start` commands. SQL remained Online/S0/250 GB.
+
+The unchanged `Publish-FabricScenario.ps1` was invoked exactly once with
+`-AsOf '2026-10-27' -Resume -Execute -CapacityBillingVerified` and the existing
+authorised administrator/publisher parameters. Its pilot and full jobs completed.
+The full release is `sg-0667964d8b39cb8abea40f9c`, SHA-256
+`7ccd5076f71199793ad4adb6c695e145ae5963409fa9ecae0c630a684681c723`,
+1,112,769 bytes, published at 16:37:03 UTC. It contains 1,542,637 records across
+14 tables for 50 generated medicines, 156 history weeks and a 26-week forecast.
+Private storage write/read passed. The source hash matches the prior validated generator.
+
+The workflow's `finally` block confirmed F2 **Paused** at 16:38:54 UTC; a separate
+ARM read independently confirmed that state after authenticated acceptance.
+The Web and Function apps remain **Running** and consume their normal ongoing costs.
+Freshness is measured from **27 October 00:00 UTC**, so this release expires at
+**28 October 00:00 UTC**, not 24 hours after publication. No recurring refresh exists.
+
+After reviewer sign-in, workspace, readiness and chat-configuration requests returned
+200. SQL/Blob/ADLS checks are ready and operational data is current. The two saved cases
+retain their previously documented states: simulated v5 with the original receipt,
+and expired v4 from yesterday's existing deadline timer. Their JSON fingerprint remained
+unchanged across read-only acceptance; no case action was invoked.
+
+The original deployed index hash still matches the approved blend. Flag, mountain banner,
+sidebar and aurora are present. Ask SupplyGuard opens with its six prompts, but
+`available=false`, `mode=notConnected`: conversational Fabric data-agent integration
+remains outstanding and no Replay fallback or live answer was substituted.
+Readiness checks model configuration only and do not probe Durable execution or inference.
+
+Publication evidence is retained in the separate worktree:
+
+`C:\Users\sagoudie\.copilot\repos\copilot-worktrees\supplyguard-copilot\samgoudie-miniature-guide\.artifacts\fabric\run-20261027T162013066.json`
+
+Today's portal evidence is alongside it as `billing-verification-20261027.json`.
+No paid compute remains running in F2; paused storage/smoothed-usage settlement and
+other provisioned services can still incur charges.
+
 ## Overnight pause - 26 October 2026
 
 After the approved UI rollout, the owner requested stopping resources that are easy to

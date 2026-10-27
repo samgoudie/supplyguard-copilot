@@ -1,0 +1,16 @@
+{
+  "Name": "SupplyGuard Scenario Capacity Operator",
+  "IsCustom": true,
+  "Description": "Read, resume and pause only the capacity assigned at the role-assignment scope. No scaling, deletion or role-management rights.",
+  "Actions": [
+    "Microsoft.Fabric/capacities/read",
+    "Microsoft.Fabric/capacities/resume/action",
+    "Microsoft.Fabric/capacities/suspend/action"
+  ],
+  "NotActions": [],
+  "DataActions": [],
+  "NotDataActions": [],
+  "AssignableScopes": [
+    "/subscriptions/837e8181-490b-4b26-88de-1e3a895924e0/resourceGroups/rg-supplyguard-dev-def4"
+  ]
+}

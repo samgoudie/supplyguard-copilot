@@ -1,5 +1,39 @@
 # Azure deployment record
 
+## Operational resume without redeployment - 27 October 2026
+
+Started the existing Web and Function apps at the owner's request and published one
+current-dated dataset using the retained validated Fabric workflow. No application
+binary, frontend asset, configuration, SQL tier, identity or authentication setting
+was deployed or changed. The uncommitted Fabric worktree is preserved.
+
+Portal checks at 16:18 UTC confirmed Spark on-demand billing and capacity overage Off.
+The pilot/full invocation published full release `sg-0667964d8b39cb8abea40f9c` at
+16:37:03 UTC, SHA-256 `7ccd5076f71199793ad4adb6c695e145ae5963409fa9ecae0c630a684681c723`,
+1,112,769 bytes. It has 1,542,637 records across 14 tables; authenticated serving
+reports all 50 medicines with 156 history and 26 future weeks. Private write/read
+and manifest publication validation passed.
+
+F2 was paused in `finally` at 16:38:54 UTC and independently confirmed Paused.
+Both application resources are Running; SQL remains Online/S0/250 GB. Anonymous
+health/workspace/chat statuses are 200/401/401. Authenticated workspace, readiness
+and chat configuration are 200; SQL/Blob/ADLS ready, dataset current.
+
+The deployed index still has SHA-256
+`50349B5177910407D61AEF2CADA35D0FC92941A9E642FF7C9915C3D2E5395E4E`;
+the Nordic blend, flag, mountain image and chatbot launcher remain.
+The chatbot dialog correctly reports its existing `notConnected` state: publishing
+Lakehouse data is not conversational Fabric data-agent integration.
+
+The original simulated case remains v5 with its original receipt and the other case
+remains expired v4. The case JSON hash remained
+`aaadf70326e6843968797fbbc191e867eae101ea23d33645308f70d645de3584`
+across authenticated read-only acceptance. No case mutation, investigation, approval
+or simulated execution was requested. Model inference and Durable execution were not tested.
+
+Observations expire at **28 October 2026 00:00 UTC**; no automatic refresh is scheduled.
+See [operational resume evidence](weekend-mode.md#resume-and-fresh-publication---27-october-2026).
+
 ## Nordic blend and overnight pause - 26 October 2026
 
 At the owner's explicit request, published the approved dark-sidebar/aurora/copper design

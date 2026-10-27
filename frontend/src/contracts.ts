@@ -73,3 +73,31 @@ export interface ChatAnswer {
   dataAsOf: string;
   sources: { id: string; label: string; detail: string; asOf: string }[];
 }
+
+export interface ScenarioParameters {
+  runId: string; name: string; preset: 'pandemic' | 'cyber-outage'; medicineIds: string[];
+  baselineReleaseId: string; baselineSha256: string; startDay: number; durationDays: number;
+  demandIncreasePercent: number; receiptReductionPercent: number; recovery: 'lost' | 'catch-up';
+  computeConsent: boolean;
+}
+export interface ScenarioConfiguration {
+  available: boolean; historyAvailable: boolean; notice: string; engineVersion: string;
+  maxDurationDays: number; horizonDays: number;
+}
+export interface ScenarioRun {
+  id: string; parameters: ScenarioParameters; createdAt: string; updatedAt: string;
+  status: string; jobId: string | null; ownsCapacity: boolean; cancelRequested: boolean;
+  error: string | null; resultSha256: string | null; terminal: boolean;
+}
+export interface ScenarioMedicineResult {
+  medicineId: string; name: string; selected: boolean;
+  baselineFirstShortfallDay: number | null; scenarioFirstShortfallDay: number | null;
+  baselineDeficitDays: number; scenarioDeficitDays: number;
+  baselinePeakUnmetUnits: number; scenarioPeakUnmetUnits: number; additionalEndUnmetUnits: number;
+  pendingCatchUpUnits: number; baselineBalances: number[]; scenarioBalances: number[];
+}
+export interface ScenarioResult {
+  runId: string; baselineReleaseId: string; baselineSha256: string; engineVersion: string;
+  sourceKind: 'fabric-what-if'; observedAt: string; horizonDays: number;
+  assumptions: ScenarioParameters; medicines: ScenarioMedicineResult[]; limitations: string[];
+}

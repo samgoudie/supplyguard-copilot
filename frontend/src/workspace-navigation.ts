@@ -2,6 +2,7 @@ export const workspacePages = [
   { id: 'overview', label: 'Executive overview', path: '/' },
   { id: 'outlook', label: 'Supply outlook', path: '/outlook' },
   { id: 'cases', label: 'Case review', path: '/cases' },
+  { id: 'simulations', label: 'Simulations', path: '/simulations' },
 ] as const;
 
 export type WorkspacePage = typeof workspacePages[number]['id'];

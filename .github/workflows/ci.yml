@@ -19,6 +19,9 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Build frontend, API, Functions and tests
         shell: pwsh
         run: .\scripts\Build.ps1
@@ -49,6 +52,8 @@ jobs:
             if (-not $ready) { throw 'Local API readiness timed out.' }
             & .\scripts\Test-LocalJourney.ps1
             & .\scripts\Test-Forecast.ps1 -BaseUri 'http://localhost:5080'
+            & .\scripts\Test-Chat.ps1 -BaseUri 'http://localhost:5080'
+            & .\scripts\Test-ScenarioPlanning.ps1 -BaseUri 'http://localhost:5080'
           } finally {
             if (-not $process.HasExited) { Stop-Process -Id $process.Id }
           }

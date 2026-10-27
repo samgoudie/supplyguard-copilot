@@ -1,4 +1,232 @@
-# SupplyGuard Nordic blend release - 26 October 2026, 21:55 UTC
+# SupplyGuard executive dashboard and Fabric scenario planning
+
+Status: Validated
+
+## Scope
+
+Make the high-level operational summary the primary dashboard surface, with red urgent
+issues, amber alerts and accessible text/icon equivalents; lower the detailed stock list.
+Add a separate simulation workspace for hypothetical pandemic-demand and one-month
+cyber-disruption scenarios. The owner selected Fabric-generated, separately stored
+scenario datasets, not an instant browser-only calculator.
+
+## Existing boundaries to preserve
+
+Retain the approved Nordic layout, flag, mountain image, chatbot, identity labels,
+deep links, case safety controls and current Fabric dataset provenance.
+Existing case-action simulation receipts are not scenario-planning results.
+Never replace the baseline publication pointer with a hypothetical scenario.
+Do not modify existing cases, source releases or the other worktree's uncommitted changes.
+
+## Proposed implementation
+
+### Executive front page
+
+Keep the Nordic shell, original flag and compact mountain header. Place the operational
+summary immediately below it: red urgent stock/critical issues, amber forecast/case alerts,
+and pending human reviews, each with a text label, icon, count and link to evidence.
+Use the existing operational-summary rules and medicine-level deduplication rather than
+equating clinical risk with a colour. Red overrides amber for a medicine with both signals.
+Show last-known/error/empty states explicitly; never display an all-clear from missing data.
+Move a collapsed, searchable stock overview below the high-level summary and priority list.
+
+### Separate simulations page
+
+Add a deep-linked `/simulations` page with two explicitly hypothetical presets:
+- Pandemic-like demand surge: selected medicines receive an editable temporary demand uplift.
+- Cyber-related logistics outage: selected medicine receipts are disrupted for 30 calendar days.
+
+Expose affected medicines, start date, duration, demand change, receipt reduction and
+delivery-recovery assumptions within bounded limits. Preset values are illustrative,
+not epidemiological predictions or claims about a particular medicine's COVID response.
+Show the unmodified baseline and scenario side by side, shortage dates, affected products,
+unmet units and recovery, with explicit model assumptions and dataset provenance.
+
+Existing case receipts move to a separately labelled "Recorded case-action simulations"
+history section. They are never counted as completed what-if runs.
+
+### Fabric computation and isolated persistence
+
+Use the existing F2 `fabsgdevdef4`, workspace and Lakehouse in Sweden Central.
+Add a dedicated parameterised scenario notebook/item rather than rewriting the operational
+generator notebook for each click. Pin the immutable baseline dataset ID/hash plus generator
+and scenario-engine versions to each run. Historical baseline facts remain unchanged.
+Persist scenario inputs and results under separate run identifiers/Delta tables and
+private serving paths; scenario publication must never write operational `latest.json`.
+No scenario output can create cases, issue orders, change approvals or become baseline implicitly.
+
+Provide asynchronous start/status/results/cancel through the authenticated existing API
+and an extension of the existing workflow host, not a synchronous browser wait or CLI
+secrets in the web process. Store run status/history separately from the case ledger.
+Use idempotent submission, a single capacity-work owner/lease and bounded job timeouts;
+on failure/cancel, record the error and pause capacity only when no owned jobs remain.
+If the capacity was already active for unrelated work, do not claim ownership or pause it.
+
+### Compute consent and permission boundary
+
+Each UI submission must disclose that it starts paid Fabric compute and requires an
+explicit confirmation. Do not start a recurring schedule. Reuse scoped managed identity
+where supported, with only the required workspace/notebook, private-storage and scoped
+capacity resume/suspend permissions. Tenant/service-principal execution support and
+private storage identity must be validated before enabling the hosted Run action.
+No browser token, administrator CLI credential or new owner-wide role is embedded in code.
+
+### Existing-source integration
+
+The currently deployed Fabric backend is newer than this branch. Bring only the necessary
+existing Fabric reader/contracts/tooling into this implementation branch without editing,
+resetting or deleting the other session's worktree. Preserve its uncommitted source intact.
+Retain baseline freshness enforcement and all existing case-release bindings.
+
+## Approval and delivery boundary
+
+The owner approved "Approve the build and local verification" on 27 October 2026.
+At 18:38 UTC, the owner additionally selected **Approve hosted deployment and one bounded paid test**.
+This authorises one dedicated notebook in the existing workspace, only required scoped
+permissions, deployment to the existing API/Functions/frontend, and one bounded F2
+scenario acceptance test with final capacity pause. It does not authorise baseline
+publication, existing case mutations, capacity scaling, recurring runs or new compute services.
+Until connected and validated, the UI must state "Fabric scenario runner not connected"
+and must not return a local answer labelled as a Fabric run.
+
+The existing production apps/data remain untouched during preflight; F2 remains paused
+until the single approved acceptance run. Keep both API and Function deployment recovery
+packages and settings fingerprints; do not broaden authentication or publishing-password policies.
+This plan does not authorise real patient/business data or establish clinical correctness.
+
+## Validation and delivery
+
+Implementation/local checks are complete; hosted connection and deployment gates remain pending.
+Test exact no-change baseline equality, inventory conservation, 30-day
+boundary/partial weeks, affected-medicine isolation, deterministic outputs, separate
+storage namespaces and no write to baseline pointer/cases. Cover idempotency, simultaneous
+runs, cancel/failure/recovery, capacity ownership, authorisation and stale/missing baselines.
+Check red/amber deduplication, low-stock priorities, collapsed stock, all-clear/missing-data
+states, responsive navigation and unchanged chatbot/conversation behaviour.
+Validate the staged deployment below through azure-validate, then use azure-deploy under
+the owner's recorded hosted approval. A disabled deployment is not evidence that the
+Fabric runner works; runtime connection and the paid acceptance remain separate gates.
+
+## Staged hosted delivery - approved 27 October 2026
+
+1. Retain the current API ZIP and encrypted settings for both apps. The exact Function
+   package lives in its private deployment container, not the unsupported Flex SCM ZIP
+   endpoint. A temporary Storage Blob Data Reader assignment to the operator at that
+   container only may be used for recovery; remove that exact assignment after backup.
+   The existing authenticated App Service SSH tunnel provides private-network access:
+   no public firewall, storage-key, publishing-password or authentication changes.
+   Do not replace Function code without its verified current recovery package.
+2. Create the dedicated scenario notebook while F2 remains paused. Grant the API identity
+   only the three actions in `infra/scenario-capacity-role.json`, assigned at the exact
+   existing F2 capacity. Add Fabric workspace Contributor, the documented minimum
+   notebook-execution role; it allows editing items within this dedicated workspace.
+   Do not change tenant-wide service-principal settings if access is blocked.
+3. Publish the built API/frontend and Function packages to the existing apps using
+   Microsoft Entra-authenticated OneDeploy. Preserve all unrelated settings and deploy
+   `ScenarioRunner__Enabled=false`, `ScenarioRunner__PermissionsValidated=false`.
+4. Call the protected same-origin managed-identity preflight against the new dedicated
+   notebook. Verify ARM reads, notebook/job reads, private scenario Blob write/read and
+   byte-identical baseline latest pointer. This never resumes capacity or runs a notebook.
+5. Only after preflight passes, attest the current portal billing proof, enable the runner
+   and perform the owner's one bounded scenario acceptance test. Independently confirm
+   final F2 Paused, exact baseline/case/user preservation, result provenance and routes.
+   If a gate fails, retain disabled execution and report the blocker rather than making
+   broader permission/network/authentication changes.
+
+### All validation checks pass - predeployment stage
+
+- [x] 1. Core validation: correct CLI subscription/tenant, fresh frontend/API/Functions
+  builds and local deterministic/HTTP checks. Existing Bicep provisioning validation
+  and what-if are not applicable: no Bicep/resource provisioning is being deployed.
+- [x] 2. Docker build: not applicable; existing code-based App Service and Flex Functions.
+- [x] 3. Azure Policy validation: Azure MCP returned inherited management-group and
+  subscription assignments. The apparent resource-creation blocker denies classic
+  resource types only; the deny initiative covers VM/AKS/SQL/provisioned AI/HSM controls.
+  None requires altering this code-only deployment or its scoped role grants.
+  Sweden Central is retained; no West Europe resource or authentication change.
+- [x] Static role verification: capacity role grants read/resume/suspend only, at the exact
+  F2 assignment scope; its RG assignable scope is not a grant. API retains existing Blob
+  Data Contributor for run storage. No new Function runtime grants are required.
+- [x] Isolated HTTP regression: 11 scenario assertions and 21 existing-chat assertions.
+- [x] Domain/model/frontend tests: 51 C#, 8 Python and 4 Node tests; both backend builds
+  have zero warnings/errors; final Vite bundle built successfully.
+- [x] API rollback ZIP: 10,800,856 bytes; both apps' existing settings encrypted with
+  Windows DPAPI in the session artifact folder. Exact Function package backup is a
+  mandatory first deployment-stage gate before replacing any Function code.
+
+### Section 7: Validation Proof - hosted predeployment
+
+Evidence folder:
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\scenario-hosted-20261027`.
+
+At 18:55 UTC F2 is independently Paused, Sweden Central, unchanged F2 SKU.
+Portal observations at 18:51-18:55 show Spark on-demand Off (checkbox checked false),
+capacity overage Off (fabric-switch checked false, aria-label Off), threshold 0 CUhr
+and disabled threshold input. These are control observations, not inferences from Paused.
+Authenticated workspace remains on `sg-0667964d8b39cb8abea40f9c`, expiring
+28 October 00:00 UTC. Case/user fingerprints remain byte-identical to preflight.
+Hosted chat remains honestly `notConnected`.
+
+Release packages were published into the evidence folder with no `App_Data`:
+API SHA-256 `29a10c64a097124b26bef96668d0830ba80b825fa331bf04a716a87e0a1a78d5`;
+Functions SHA-256 `e5aa90b45b6c0f311452aab8ee32c531f1fffdb87ac436a740bbea7325c755b4`.
+Function metadata contains both the preserved case workflow and new scenario workflow.
+Private package recovery reached the storage endpoint through the authenticated tunnel;
+the operator lacks Blob read permission, so the narrowly scoped temporary Reader grant
+is a deployment-stage prerequisite, not a reason to enable public storage or shared keys.
+
+Paid acceptance, hosted managed-identity execution and final deployment verification are
+post-deployment gates, not pre-emptively passed by this validation record.
+
+## Local implementation proof - 27 October 2026
+
+### All validation checks pass - local scope only
+
+- [x] Core/build validation: frontend, API, Functions and deterministic/domain tests.
+- [x] Functional verification: isolated HTTP guards, existing chat and browser fixtures.
+- [x] Container build: not applicable; existing .NET App Service/Functions architecture.
+- [x] Infrastructure validation/what-if: not applicable to local implementation; no template deployment.
+- [x] Hosted role/policy plan: scoped grants approved; static actions/scopes and applicable
+  policy reviewed in the staged predeployment proof above. Applying and reading back
+  these grants is an azure-deploy delivery step.
+- [ ] Post-deployment acceptance: parameter contract, MI execution, storage/lease recovery
+  and pause ownership still require the one approved live run.
+
+The future deployment recipe remains `recipe.type: azcli` against the existing
+Sweden Central SupplyGuard apps and F2 in subscription `837e8181-490b-4b26-88de-1e3a895924e0`.
+No new role grants, notebook creation or deployment commands had been executed at this
+local-proof checkpoint. The later approval and staged predeployment validation above
+supersede its original local-only delivery boundary. Validated means ready for that
+disabled-first deployment, not that paid acceptance has already passed.
+
+| Surface | Evidence |
+|---|---|
+| Approved design | Existing Nordic sidebar, flag, mountain image, aurora and chatbot retained; executive red/amber priority tiles/worklist above collapsed searchable stock |
+| Routes | `/simulations` added without breaking existing page/query/history navigation |
+| Source preservation | Required Fabric serving files recovered from exact matching checkpoint `5e13d04`; the other session's worktree was not edited |
+| UI build | Fresh `npm --prefix frontend run build`: TypeScript and Vite pass |
+| Frontend tests | `npm --prefix frontend test`: 4 tests pass, including highest-severity deduplication and exact full-26-week coverage |
+| Python model | `python -m unittest discover -s fabric -p 'test_*.py'`: 8 tests pass, including exact 30-day boundaries, partial weeks, no-op equality, daily conservation and isolated publication paths |
+| Domain/lifecycle | Isolated .NET 8 SDK, `dotnet test tests\SupplyGuard.Core.Tests\SupplyGuard.Core.Tests.csproj -c Release --no-restore`: 51 pass |
+| Backend compilation | API and Functions Release builds pass, no warnings/errors |
+| Notebook preparation | `scripts\Prepare-SimulationNotebook.ps1` produces the parameter-cell notebook locally; no Fabric API called |
+| Real HTTP boundary | `scripts\Test-ScenarioPlanning.ps1` against isolated local Replay: 9 assertions pass; unavailable runner explicitly disabled, header/origin/body/path guards and unchanged case ledger |
+| Existing chat | `scripts\Test-Chat.ps1` against same isolated app: 21 assertions pass |
+| Browser fixture | External Edge checks: red/amber counts, collapse/search, consent, presets, pinned inputs, actual Python comparison fixtures, cancel/history, stale-source action gating, five viewport sizes, text contrast and form persistence pass |
+| Scope | No notebook deployment, paid scenario execution, capacity resume, role/settings changes or production API mutations |
+
+Hosted validation must still verify the dedicated notebook parameter contract, managed-identity
+execution and private Blob writes, capacity/action scopes, distributed lease behaviour, actual
+cancel/recovery/pause and independently unchanged baseline pointer/cases. Local fixtures are
+not evidence that these services are connected. `PermissionsValidated` and `Enabled` remain false
+by default. The `cleanupRequired` uncertain-submission path needs operator reconciliation and
+cost monitoring; no duplicate job or unowned capacity pause is attempted.
+
+See `docs/scenario-planning.md` for deployment prerequisites and recovery limitations.
+
+---
+
+# Previous SupplyGuard Nordic blend release - 26 October 2026, 21:55 UTC
 
 Status: Deployed (runtime paused at the owner's request)
 

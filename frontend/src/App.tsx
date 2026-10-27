@@ -4,6 +4,8 @@ import { createCase, decide, execute, getWorkspace, investigate, invalidate } fr
 import type { SupplyCase, Workspace } from './contracts';
 import SupplyChat from './SupplyChat';
 import DataProvenance from './DataProvenance';
+import ExecutiveOverview from './ExecutiveOverview';
+import ScenarioPlanningPage from './ScenarioPlanningPage';
 import { buildOperationalSummary } from './operational-summary';
 import { readWorkspaceLocation, shouldHandleNavigation, workspacePageHref } from './workspace-navigation';
 import fjordPhoto from './assets/norway-fjord.jpg';
@@ -14,9 +16,9 @@ const running = (item: SupplyCase) => /investigat|running|queued/i.test(item.sta
 const statusTone = (status: string) => /fail|reject|error|invalid|block|critical|high|stockout/i.test(status) ? 'danger'
   : /pending|review|awaiting|escalat|warning|stale|moderate|medium/i.test(status) ? 'warning'
     : /complet|approved|resolved|passed|ready|simulat|low/i.test(status) ? 'success' : 'neutral';
-type MainView = 'dashboard' | 'forecasts' | 'cases';
-const pageTitles: Record<MainView, string> = { dashboard: 'Supply dashboard', forecasts: 'Forecast explorer', cases: 'Shortage cases' };
-const routePages = { dashboard: 'overview', forecasts: 'outlook', cases: 'cases' } as const;
+type MainView = 'dashboard' | 'forecasts' | 'cases' | 'simulations';
+const pageTitles: Record<MainView, string> = { dashboard: 'Supply dashboard', forecasts: 'Forecast explorer', cases: 'Shortage cases', simulations: 'Simulations' };
+const routePages = { dashboard: 'overview', forecasts: 'outlook', cases: 'cases', simulations: 'simulations' } as const;
 
 export default function App() {
   const [route, setRoute] = useState(() => readWorkspaceLocation(new URL(window.location.href)));
@@ -104,9 +106,6 @@ export default function App() {
   const cases = workspace?.cases ?? [];
   const medicines = workspace?.medicines ?? [];
   const summary = workspace ? buildOperationalSummary(workspace) : null;
-  const highRisk = summary?.shortageRisks.length ?? 0;
-  const pending = summary?.pendingCases.length ?? 0;
-  const completed = cases.filter(item => item.receipt).length;
   const missingMedicine = !!workspace && !!selectedMedicine && !medicines.some(item => item.id === selectedMedicine);
   function setView(page: MainView, medicineId: string | null = selectedMedicine, caseId: string | null = selected) {
     const href = workspacePageHref(routePages[page], medicineId, caseId);
@@ -135,7 +134,7 @@ export default function App() {
       <a className="brand" href={workspacePageHref('overview', selectedMedicine, selected)} onClick={event => followPage(event, 'dashboard')} aria-label="Supply guard home, powered by copilot"><GuardMark /><span>Supply guard<small>powered by copilot</small></span></a>
       <span className="sidebar-label">YOUR WORKSPACE</span>
       <nav aria-label="Main navigation">
-        {(['dashboard', 'forecasts', 'cases'] as const).map(page => <a key={page} href={workspacePageHref(routePages[page], selectedMedicine, selected)} className={`nav${view === page ? ' active' : ''}`} aria-current={view === page ? 'page' : undefined} onClick={event => followPage(event, page)}><Icon name={page === 'dashboard' ? 'overview' : page === 'forecasts' ? 'stock' : 'cases'} />{pageTitles[page]}</a>)}
+        {(['dashboard', 'forecasts', 'cases', 'simulations'] as const).map(page => <a key={page} href={workspacePageHref(routePages[page], selectedMedicine, selected)} className={`nav${view === page ? ' active' : ''}`} aria-current={view === page ? 'page' : undefined} onClick={event => followPage(event, page)}><Icon name={page === 'dashboard' ? 'overview' : page === 'forecasts' ? 'stock' : page === 'simulations' ? 'document' : 'cases'} />{pageTitles[page]}</a>)}
       </nav>
       <div className="sidebar-motif" aria-hidden="true"><svg viewBox="0 0 100 180"><path d="M50 5C5 30 5 60 50 90s45 60 0 85M50 5c45 25 45 55 0 85s-45 60 0 85M50 5v170" /><path d="M50 35C25 50 25 65 50 80s25 30 0 45-25 30 0 45" /></svg></div>
       <div className="sidebar-caption"><strong>Norwegian roots.</strong><span>Decisions led by people.</span></div>
@@ -162,9 +161,13 @@ export default function App() {
             </div>
             <div className="dashboard-hero-assurance"><div className="hero-review-note"><Icon name="shield" /><span><strong>Staff review comes first</strong><small>No automated orders or messages</small></span></div></div>
           </div>
-          <div className="stats"><Stat icon="stock" label="Medicines monitored" value={medicines.length} note="26-week forecast horizon" /><Stat icon="warning" label="Shortfall within 8 weeks" value={highRisk} note="Including planned deliveries" attention={highRisk > 0} /><Stat icon="cases" label="Awaiting your review" value={pending} note="Recommendations to decide" attention={pending > 0} /><Stat icon="check" label="Completed simulations" value={completed} note="No real-world actions taken" /></div>
-          <DashboardHome medicines={medicines} cases={cases} onForecast={openForecast} onCase={openCase} onCases={() => setView('cases')} />
+          {summary && <ExecutiveOverview summary={summary} stale={!!refreshError}
+            onIssue={issue => issue.caseId ? setView('cases', issue.medicineId, issue.caseId) : openForecast(issue.medicineId)}
+            onCases={() => setView('cases')} onSimulations={() => setView('simulations')} />}
+          <DashboardStock medicines={medicines} onForecast={openForecast} />
         </>}
+        {view === 'simulations' && <div className="view-heading"><div><span className="dashboard-kicker">Separate assumptions. Clear comparisons.</span><h1 ref={viewHeading} tabIndex={-1}>Simulations</h1><p>Explore hypothetical disruptions in Fabric without changing the operational baseline.</p></div></div>}
+        <div hidden={view !== 'simulations'}><ScenarioPlanningPage workspace={workspace} active={view === 'simulations'} stale={!!refreshError} onCase={openCase} /></div>
         {workspace && view === 'forecasts' && <>
           <div className="view-heading"><div><span className="dashboard-kicker">Plan ahead with confidence</span><h1 ref={viewHeading} tabIndex={-1}>Forecast explorer</h1><p>Projected stock, planned deliveries and the assumptions behind them.</p></div><button className="button secondary" onClick={() => void act(refresh)} disabled={busy}><Icon name="refresh" />{busy ? 'Updating…' : 'Refresh data'}</button></div>
           {missingMedicine ? <div className="error" role="alert"><strong>Medicine not found.</strong> The requested medicine is not in this workspace. {medicines[0] && <button className="button secondary" onClick={() => openForecast(medicines[0].id)}>Show available medicines</button>}</div> :
@@ -236,24 +239,18 @@ function Icon({ name }: { name: IconName }) {
   return <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
 
-function DashboardHome({ medicines, cases, onForecast, onCase, onCases }: { medicines: Workspace['medicines']; cases: SupplyCase[]; onForecast: (id: string) => void; onCase: (item: SupplyCase) => void; onCases: () => void }) {
-  const signal = medicines.flatMap(item => {
-    const week = item.outlook.forecast.find(entry => entry.netStock <= 0);
-    return week ? [{ item, week }] : [];
-  }).sort((left, right) => left.week.week - right.week.week)[0];
-  const attentionCases = buildOperationalSummary({ medicines, cases }).attentionCases
-    .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
-  const signalValues = signal ? [signal.item.stock.onHand, ...signal.item.outlook.forecast.filter(week => week.week <= signal.week.week).map(week => week.netStock)] : [];
-  const signalMax = Math.max(1, ...signalValues);
-  const signalMin = Math.min(0, ...signalValues);
-  const signalY = (value: number) => 6 + (signalMax - value) / (signalMax - signalMin) * 44;
-
-  return <div className="dashboard-content">
+function DashboardStock({ medicines, onForecast }: { medicines: Workspace['medicines']; onForecast: (id: string) => void }) {
+  const [search, setSearch] = useState('');
+  const filtered = medicines.filter(item => `${item.product.name} ${item.product.code}`.toLowerCase().includes(search.toLowerCase()));
+  return <details className="stock-disclosure">
+    <summary><strong>Medicine stock</strong><span>{medicines.length} medicines · detailed stock figures and forecasts</span></summary>
     <section className="panel dashboard-stock-panel" aria-labelledby="stock-snapshot-title">
       <div className="dashboard-panel-heading"><h2 id="stock-snapshot-title">Medicine stock</h2><span className="count">{medicines.length} monitored</span></div>
+      <label htmlFor="stock-search">Find a medicine</label><input id="stock-search" type="search" value={search} onChange={event => setSearch(event.target.value)} />
       <div className="dashboard-stock-head" aria-hidden="true"><span>Medicine / strength</span><span>Available</span><span>Days of cover</span><span>Forecast signal</span></div>
       {medicines.length === 0 ? <p className="empty">No synthetic medicine snapshots are available.</p> : <div className="dashboard-stock-list" role="group" aria-label="Medicine stock overview">
-        {medicines.map(item => {
+        {filtered.length === 0 && <p className="empty">No medicines match your search.</p>}
+        {filtered.map(item => {
           const coverDays = item.stock.dailyDemand > 0 ? item.stock.onHand / item.stock.dailyDemand : Number.POSITIVE_INFINITY;
           const shortage = item.outlook.forecast.find(week => week.netStock <= 0);
           const risk = shortage && shortage.week <= 8 ? 'high' : shortage ? 'moderate' : 'low';
@@ -267,26 +264,7 @@ function DashboardHome({ medicines, cases, onForecast, onCase, onCases }: { medi
       </div>}
       {medicines.length > 0 && <div className="dashboard-ledger-footer"><p>Stock cover excludes deliveries; forecast signals include them.</p><button type="button" className="text-link" onClick={() => onForecast(medicines[0].id)}>Explore forecasts <Icon name="arrow" /></button></div>}
     </section>
-    <div className="dashboard-rail">
-      <section className="dashboard-signal" aria-labelledby="dashboard-signal-title">
-        <div className="dashboard-panel-heading"><h2 id="dashboard-signal-title">Next pressure point</h2><Icon name="warning" /></div>
-        {signal ? <>
-          <div className="dashboard-signal-copy"><span>Earliest projected shortfall</span><strong>{signal.item.product.name}</strong><div className="signal-week"><b>{String(signal.week.week).padStart(2, '0')}</b><span>weeks<br />from now</span></div><small>Week ending {new Date(signal.week.weekEnding).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</small></div>
-          <svg className="dashboard-sparkline" viewBox="0 0 180 56" aria-hidden="true" preserveAspectRatio="none">
-            <line className="signal-zero" x1="2" x2="178" y1={signalY(0)} y2={signalY(0)} />
-            <polyline className="signal-line" points={signalValues.map((value, index) => `${2 + index / Math.max(1, signalValues.length - 1) * 176},${signalY(value)}`).join(' ')} />
-          </svg>
-          <button type="button" className="text-link" onClick={() => onForecast(signal.item.id)}>Inspect forecast <Icon name="arrow" /></button>
-        </> : <p className="signal-clear">{medicines.length ? 'No projected shortfalls in the next 26 weeks.' : 'Add medicine data to see the next projected shortfall.'}</p>}
-      </section>
-    <section className="panel dashboard-cases-panel" aria-labelledby="dashboard-cases-title">
-      <div className="dashboard-panel-heading"><h2 id="dashboard-cases-title">Cases needing attention</h2><span className="count">{attentionCases.length}</span></div>
-      {attentionCases.length === 0 ? <div className="dashboard-cases-empty"><Icon name="check" /><strong>Clear for now</strong><p>No active shortage cases need attention.</p></div> : <div className="dashboard-case-list">{attentionCases.slice(0, 4).map(item => <button key={item.id} type="button" className="dashboard-case-row" onClick={() => onCase(item)}><span><strong>{item.product.name}</strong><small>{item.product.code} · {item.stock.daysCover.toFixed(1)} days cover</small></span><Badge status={item.approval?.status ?? item.status} /><Icon name="arrow" /></button>)}</div>}
-      {attentionCases.length > 4 && <p className="dashboard-more">Showing 4 of {attentionCases.length} active cases</p>}
-      <button type="button" className="text-link dashboard-cases-action" onClick={onCases}>Open case workspace <Icon name="arrow" /></button>
-    </section>
-    </div>
-  </div>;
+  </details>;
 }
 
 function AvailabilityOverview({ medicines, cases, selected, busy, horizon, onHorizon, onSelect, onAssess }: { medicines: Workspace['medicines']; cases: SupplyCase[]; selected: string | null; busy: boolean; horizon: number; onHorizon: (value: number) => void; onSelect: (id: string) => void; onAssess: (id: string) => void }) {
@@ -459,6 +437,5 @@ function CaseWorkspace({ item, busy, note, setNote, act, datasetReleaseId }: { i
 }
 
 function Badge({ status }: { status: string }) { return <span className={`pill ${statusTone(status)}`}>{readable(status)}</span>; }
-function Stat({ icon, label, value, note, attention = false }: { icon: IconName; label: string; value: number; note: string; attention?: boolean }) { return <article className={`stat${attention ? ' stat-attention' : ''}`}><span className="stat-icon"><Icon name={icon} /></span><div><span className="stat-heading">{label}</span><strong>{value}</strong><small>{note}</small></div></article>; }
 function EvidenceList({ item }: { item: SupplyCase }) { return <div className="evidence-list">{item.evidence.length === 0 ? <p className="muted">No supporting information captured.</p> : item.evidence.map(row => <div key={row.id}><span className="document-icon"><Icon name="document" /></span><div><strong>{row.label}</strong><small>{row.source} · captured {fmt(row.at)}</small></div></div>)}</div>; }
 function message(reason: unknown): string { return reason instanceof Error ? reason.message : 'Unexpected failure. Refresh before retrying; no action is confirmed.'; }
