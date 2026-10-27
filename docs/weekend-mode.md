@@ -2,6 +2,16 @@
 
 Scope: SupplyGuard only, subscription `837e8181-490b-4b26-88de-1e3a895924e0`, resource group `rg-supplyguard-dev-def4`, Sweden Central.
 
+**Fabric addition, 26 October:** F2 is now provisioned but paused after publishing
+the generated dataset. The existing weekend/resume script does not manage or
+resume Fabric. OneLake/serving storage charges continue, and pausing can settle
+outstanding smoothed consumption. The website reads a private Azure serving
+copy, but its observations expire after 24 hours. Before authenticated resume
+acceptance, check the dataset timestamp and follow the separate
+[manual refresh procedure](fabric-extension.md#manual-refresh-and-freshness)
+if needed; starting the Web/Function apps does not refresh Fabric data.
+Do not add a recurring paid refresh or increase capacity without approval.
+
 ## Reversible changes
 
 Stop `app-supplyguard-dev-def4` and `func-supplyguard-dev-def4`. Temporarily scale the `SupplyGuard` database on `sql-supplyguard-dev-def4` from Standard S0 (10 DTUs, 250 GB maximum) to Basic (5 DTUs, 2 GB maximum). Recent six-hour maximum used storage was 23,134,208 bytes, well below 2 GB. Reducing the maximum does not delete records. Geo-redundant backups, identities, access controls and private networking are unchanged.

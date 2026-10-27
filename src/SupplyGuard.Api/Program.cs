@@ -114,6 +114,17 @@ if (builder.Environment.IsDevelopment() && profile == "Replay")
 if (!(builder.Environment.IsDevelopment() && profile == "Replay"))
     builder.Services.AddHostedService<OutboxDispatcher>();
 builder.Services.AddHttpClient();
+switch (builder.Configuration["DataSource:Provider"])
+{
+    case null or "" or "Application":
+        builder.Services.AddSingleton<IOperationalDataSource, ApplicationScenarioDataSource>();
+        break;
+    case "Fabric":
+        builder.Services.AddSingleton<IOperationalDataSource, FabricOperationalDataSource>();
+        break;
+    default:
+        throw new InvalidOperationException("DataSource:Provider must be Application or Fabric; no fallback is permitted.");
+}
 
 var app = builder.Build();
 if (!builder.Environment.IsDevelopment())
@@ -184,13 +195,14 @@ app.UseAuthorization();
 
 app.MapGet("/healthz", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 app.MapGet("/readyz", async (ICaseStore store, IEvidenceStore evidence, ISourceReleaseStore sources,
-    IConfiguration config, CancellationToken ct) =>
+    IOperationalDataSource operationalData, IConfiguration config, CancellationToken ct) =>
 {
     try
     {
         var database = await store.IsReadyAsync(ct);
         var blob = await evidence.IsReadyAsync(ct);
         var lake = await sources.IsReadyAsync(ct);
+        var snapshot = await operationalData.LoadAsync(ct);
         var model = builder.Environment.IsDevelopment() && profile == "Replay" ||
             !string.IsNullOrWhiteSpace(config["AzureOpenAI:Endpoint"]) &&
             !string.IsNullOrWhiteSpace(config["AzureOpenAI:Deployment"]);
@@ -203,6 +215,7 @@ app.MapGet("/readyz", async (ICaseStore store, IEvidenceStore evidence, ISourceR
                 databaseSchemaAndConnectivity = database ? "ready" : "notReady",
                 blobEvidenceContainerAndRead = blob ? "ready" : "notReady",
                 adlsFileSystem = lake ? "ready" : "notReady",
+                operationalDataset = snapshot.Source.Health,
                 modelConfiguration = model ? "configured" : "notReady",
                 durableWorkflow = builder.Environment.IsDevelopment() && profile == "Replay" ? "notUsedLocally" : "notProbed"
             },
@@ -230,8 +243,17 @@ app.MapGet("/readyz", async (ICaseStore store, IEvidenceStore evidence, ISourceR
     }
 }).RequireAuthorization();
 
-app.MapGet("/api/workspace", async (HttpContext http, ICaseStore store, IConfiguration config, CancellationToken ct) =>
+app.MapGet("/api/workspace", async (HttpContext http, ICaseStore store, IConfiguration config,
+    IOperationalDataSource operationalData, CancellationToken ct) =>
 {
+    OperationalSnapshot snapshot;
+    try { snapshot = await operationalData.LoadAsync(ct); }
+    catch (Exception ex) when (ex is not OperationCanceledException)
+    {
+        app.Logger.LogError(ex, "Configured operational dataset could not be loaded or verified.");
+        return Results.Problem("The configured operational dataset is unavailable, stale or invalid. No generated fallback was used.",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
     var cases = await store.ListAsync(ct);
     var isReplay = builder.Environment.IsDevelopment() && profile == "Replay";
     var geography = isReplay ? "Local machine (no inference)" : config["Runtime:Geography"] ?? "Sweden Central";
@@ -242,15 +264,16 @@ app.MapGet("/api/workspace", async (HttpContext http, ICaseStore store, IConfigu
             config["AzureOpenAI:Deployment"] ?? "Replay v1",
             isReplay ? "replay-v1" : config["AzureOpenAI:ModelVersion"] ?? "configured deployment",
             geography, isReplay ? "Local in-process replay worker; no Durable Functions" : "Isolated .NET 8 Durable Functions; approval-gated"),
-        cases, MedicineCatalog.Snapshot(), ScenarioCatalog.All,
+        cases, snapshot.Medicines, snapshot.Scenarios,
         new[]
         {
             new ReadinessItem("Authentication", isReplay ? "ready" : "configured", isReplay ? "Development-only replay principal." : "Microsoft Entra ID sign-in with tenant and object ID allowlist."),
             new ReadinessItem("Persistence", isReplay ? "ready" : "configured", isReplay ? "Persistent local JSON file; no in-memory fallback." : "Azure SQL with managed identity and optimistic version checks."),
             new ReadinessItem("Source releases", isReplay ? "ready" : "configured", isReplay ? "Local persisted synthetic release stages." : "ADLS Gen2 raw, validated and curated records with manifest and final publish marker."),
             new ReadinessItem("Evidence exports", isReplay ? "ready" : "configured", isReplay ? "Local synthetic source evidence." : "Azure Blob Storage via managed identity."),
-            new ReadinessItem("Model", isReplay ? "replay" : "configured", isReplay ? "Deterministic outputs are labelled Replay." : "Azure OpenAI live calls; no silent fallback.")
-        });
+            new ReadinessItem("Model", isReplay ? "replay" : "configured", isReplay ? "Deterministic outputs are labelled Replay." : "Azure OpenAI live calls; no silent fallback."),
+            new ReadinessItem("Operational dataset", snapshot.Source.Health, snapshot.Source.Label + ". " + snapshot.Source.Detail)
+        }, snapshot.Source);
     return Results.Ok(data);
 }).RequireAuthorization();
 
@@ -283,26 +306,34 @@ app.MapPost("/api/chat", (ChatRequest request, HttpContext http) =>
 }).RequireAuthorization();
 
 app.MapPost("/api/cases", async (CreateCaseRequest request, HttpContext http, ICaseStore store,
-    IEvidenceStore evidence, ISourceReleaseStore sources, CancellationToken ct) =>
+    IEvidenceStore evidence, ISourceReleaseStore sources, IOperationalDataSource operationalData, CancellationToken ct) =>
 {
     if (!ValidMutation(http)) return Results.BadRequest(new { error = "Expected same-origin JSON and X-SupplyGuard-Request: 1." });
-    if (!ScenarioCatalog.IsValid(request.Scenario)) return Results.BadRequest(new { error = "Choose one of the supported synthetic scenarios." });
-    if (!MedicineCatalog.IsValid(request.MedicineId)) return Results.BadRequest(new { error = "Choose one of the supported synthetic medicines." });
     var now = DateTimeOffset.UtcNow;
-    var source = SyntheticSourceGenerator.Create(request.Scenario, now, request.MedicineId);
+    OperationalSnapshot snapshot;
+    SourceRelease source;
     try
     {
+        snapshot = await operationalData.LoadAsync(ct);
+        if (!snapshot.MatchesRelease(request.DatasetReleaseId))
+            return Results.Conflict(new { error = "The dataset changed or was not specified. Refresh the workspace before creating a case." });
+        if (!snapshot.Scenarios.Any(x => x.Id == request.Scenario))
+            return Results.BadRequest(new { error = "Choose a scenario supported by the configured data source." });
+        var medicineId = request.MedicineId ?? snapshot.Medicines[0].Id;
+        if (!snapshot.Medicines.Any(x => x.Id == medicineId))
+            return Results.BadRequest(new { error = "Choose a medicine in the current dataset." });
+        source = snapshot.CreateSource(request.Scenario, medicineId, now);
         await sources.PublishAsync(source, ct);
         await evidence.StoreReleaseAsync(source, ct);
     }
     catch (Exception ex) when (ex is not OperationCanceledException)
     {
-        app.Logger.LogError(ex, "Synthetic source publication failed for scenario {Scenario}.", request.Scenario);
-        return Results.Problem("Synthetic source publication failed; no case was created and no replay fallback was used.",
+        app.Logger.LogError(ex, "Operational source publication failed for scenario {Scenario}.", request.Scenario);
+        return Results.Problem("Operational source publication failed; no case was created and no fallback was used.",
             statusCode: StatusCodes.Status503ServiceUnavailable);
     }
     var item = new SupplyCase(
-        Guid.NewGuid().ToString("N"), $"{ScenarioCatalog.All.Single(s => s.Id == request.Scenario).Name}: {source.Product.Name}",
+        Guid.NewGuid().ToString("N"), $"{snapshot.Scenarios.Single(s => s.Id == request.Scenario).Name}: {source.Product.Name}",
         source.Product, request.Scenario, "open", 1, now, now, source.Stock,
         new[]
         {
@@ -312,7 +343,7 @@ app.MapPost("/api/cases", async (CreateCaseRequest request, HttpContext http, IC
             new SpecialistInfo("Allocation", "queued", "Waiting for investigation."),
             new SpecialistInfo("Communication", "queued", "Waiting for investigation.")
         }, null, null, [], [], null, null, new ApprovalInfo("notRequested", null, null, null), null,
-        source.Evidence, [new ActivityInfo(now, "Scenario generator", "created", "Synthetic source release persisted; no patient data.")],
+        source.Evidence, [new ActivityInfo(now, snapshot.Source.Label, "created", "Generated source release persisted with immutable provenance; no patient data.")],
         new MetricsInfo(0, 0, 0, 0, 0), null);
     if (!await store.InsertAsync(item, ct)) return Results.Conflict(new { error = "Could not create case." });
     return Results.Ok(item);
@@ -433,7 +464,7 @@ app.MapPost("/internal/workflows/{id}/expire", async (string id, HttpContext htt
 }).RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = "FunctionBearer" });
 
 app.MapPost("/api/cases/{id}/invalidate", async (string id, VersionRequest request, HttpContext http, ICaseStore store,
-    IEvidenceStore evidence, ISourceReleaseStore sources, CancellationToken ct) =>
+    IEvidenceStore evidence, ISourceReleaseStore sources, IOperationalDataSource operationalData, CancellationToken ct) =>
 {
     if (!ValidMutation(http)) return Results.BadRequest(new { error = "Expected same-origin JSON and X-SupplyGuard-Request: 1." });
     var item = await store.GetAsync(id, ct);
@@ -441,21 +472,31 @@ app.MapPost("/api/cases/{id}/invalidate", async (string id, VersionRequest reque
     if (item.Version != request.Version) return Results.Conflict(new { error = "Case version changed.", current = item });
     if (item.Receipt is not null) return Results.Conflict(new { error = "A simulated receipt is final and cannot be invalidated." });
     var now = DateTimeOffset.UtcNow;
-    var refreshedSource = SyntheticSourceGenerator.Create(item.Scenario, now.AddMilliseconds(1), item.Product.Code);
+    SourceRelease refreshedSource;
+    OperationalSnapshot snapshot;
     try
     {
+        snapshot = await operationalData.LoadAsync(ct);
+        if (!snapshot.MatchesRelease(request.DatasetReleaseId))
+            return Results.Conflict(new { error = "The dataset changed or was not specified. Refresh the workspace before refreshing case evidence." });
+        var scenario = snapshot.Dataset is null ? item.Scenario : FabricScenarioData.ScenarioId;
+        if (!snapshot.Scenarios.Any(x => x.Id == scenario) || !snapshot.Medicines.Any(x => x.Id == item.Product.Code))
+            return Results.Conflict(new { error = "The configured data source cannot refresh this case. Its original evidence remains unchanged." });
+        refreshedSource = snapshot.CreateSource(scenario, item.Product.Code, now.AddMilliseconds(1));
         await sources.PublishAsync(refreshedSource, ct);
         await evidence.StoreReleaseAsync(refreshedSource, ct);
     }
     catch (Exception ex) when (ex is not OperationCanceledException)
     {
-        app.Logger.LogError(ex, "Synthetic source republication failed for case {CaseId}.", id);
-        return Results.Problem("Synthetic source publication failed; existing case evidence remains unchanged.",
+        app.Logger.LogError(ex, "Operational source republication failed for case {CaseId}.", id);
+        return Results.Problem("Operational source publication failed; existing case evidence remains unchanged.",
             statusCode: StatusCodes.Status503ServiceUnavailable);
     }
     var next = item with
     {
         Version = item.Version + 1, UpdatedAt = now, Status = "open", Evidence = refreshedSource.Evidence,
+        Product = refreshedSource.Product, Stock = refreshedSource.Stock, Scenario = refreshedSource.Scenario,
+        Title = $"{snapshot.Scenarios.Single(x => x.Id == refreshedSource.Scenario).Name}: {refreshedSource.Product.Name}",
         Forecast = null, Criticality = null, Candidates = [], Allocation = [], Communication = null, Proposal = null,
         Approval = new ApprovalInfo("notRequested", null, null, "Evidence invalidated; prior proposal is no longer executable."),
         Receipt = null, Error = null,

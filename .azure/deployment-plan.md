@@ -1,5 +1,979 @@
 # SupplyGuard deployment plan
 
+## Fabric application serving - 26 October 2026
+
+Status: Validated. This is the application-serving slice of the
+approved Fabric-first direction, not a new capacity or permission request.
+Mode: MODIFY. Recipe: azcli; ZIP deployment to existing Web/API
+`app-supplyguard-dev-def4`, established subscription/tenant and Sweden Central.
+No infrastructure deployment, SKU change, new identity, role, endpoint,
+licence, database migration or Functions deployment is included.
+
+The first serving deployment is runtime accepted: the full Fabric release,
+all 50 medicines, 156 history weeks, private dependencies and original case/
+identity fingerprints pass with F2 paused. Final visual verification found
+that the provenance panel used the legacy dark `--surface` token with dark
+employee text. A frontend-only follow-up replaces it with the existing
+`--employee-surface` token. That correction was revalidated, deployed and
+accepted at 19:11 UTC. No API, application settings or Fabric execution
+change was needed.
+
+### Scope and acceptance
+
+- Enable only after the full Fabric run proves persisted counts, private
+  publication and a complete latest pointer. Keep F2 paused after that run.
+- Use the existing API managed identity and its existing source-account role
+  to read `fabric-serving` over the existing private Blob connection.
+- Add only `DataSource__Provider=Fabric`, the actual `Fabric__WorkspaceId`
+  and actual `Fabric__LakehouseId`. Preserve all 29 existing settings.
+- Verify the manifest, exact payload length/SHA-256, source/config identity,
+  all 50 medicines, required table dimensions, stock/forecast conservation,
+  approved workspace/Lakehouse and observation/publication timestamps.
+  Observations older than 24 hours fail explicitly; no application-scenario
+  or Replay fallback is allowed in configured Fabric mode.
+- Workspace, create and evidence refresh share that snapshot. New requests
+  carry the displayed dataset release ID; changes return conflict before
+  source publication. Case-source IDs are unique, original dataset ID/hash
+  are fingerprint-bound provenance, and observation dates are never restamped.
+- Keep old cases, source artefacts, approvals and receipts unchanged.
+  Explicit evidence refresh replaces the displayed product/stock/scenario
+  with the new facts and invalidates the prior recommendation. Receipted
+  cases remain immutable.
+- Replace duplicated disconnected banners with compact, expandable generated
+  Fabric provenance. Show actual observation/publication dates; do not claim
+  real business feeds, clinical validation or an all-EU processing boundary.
+  Display actual history lengths, retain grouped warnings/pages/Entra sign-in.
+- Hosted chat/data-agent integration remains unavailable and out of scope.
+
+### Preservation and rollback
+
+Fresh authenticated baseline at 18:05 UTC: workspace/readiness HTTP 200, two
+unchanged ledger cases; saved case remains version 5 with its original receipt.
+Browser session storage held SHA-256 fingerprints of the complete cases and
+identity for post-deployment comparison; the temporary key/frame were removed
+after final acceptance at 19:16 UTC. The 29-setting fingerprint remains
+`27A2F2CC2EE42C271C96FF4F3F87C04C56096F91052856BA4503A089BD9B4AD5`.
+Non-secret setting names/hash are recorded in the ignored artefact folder.
+
+Deploy only the API ZIP; use the documented Entra-authenticated route. Keep
+SCM/FTP basic publishing disabled. Retain the existing
+`api-workspace-release-20261026.zip` as rollback. On consumer failure, remove
+only the three newly introduced source settings and restore that known ZIP;
+never rewrite cases or relax storage/authentication to obtain a green check.
+
+### All validation checks pass - application serving
+
+- [x] Core azcli target/authentication review; code-only deployment, no Bicep
+  apply/what-if required because no infrastructure is changed.
+- [x] Docker not applicable; existing .NET App Service runtime.
+- [x] Azure Policy: no resource/policy/firewall/role changes; retain previous
+  effective policy/provider findings and verify publishing restrictions.
+- [x] Build: 38 Core tests, frontend tests/type-check/build, actual generator
+  JSON accepted by the C# parser and case-source verification for all products.
+- [x] Static roles: existing application identity reads the source account;
+  no newly granted privilege.
+- [x] Full cloud publication proof, packaged ZIP inspection and isolated
+  local application journey before deployment.
+
+### Section 7: Validation Proof - application serving
+
+Preparation has passed 38 Core tests and an API build without warnings.
+The actual full generator JSON was accepted by the C# consumer, including
+verified case-source fingerprints for all 50 medicines. All 23 frontend tests,
+type-check and build pass. The isolated packaged API passed
+`Test-LocalJourney.ps1`, `Test-Chat.ps1` and `Test-Forecast.ps1` at port 5194,
+using a separate local ledger/evidence/source folder. Its temporary process
+was stopped; the original preview remains responsive.
+
+Release publishing uses an isolated `OutputPath`, avoiding the original
+preview's locked Release DLLs without changing `BaseOutputPath` exclusions.
+The clean ZIP contains 90 entries, no nested bin/obj/App_Data or case files,
+and root API/static assets. It is 8,235,563 bytes, SHA-256
+`1380B7E80C1B1AA8412E931062E7DAC060D32795AE17ED9AE1E061C8266D0292`,
+at `.artifacts\api-fabric-serving-20261026.zip`. Its API and Core DLL hashes
+match the assemblies exercised in the isolated journey. Assets are
+`index-D4sQcQC_.js` and `index-9a646Q_a.css`. Forecast evidence now displays
+the actual method and model-neutral demand/error labels; the seasonal Fabric
+baseline is not described as the application's earlier regression fit.
+
+The frontend-only contrast correction passes the same 23 tests, type-check and
+build (`npm test --prefix .\frontend` and `npm run build --prefix .\frontend`).
+`dotnet publish -c Release --no-restore` used the isolated `OutputPath` and a
+new empty staging path. Its clean package is `.artifacts\api-fabric-serving-contrast-20261026.zip`,
+8,235,563 bytes, 90 entries, SHA-256
+`0C0A11B58E7C3F2C5E1366EC53BC9F081D50F000DA7A5E1631D6105F1607BDAB`.
+Its API/Core assembly hashes are unchanged from the isolated journey above.
+New assets are `index-DoX7JQQ3.js` and `index-DF4QrHTM.css`; the JS bytes also
+remain unchanged. No infrastructure validation/apply is applicable to this
+code-only follow-up. CLI target/authentication, retained settings, private
+networking, disabled publishing and existing role scopes were rechecked at
+18:58 UTC. The original policy/role review remains applicable: no resource,
+SKU, identity, role, firewall or configuration change is proposed.
+
+Static role review confirms the existing `apiLake` assignment in
+`infra/modules/role-assignments.bicep`: the API identity has resource-scoped
+Blob Data Contributor, required for existing case-source writes and sufficient
+for serving reads. No new role is proposed. The 29-setting fingerprint was
+rechecked and matches the baseline. Full cloud publication now passes as
+recorded below. The initial app deployment is now runtime accepted.
+At 18:37 UTC the full two-case, saved version-5 receipt and user JSON hashes
+still match the 18:05 baseline. The exact revised generator package was also
+checked against the packaged C# parser, with all 50 case-source fingerprints
+verified locally. Those clearly labelled local fixtures are not cloud proof.
+
+Full job `4be04fec-b1c6-4d29-a329-b04032c845b6` completed with all 14 tables
+and 1,542,579 records for the selected full release. The immutable private
+copy and latest pointer were read back successfully. Release
+`sg-7d1b6ab60452069d65c4e50f` is 1,112,522 bytes, SHA-256
+`92320cd455ba15b249452c33eaa3698a81e1d069e3b327b197858dfe5694794c`,
+published at 18:43:37 UTC from the revised `52184f...` package. Private DNS
+is `10.250.0.7`; authenticated read/write passed. F2 was confirmed paused at
+18:45:34 UTC and independently queried as Paused at 18:46 UTC. Live publisher
+and application data-role scopes are correct; SCM basic publishing is false.
+The baseline active Web deployment is `3ea027e8-617f-4f7c-a06f-5c247b3431bd`
+from 17:40 UTC, predating the captured 18:05 baseline. The retained workspace
+ZIP remains the documented rollback package.
+
+OneDeploy `97cff592-f1f7-4be0-8413-368e6988dfe3` completed at 18:47:38 UTC.
+After the settings-triggered first warm-up failed, the next platform startup
+passed and served this deployment at 18:50:45 UTC without intervention.
+Liveness, authenticated workspace/readiness and exact hosted asset hashes
+pass; anonymous workspace access remains 401. The API reports the exact
+full release/hash, 50 medicines, 156 history and 26 forecast weeks. Both
+complete case records and the user still match the pre-release hashes;
+the saved version-5 receipt is unchanged. A mismatched dataset request
+returns 409 before a write. Chat remains explicitly not connected.
+The 29 retained settings still match, total 32, identity/four roles and
+SCM/FTP restrictions are unchanged, and source public networking/shared keys
+remain disabled. F2 was independently Paused at 18:58 UTC. All three pages,
+expanded provenance, final-medicine deep link and receipt pass responsive
+checks at 320/390/768/1024/1680px.
+
+The contrast follow-up OneDeploy `6352549e-48ae-4182-8add-e972edcf1b0d`
+completed at 19:10:18 UTC, status 4/complete/active. Exact hosted JS/CSS hashes,
+workspace/readiness/liveness, full source dimensions, retained settings and
+four runtime roles pass. F2 remains Paused at 19:11 UTC; SCM/FTP basic publishing
+is false. Expanded source text measures at least 5.68:1 contrast.
+
+The saved version-5 case/receipt and user JSON remain byte-for-byte unchanged.
+The other case's existing Durable approval deadline elapsed at 19:09:56 UTC
+and its authenticated timer expired it at 19:10:04 UTC (version 3 to 4).
+Reversing only that expiry transition in a client-side comparison copy
+reproduces the exact original two-case hash; no server state was reverted.
+No deployment-induced source/evidence/case migration occurred.
+
+## Fabric-first scenario dataset - 26 October 2026
+
+Status: Validated; the owner approved proceeding with the Fabric-first approach
+at 15:47 UTC. The foundation, full private publication and application serving
+are verified; F2 is paused. The final source-panel contrast follow-up is
+accepted in the application section above.
+
+Mode: MODIFY. Recipe: azcli, retaining the existing application and SQL ledger.
+Use the established SupplyGuard subscription and tenant, Sweden Central, and
+the previously approved F2 pay-as-you-go scope with autoscale billing off.
+Pause after initial validation. Higher capacity or additional paid services
+require an explicit cost decision before execution.
+
+The owner subsequently explicitly chose: "Proceed with Sweden Central F2 for
+generated data only, accepting the US metadata boundary." This placement
+decision does not clear real business/patient data or waive mandatory
+regulatory acceptance requirements.
+
+The owner then approved the F2 setup and private-publication scope, including
+associated usage charges, the single Blob managed endpoint, new private
+container and container-scoped publisher permission. Proceed with preparation
+and validation were followed by the bounded deployment and runtime proof below.
+
+### Approved direction
+
+Generate reproducible scenario history directly in a Fabric Lakehouse, pilot
+first, then expand towards 50 medicine products, 10 fictional sites, five
+fictional suppliers and three years of daily observations. Maintain coherent
+stock, demand, unmet demand, orders, receipts and supplier records. Forecast
+features must not contain restricted scenario labels or future outcomes.
+Retain dataset version, seed, time origin, schema and measured row/file counts.
+
+Prepare curated executive risk, trend, supplier/delivery and regional views
+for the SLT journey. SupplyGuard remains the presentation/decision workspace.
+The intended application-serving boundary is a validated, versioned release
+in the existing private Azure lake; do not assume a Fabric network path or
+weaken storage restrictions. Preserve historical cases, approvals and receipts.
+
+### Preflight and implementation gates
+
+1. Recheck Azure/Fabric identity, capacity inventory, licence/tenant settings,
+   tenant home region, workspace permissions, regional quota and policies.
+2. Resolve supported private publishing connectivity, required scoped
+   permissions and any incremental network costs before resource creation.
+3. Finalise the resource/notebook/publication plan and validation evidence
+   before cloud deployment; use azure-validate then azure-deploy.
+4. Generate and verify a small pilot in Fabric before scaling. Publish only
+   complete validated releases; retries must not duplicate stock or orders.
+5. Wire the supported serving release into the app only after proving the
+   complete read path. Show actual source/import health and preserve truthful
+   scenario provenance; no silent fallback to generated in-process snapshots.
+
+Public DMP context remains conditional on supported access and reuse terms.
+Do not claim a public-feed integration until it actually runs. Fabric data
+agents, Power BI licences/reports and real business-system writes are not
+implicitly provisioned by this data-generation approval.
+
+### Fresh preflight evidence
+
+- The established Azure subscription/tenant is selected. Fabric capacities
+  and workspaces APIs succeed: no accessible capacities and only My workspace.
+- Azure lists no Fabric capacities. `Microsoft.Fabric` is now `Registered`;
+  this phase observed that state and did not register the provider.
+- Sweden Central reports `CapacityQuota` usage 0 CU, limit 512 CU.
+- The admin tenant-settings API returns HTTP 403 `InsufficientScopes` with
+  the current CLI token. This does not establish whether the relevant tenant
+  settings are enabled or whether the user can create a workspace.
+- Owner sign-in succeeded with the tenant-native SupplyGuard account. The
+  account panel confirms a Free account in the selected tenant.
+- Help > About Power BI reports the tenant home region as **Central US
+  (Iowa)**. This is not the previously observed external account's US trial.
+  Central US and Sweden Central both support Fabric Data Engineering, so
+  the documented two-region availability prerequisite is met; that alone
+  does not prove endpoint creation or a working private connection.
+- Microsoft documents that Multi-Geo places compute/OneLake in the selected
+  capacity region, but some metadata remains in the tenant home region,
+  including permissions and semantic-model credentials/report metadata.
+  Certain features also process data in the home region. A Sweden Central
+  capacity therefore does not make this an exclusively EU-resident platform.
+  Obtain an explicit owner decision on this newly verified boundary before
+  provisioning. Do not treat scenario-only data as a regulatory waiver.
+- The existing HNS-enabled source lake still has public networking and shared
+  keys disabled, with its two existing private connections approved.
+- Current Microsoft guidance supports Spark managed private endpoints on
+  Fabric capacity, subject to Data Engineering availability in both the
+  tenant home region and the capacity region. Blob and DFS need separate
+  endpoints if both are used. This is design support, not an actual network
+  probe; endpoint approval, authentication and incremental costs remain gates.
+
+No capacity, workspace, Lakehouse, permission, network setting or application
+deployment was changed by these checks.
+
+References:
+- https://learn.microsoft.com/en-us/fabric/admin/service-admin-premium-multi-geo
+- https://learn.microsoft.com/en-us/fabric/admin/region-availability
+- https://learn.microsoft.com/en-us/fabric/security/security-managed-private-endpoints-create
+
+### Concrete preparation and publication scope
+
+Create an isolated `infra/fabric.bicep`; never redeploy the application
+foundation. Target subscription `837e8181-490b-4b26-88de-1e3a895924e0`, tenant
+`b1687307-eff6-4c06-98a5-b11dd5b1c503`, existing resource group
+`rg-supplyguard-dev-def4`, Sweden Central.
+
+- One F2 capacity, `fabsgdevdef4`, administered by the authenticated
+  tenant-native owner. No upgrade, reservation or optional autoscale billing.
+- One dedicated Fabric workspace assigned directly to the Sweden Central
+  capacity before creating data items, one Lakehouse and one generation
+  notebook. No trial, Power BI licence/report, gateway, Foundry resource or
+  data agent. Fabric Free supports these non-Power BI items on an F capacity.
+- One new private container, `fabric-serving`, in `stsglakedevdef4`, keeping
+  the existing `supplyguard-releases` case-source container unchanged.
+- Grant the authenticated publisher user Storage Blob Data Contributor
+  **only on the new container**. Existing application identity roles remain
+  unchanged. The user has inherited Azure Owner, but no existing data role.
+- One Fabric-managed private endpoint for the lake's `blob` subresource.
+  Publish flat versioned blobs through authenticated Blob REST, not external
+  ADLS Spark reads; no DFS endpoint is needed for that selected API surface.
+  Retain both existing application private endpoints and the storage firewall.
+  Approve only the new request correlated to this Fabric workspace.
+- Prove private DNS, authenticated write/read and content hashes before
+  publishing a complete serving release. Do not use a shortcut, shared key,
+  anonymous SAS or public-network exception as a fallback.
+
+The private-publication permission/connection scope requires owner approval
+before it is applied. Fabric compute is estimated at GBP 0.2868 per active
+hour; OneLake hot storage at GBP 0.0174/GB-month. Existing Azure storage,
+transactions and network usage remain chargeable. Do not assert that managed
+networking is free: no separate managed-endpoint price was established in the
+retrieved documentation. No separately provisioned gateway or inbound
+Private Link service is included.
+
+### Provisioning limit checklist
+
+| Resource | Planned change | Current and resulting inventory | Evidence |
+|---|---|---|---|
+| Fabric F2 | One capacity / 2 CU | 0 -> 2 CU; limit 512 CU | Fabric provider Sweden Central usages API; Azure capacity inventory empty |
+| Storage container | One in existing account | 1 -> 2 containers; data budget initially 1-2 GB, not yet measured | ARM container inventory; Blob storage limits are account-capacity based |
+| Scoped publisher role | One container-scoped assignment | 39 -> 40 subscription assignments; below 4,000 limit | Azure role-assignment inventory |
+| Fabric workspace/items | One new workspace, one Lakehouse, one notebook | Only personal workspace exists; no SupplyGuard Fabric items | Fabric API inventory and unsubmitted creation form |
+| Fabric-managed endpoint | One Blob endpoint in new workspace | No existing SupplyGuard Fabric workspace/endpoint | Supported Fabric REST API and both regions' Data Engineering availability |
+
+Quota CLI was attempted after installing its missing extension. It returns
+`MissingRegistrationForResourceProvider` for `Microsoft.Quota`; that provider
+was not registered solely for this check. The resource provider's own usages
+API supplies the actual 0/512 CU limit above. Effective Azure permissions in
+the target resource group are `*` with no `notActions`.
+
+The Fabric portal offers the workspace-creation form. Fabric mode is disabled
+while there is no eligible capacity. The user cannot see tenant settings in
+the admin portal, and the current CLI token cannot read that admin API.
+Actual workspace/item creation and the private probe therefore remain runtime
+gates, not completed preflight proofs. Pause the F2 on failure as well as after
+successful initial validation; do not leave it running to await user input.
+
+### Files and execution sequence
+
+Prepare a standard-library Python scenario generator and local invariant
+tests, a thin Fabric notebook wrapper for typed Delta/curated tables and Blob
+publication, the isolated Bicep template, and a PowerShell provisioning/job
+runner with explicit context checks, bounded waits and guaranteed pause.
+
+Run local checks and Bicep provider validation/what-if before deployment.
+Generate a six-product/two-site/two-supplier 90-day pilot in Fabric; check
+inventory conservation, fulfilled/unmet demand, orders/receipts, deterministic
+release identity, row counts and actual file sizes. Scale to the approved
+50/10/5/1,095-day dataset only after the pilot passes. Publish the versioned
+serving artefact only after complete validation; commit the latest pointer
+last with concurrency protection.
+
+Integrate the verified serving release with workspace and new-case source
+consumers consistently. Keep old cases and their original provenance intact.
+No silent in-process fallback for a configured Fabric source. The UI must
+describe the connected source as generated scenario data, with actual dataset
+origin, publication time and failure/staleness state. Hosted conversational
+chat remains separate.
+
+Acceptance: persisted and queryable Fabric tables, measured counts/bytes,
+verified private publication/read path, consistent truthful app consumption,
+preserved saved case/authentication, and the capacity confirmed paused.
+Use `azure-validate` and then `azure-deploy`. The initial foundation has
+deployed; publication and application consumption remain separate gates.
+
+### Foundation preparation and validation hand-off
+
+The first deployment slice is the isolated capacity, data items and private
+publication. Application serving is a subsequent slice, after the release
+exists; it requires its own application validation/deployment and must not be
+reported complete with the foundation. No application source/configuration
+has been changed by this slice.
+
+Prepared `infra/fabric.bicep`, `fabric/scenario.py`, `fabric/test_scenario.py`,
+`fabric/notebook.py` and `scripts/Publish-FabricScenario.ps1`. The Spark
+workspace uses a fixed Small/three-node custom pool for the managed network;
+this is workload configuration on the approved F2, not optional autoscale
+billing or another Azure service. Both worker and node autoscaling are off.
+
+Local preparation evidence:
+- Ten Python tests pass, including deterministic repeatability, stock,
+  receipt/demand reconciliation, actual receipt-derived historical lead times,
+  non-empty held-out backtests, future-value exclusion and 28-day site metrics.
+- Full 50/10/5/1,095-day generation and invariants pass locally: 1,542,579
+  records across 14 tables; 547,500 inventory, 547,500 demand, 273,750 supplier
+  observations, 37,405 orders, 44,504 receipts and 13,000 latest forecasts.
+- Generation took 4.80 seconds locally. Serving JSON is 1,112,367 bytes before
+  Fabric publication metadata. These are not measured Delta/OneLake sizes
+  or evidence of a cloud run.
+- Bicep compilation, PowerShell parsing and offline notebook preparation
+  pass. Provider validation/what-if and runtime private probes are not yet
+  complete. The runner rejects cloud execution until this phase is Validated.
+
+### All validation checks pass - current Fabric foundation
+
+- [x] Core azcli validation: CLI/authentication, isolated Bicep compilation,
+  target provider validation and what-if through the standard
+  `azure-validate` PowerShell helper, with explicit template/parameters.
+- [x] What-if review: only the named F2, private serving container and scoped
+  publisher assignment; no application, SQL, existing endpoint or firewall
+  modifications/deletions.
+- [x] Docker build: not applicable; this slice has no containerised workload.
+- [x] Azure Policy validation: inspect inherited assignments and actual
+  provider validation result. No exemption, policy or enforcement change.
+- [x] Build verification: Python tests/full generation, notebook-cell parsing,
+  PowerShell parser/offline payload and final isolated Bicep build.
+- [x] Static role verification: the publisher user's Blob Data Contributor
+  grant is only on `fabric-serving`; token-based Blob read/write matches that
+  role. Existing application roles and case storage remain untouched.
+
+### Section 7: Validation Proof - current Fabric foundation
+
+Current-phase validation completed on 26 October 2026 by 17:04 UTC.
+The validate workflow records `completedStep: UpdateStatus`.
+
+Commands and results for this phase:
+- Standard `azure-validate/references/recipes/scripts/validate-deployment.ps1`
+  with `-Scope group`, the approved subscription/resource group,
+  `-Template .\infra\fabric.bicep` and the explicit ignored
+  `.artifacts\fabric\validation.parameters.json`: **OVERALL PASS**.
+  CLI/authentication, compilation, provider validation and what-if passed.
+- Machine-readable what-if saved to `.artifacts\fabric\what-if.json`: exactly
+  **three Create resources**, no Modify/Delete; existing resources are Ignore.
+  They are `fabsgdevdef4`, `fabric-serving` with `publicAccess: None`, and
+  container-scoped role assignment `71b1cd3f-f575-510d-bbe1-321e1c9a4af2`.
+  The helper's four Create text lines include nested output, not four resources.
+- Azure MCP inherited policy inventory succeeded. Reviewed applicable
+  governance deploy/audit/deny, security-baseline, resource-creation and
+  West Europe restriction assignments; target provider validation accepted
+  this Sweden Central deployment. No policy/exemption changes.
+- `python -B -m unittest discover -s .\fabric -p 'test_*.py' -v`:
+  **10 passed**. Full generation/invariants and all 100 non-empty product
+  backtests passed, with proof in `.artifacts\fabric\local-validation.json`.
+- Initial source hash
+  `b640b1fa09aa5aa41c69efbb9008cf27c631c1f3837a02a08d4ebb910690b065`.
+  Offline notebook packaging, AST parsing of all three Python cells and the
+  PowerShell parser passed. Mocked authenticated-request formatting passed.
+- Static role review: publisher `cdc201d6-d8e1-4293-8048-3ffd1462131c` is a
+  User, Blob Data Contributor `ba92f5b4-2d11-453d-a403-e96b0029c9fe` is scoped
+  exactly to the new container, and token-based write/read matches its data
+  actions. There are no new service identities or application role changes.
+
+Revalidation before the data run, 26 October 2026 by 17:19 UTC:
+- Blob OAuth requests now explicitly include the RFC 1123 `x-ms-date`
+  header. Exact revised source/package hash:
+  `e498224e5d1d2a283606069816cabdd4d7bec067d4d13da0247f14ee961821af`.
+- All 10 tests, full generation/counts, notebook-cell parsing and final
+  PowerShell parsing/offline preparation pass. Revised full release ID is
+  `sg-b13209e8afdfa71062f5abfa`, serving JSON 1,112,367 bytes before metadata.
+- The standard provider-validation helper passes again. The JSON resume
+  preview (`.artifacts\fabric\resume-what-if.json`) has **no resource
+  deletions**; its only Modify is the container's server-default encryption
+  properties omitted from the template. Helper Delete lines are properties,
+  not resources.
+- The resumed data run now deliberately **does not reapply Bicep** to
+  existing resources. It verifies the private/keyless storage account and
+  private container, preserving those server defaults and existing capacity
+  settings, then resumes the already scoped F2. Role review remains unchanged.
+
+Runtime item-creation permissions, managed-endpoint approval and private
+read/write/Delta persistence remain deployment gates. The runner's initial
+`-ProvisionOnly` execution pauses F2 before Spark. Inspect that optional Spark
+on-demand billing and capacity overage are off in the portal before a scoped
+`-Resume -CapacityBillingVerified` run. These flags do not enable either
+billing feature. Failure must leave the capacity paused.
+
+### Initial foundation execution and billing check
+
+`-Execute -ProvisionOnly` completed on 26 October 2026. Evidence:
+`.artifacts\fabric\run-20261026T170459188.json`.
+
+- F2 `fabsgdevdef4`, Sweden Central; Fabric ID
+  `990f62a1-a1e6-4b90-bfe5-708aab538b14`.
+- Workspace `20eee20c-3de0-4ff4-9e49-fa97788979cf`, assigned to that capacity;
+  workspace creation is now proved rather than inferred from the form.
+- Private container and exact publisher data role created. Live role query
+  confirms the expected user, data role and container scope.
+- Capacity **Paused** at 17:07:28 UTC, independently confirmed by ARM.
+  Storage public networking remains Disabled and shared keys remain false.
+- In OneLake catalog > Govern > this capacity's settings, Spark on-demand
+  billing explicitly shows **Off**. Capacity overage's `fabric-switch`
+  explicitly has `aria-label="Off"`; its 0-CUhr input and Apply are disabled.
+  No settings were changed or applied. DOM evidence is recorded in
+  `.artifacts\fabric\billing-verification.json`.
+- At that initial foundation milestone, no managed endpoint, Lakehouse,
+  notebook or dataset had been created.
+
+### Runtime recovery and current publication package
+
+The managed Blob endpoint is now approved/succeeded; Lakehouse
+`f6f6e1ec-2d3a-46a2-a4d7-8d6993ba52d2`, notebook
+`104326f7-54e8-4bd5-8e79-f8cc78375884` and the bounded Small pool exist.
+Canonical asynchronous-operation polling preserves the authenticated-host
+guard. Notebook result parsing now supports the actual `properties.exitValue`
+response as well as the documented abbreviated root form.
+
+Recovered proof for pilot job `4de2c6a5-be8e-42c3-b227-206282504213` confirms
+completion at 17:38:41 UTC: 13 persisted tables, 1,080 inventory/demand/supplier
+rows each, private storage DNS `10.250.0.7`, authenticated Blob write/read and
+an immutable 45,733-byte serving release. Its release is
+`sg-f621ecd7199f905903f5f445`, SHA-256
+`a1d611307b1b68db7418c672f02af125f303214b6c5fb0ca99ad1cc3f240196f`.
+Active Delta data files then totalled 92,614 bytes; this excludes transaction
+logs and is not the full dataset's footprint. Evidence is the ignored
+`job-4de2c6a5-be8e-42c3-b227-206282504213.json` artefact.
+
+The subsequent pilot retry exposed an HNS Blob behaviour: immutable
+`If-None-Match: *` publication returned HTTP 409 `BlobAlreadyExists`, not 412.
+The original release was preserved. Driver stdout identified the exact PUT;
+the failure was not a private-network or generator failure. Every attempt and
+bounded diagnostic resume confirmed F2 paused afterwards.
+
+The revised publisher accepts **only** that specific 409 collision (or 412),
+reads the original bytes and checks all generated content, excluding only the
+publication timestamp. Other conflicts and changed content still fail. Four
+focused publication tests plus the ten generator tests passed. The HNS revision
+used generator/notebook source hash:
+`f8b851b1db8e8e74f36c34e3a22c3f933f4e5f21647582672df43870d9a9ba51`.
+Offline canonical-operation/job routing and both exit-value response shapes
+also pass. The standard provider validation/what-if passes again; resume
+still skips Bicep, so server-default encryption properties are not modified.
+
+The new application consumer is being prepared locally but is not deployed
+or enabled. It reads only the private serving container using the existing
+application identity, validates release/hash/dimensions/chronology and binds
+workspace, create and evidence-refresh operations to the same dataset.
+The application slice retains a separate deployment gate.
+
+### Full-size Spark schema correction and revalidation
+
+The HNS-corrected pilot `b027c9f8-fecb-4b22-9e64-736e4d823b2b` completed:
+private DNS/read/write, all 13 pilot tables and immutable publication passed.
+Full job `6485d7ae-62e2-4d42-a794-f8fa89e20ad6` then failed at Spark frame
+creation: `DoubleType()` rejected integer `0` in `forecast_weekly.demand_low`.
+This was a full-size numeric-schema edge case, not a connectivity or capacity
+failure. Both the run and its bounded log-retrieval window confirmed F2 paused.
+No full latest pointer or application connection was established.
+
+The lower-bound clamp now uses floating-point zero, preserving the declared
+double type when a forecast reaches zero without changing its numeric value.
+A focused zero-bound regression and full 1,542,579-row scalar-schema test
+check every column and pilot/full schema compatibility before another paid
+run. All **16 Python tests** pass. Offline operation/job mocks and all three
+packaged notebook cells pass as well. Exact revised source/package hash:
+`52184fdfa59be2722f27b217d6005a52e8ef3e98871f1380f21f226325680789`.
+
+The standard provider-validation helper passes again. Machine-readable
+`.artifacts\fabric\full-schema-what-if.json` confirms no resource deletion,
+unchanged capacity and role, and only the previously documented container
+server-default property preview. Resume still skips Bicep entirely. The
+approved SKU, network, billing switches, permissions and static role review
+are unchanged.
+
+### Full publication execution - 26 October 2026
+
+The corrected pilot and full run both completed. Evidence:
+`.artifacts\fabric\run-20261026T182657762.json`.
+Full job `4be04fec-b1c6-4d29-a329-b04032c845b6` persisted 14 tables for
+50 products, 10 sites, five suppliers and 1,095 observation days:
+547,500 inventory, 547,500 demand, 273,750 supplier rows; 37,405 orders,
+44,504 receipts, 78,000 weekly demand rows, 13,000 forecasts, 100 evaluations,
+500 site risks, 250 supplier metrics, five events and 65 catalogue rows.
+The selected release totals 1,542,579 records.
+
+Immutable release `sg-7d1b6ab60452069d65c4e50f`, its exact content hash and
+the latest pointer passed private readback. Serving bytes: 1,112,522.
+Active Delta data files across all retained releases total 14,291,790 bytes;
+this includes pilot/failed-run partitions and excludes Delta logs, other
+files and platform storage. It is not the selected release's exclusive size.
+The source observation origin is 26 October 00:00 UTC, not publication time.
+
+The runner paused F2 at 18:45:34 UTC; a separate ARM query confirmed Paused.
+No infrastructure was reapplied, billing switch enabled, public-network
+exception introduced, role broadened or existing case changed. Application
+serving remains a separately validated Web/API deployment.
+
+## Authorised business feeds and source status - 26 October 2026
+
+Status: Generated operational data approved by the subsequent Fabric-first
+decision above; supported public-feed ingestion remains conditional.
+Mode: MODIFY. The concrete resource/network plan and deployment gates above
+still apply.
+
+The owner requested genuine business feeds and removal of the synthetic-data
+banner, then confirmed that no business dataset is available and requested
+recommendations for public data or a sufficiently realistic generated scenario.
+Do not represent the existing or expanded generated catalogue as actual
+business inventory.
+
+### Scenario approach and separately conditional public context
+
+Combine separately labelled public shortage intelligence with reproducible
+generated operational history. Illustrative target: 50 medicine products,
+10 fictional sites, five fictional suppliers and three years of daily history.
+Start with the existing product definitions and expand only with explicit
+product/unit mappings. Generate coherent demand, unmet demand, receipts,
+stock movements, orders, delivery delays and supplier observations, not
+independent random chart points. Keep scenario labels separate from forecast
+features and evaluate on held-out time periods.
+
+Exercise seasonal demand, supplier interruption, delayed deliveries, stale
+data, incompatible products and insufficient alternative supply. Seed and
+version each release, publish it atomically, preserve historical cases, and
+make the dashboard and investigation consume the same selected source facts.
+A working scheduled ingestion path does not make generated stock real.
+
+Public-source research on 26 October:
+
+- DMP's pharmacy shortage overview is publicly accessible and states weekday
+  updates and pack-level company reporting. It is not hospital stock or a
+  delivery commitment. A documented supported automated access route and
+  reuse terms have not been confirmed; do not promise or implement an
+  undocumented scraped feed as a production integration.
+  Source: https://www.dmp.no/forsyningssikkerhet/legemiddelmangel/oversikt-over-legemiddelmangel---for-apotek
+- NHSBSA's current English Prescribing Dataset with SNOMED codes publishes
+  monthly dispensing data with a two-month publication delay. Its page
+  specifies Open Government Licence reuse and attribution. It is an optional
+  England-specific historical comparison, not Norwegian demand or warehouse
+  inventory; importing it is not part of the initial recommendation.
+  Source: https://opendata.nhsbsa.net/dataset/english-prescribing-dataset-epd-with-snomed-code
+- EMA documents ESMP reporting and system interoperability for national
+  authorities and marketing authorisation holders. Do not assume its
+  reporting interface is an anonymously readable business-stock feed.
+  Source: https://www.ema.europa.eu/en/human-regulatory-overview/post-authorisation/medicine-shortages-availability-issues/european-shortages-monitoring-platform
+
+Prepare and validate the scenario locally first without purchasing capacity.
+Persisting it in Fabric remains subject to the existing prerequisites and an
+approved implementation/deployment plan. Replace the large warning with
+concise, accessible dataset-specific provenance and health only after the
+corresponding data path works; keep generated operations and public reports
+visibly distinct.
+
+### Initial scope and invariants
+
+- Identify the first authorised stock, demand, order/delivery or supplier
+  source and its owner. Public shortage reports are contextual intelligence,
+  not a substitute for an organisation's inventory or delivery records.
+- Agree the source contract, product/unit mappings, authentication,
+  connectivity, update frequency and stale-data thresholds before selecting
+  an ingestion implementation. Do not request secrets in chat.
+- Connect read-only first. Assess every consumer of the generated catalogue,
+  including dashboard forecasts and case-source publication, so an assessment
+  cannot silently use synthetic facts for a genuine-data selection.
+- Replace the banner with concise source and synchronisation status only for
+  datasets actually connected. Distinguish source observation time, successful
+  ingestion time and browser load time. Surface stale/partial/failed feeds;
+  do not fall back silently to generated values.
+- Preserve historical synthetic cases and receipts with their original
+  provenance. Genuine inputs do not establish clinical validation or authorise
+  orders, messages, stock movements or other external writes.
+- Keep existing authentication, approval and private-network boundaries.
+  Obtain data-owner approval and resolve applicable regulatory requirements
+  before ingesting real business data.
+
+### Pending decisions and gates
+
+The generated-only initial Fabric phase is approved. Supported public access
+and reuse, refresh target and the verified private network route remain
+unresolved. Any future actual business system still requires authorised access
+and an agreed contract.
+Existing SupplyGuard Azure context remains the target unless the owner
+chooses otherwise. Fabric remains
+unprovisioned; its documented tenant, licensing and private-connectivity gates
+still apply. Do not incur new capacity costs or broaden the earlier bounded
+F2 approval without an explicit cost decision.
+
+No connector, infrastructure, source permissions, application configuration,
+business records or deployed UI has been changed for this request. Finalise
+the architecture and present it for approval after source selection; then
+implement, validate and deploy through the established workflow.
+
+## Workspace pages and grouped executive alerts - 26 October 2026
+
+Status: Validated (application-code update only; no resource provisioning).
+
+The owner requested separate pages behind the left-hand workspace navigation,
+with Executive overview first, Supply outlook and Case review. The overview
+must not include the full charts or case controls. Keep the Norwegian theme,
+real hosted Entra identity, local identity distinction and provenance labels.
+
+Group related forecast and case signals into one expandable alert per medicine
+without hiding individual warnings or case links. Count affected medicines in
+the critical/warning headline tiles, using the highest severity per medicine.
+The owner selected "Cases needing attention": count each unresolved case once,
+excluding completed, rejected and receipted records. Ready-for-approval counts
+remain a separate, precisely labelled measure of valid pending proposals.
+Red critical and yellow warning backgrounds remain; the case tile is yellow
+for outstanding cases, green for a known zero and neutral for unknown/stale zero.
+
+Preserve selections, forecast horizon, draft decision notes, browser history,
+direct-page refresh, modified-click/new-tab links and the existing approval
+guards. Alert links must open the right page and selected medicine or case.
+No case, approval, receipt or historical identity may be changed by navigation.
+
+Owner approval to build and publish to the same existing Azure app remains in
+effect. Recipe: `recipe.type: azcli`, application-only ZIP to
+`app-supplyguard-dev-def4` in the established Sweden Central subscription.
+No resources, capacity, network, authentication, roles, Functions, models or
+database migrations. Revalidate the final package; the earlier unpublished
+summary ZIPs are superseded. Retain the deployed Norway ZIP as rollback and
+compare the captured full hosted user/case and configuration baselines.
+
+### All validation checks pass - workspace release
+
+- [x] 1. Core Validation (CLI, auth, build, validate, what-if): Azure CLI,
+  explicit tenant/subscription, Running Sweden Central app and HTTPS verified.
+  Frontend type-check/build, 23 summary/navigation tests, 32 domain tests,
+  isolated API publish and ZIP inspection pass. Infrastructure compile,
+  validate and what-if are not applicable to this code-only release.
+- [x] 2. Docker Build (if containerized): not applicable; .NET ZIP, no container.
+- [x] 3. Azure Policy Validation: inherited/subscription assignments retrieved;
+  no resource/location/security configuration changes. SCM basic publishing
+  remains disabled. This is not production-compliance certification.
+- [x] UI/navigation: three distinct page bodies, grouped alert details,
+  individual case drill-down, selection, history, heading focus, 26-week
+  horizon and unsaved decision note preserved across page navigation.
+- [x] Direct routes and errors: existing SPA fallback serves page URLs;
+  direct saved-case load and explicit unknown-page view verified.
+- [x] Responsive: each page, expanded alert details, selected saved-case
+  receipt and expanded case form checked at 320/390/768/1024/1680px.
+  Fixed the narrow case-grid intrinsic-width issue; final checks all pass.
+- [x] Case guard states: valid pending proposal, expired proposal, zero/open
+  case colours, manual refresh failure/recovery and mock-only create-case
+  navigation pass. No real case mutation during these checks.
+- [x] Regression: 21 local chat HTTP checks pass; local ledger hash unchanged.
+- [x] Hosted account/case baseline and authenticated readiness rechecked;
+  29-setting fingerprint unchanged immediately before validation.
+
+### Role Assignment Verification - workspace release
+
+Verified for unchanged dependencies. No infrastructure or role assignment
+is modified. Navigation/grouping read the existing workspace API; expiry
+guards only further restrict client controls. The unchanged API identity
+has the resource-scoped OpenAI, lake/evidence storage and Key Vault roles
+recorded below. No new data-plane privilege is introduced.
+
+### 7. Validation Proof - workspace release
+
+26 October 2026. Final ZIP verified at 14:23:10 UTC; Azure context/settings
+rechecked at 14:24:23 UTC. These are the pre-deployment checks; the completed
+release is recorded below.
+
+| Check | Command/evidence | Result |
+|---|---|---|
+| Summary/navigation | `npm test --prefix frontend` | 23 pass; grouped counts retain every signal and case link, deadline/closed-case/immutability and route/query/modifier handling covered |
+| Frontend | `npm run build --prefix frontend` | Type-check/build pass; index-BuVWmC_u.js / index-CLnAuWWc.css |
+| Domain | Isolated .NET SDK test command, Release, no restore | 32 pass |
+| Publish | Isolated Release `dotnet publish`, UseAppHost=false, no restore | Fresh `.artifacts\api-workspace-release-20261026` without stopping preview |
+| Package | Required root files, assets, exclusions and checksum | 92 entries; 8161322 bytes; `.artifacts\api-workspace-release-20261026.zip`; SHA256 FE5D096F2FD10EAD1AFCC7D10524C76CFEDEE297EB98D600978911695267B8E7 |
+| Real local overview | Actual workspace and rendered overview | 2 medicine warnings, 5 unresolved cases; Amoxicillin expands to all 6 forecast/case details |
+| Workspace UI | Read-only real-data navigation and isolated client fixtures | Distinct views, case/medicine targets, history, focus, persistent horizon/note, expiry guards, colours and one mock-only create response pass |
+| Responsive | All three pages at five widths, expanded details/forms and receipt | No page overflow; one H1 per page; temporary frames removed |
+| Direct URLs | HTTP GET `/`, `/outlook`, `/cases`; browser direct case query and unknown route | Existing SPA fallback and intended client page/selection confirmed |
+| Chat/ledger | `scripts\Test-Chat.ps1 -BaseUri http://127.0.0.1:5192` | 21 pass; ledger SHA256 DB60F86250258BA0DF301596634D13A91D74172D6DB8B30B0B8C6F6579944555 unchanged |
+| Azure context | `az account show`; `az webapp show`; SCM policy GET | Correct established tenant/subscription; Running, Sweden Central, HTTPS-only; API principal unchanged; SCM false |
+| Configuration | Sorted name/value/slotSetting JSON hash | 29 settings; 27A2F2CC2EE42C271C96FF4F3F87C04C56096F91052856BA4503A089BD9B4AD5, matches original baseline |
+| Account/case/readiness | Authenticated workspace compared with full captured JSON; `/readyz` | User and full saved case unchanged; one version-5 simulated case with original receipt; readiness 200 |
+| Infrastructure/roles | `git diff --name-only -- infra`; existing role query and unchanged data operations | No infrastructure changes or new permission requirements |
+| Policy | Azure MCP policy_assignment_list including inherited scope | Nine assignments returned; existing code-only target and controls retained |
+| Recovery | Verified deployed Norway ZIP | `.artifacts\api-norway-release-20261026-bd8815a.zip`, SHA256 4CC9DE6670C1A6234FBB1933DC3A4AEB40741E480700BE8FF4A67E95772E8A0F retained |
+
+### Deployment result - workspace release
+
+OneDeploy `afce63ed-d047-4331-936e-0c5d60aa7d50` completed at
+`2026-10-26T14:28:09.1473206Z`, status 4, complete true, active true.
+Endpoint: https://app-supplyguard-dev-def4.azurewebsites.net/
+
+Exact hosted JavaScript, CSS and photograph hashes match the validated ZIP.
+Direct `/outlook` and `/cases` URLs serve the new app. An explicit browser
+reload loaded the new document; the three separate views, warning dropdowns,
+selected medicine/case, Back/Forward and original saved receipt pass.
+All three hosted pages also pass at the five recorded viewport widths,
+including expanded details/forms and the saved receipt, with one H1 per view.
+
+Full hosted user and saved-case JSON match the pre-release baseline. The
+existing case remains version 5 with its original simulated receipt.
+Hosted summary: 0 critical, 2 grouped warnings, 0 unresolved cases.
+No development ledger was deployed. Temporary baseline keys and frames removed.
+
+Liveness 200; anonymous workspace 401; authenticated workspace/readiness 200.
+All 29 settings retain the recorded fingerprint. Hosted chat remains
+notConnected/unavailable; a question returns 503 without Replay fallback.
+No additional manual restart was required after this ZIP deployment.
+No Functions, infrastructure, authentication, model, capacity or migration work.
+
+### Live Role Verification - workspace release
+
+Post-deployment `az webapp identity show` returns the original API principal
+`5fc5d0e7-9588-4649-949d-59166952871d`. Its live role-assignment query confirms
+OpenAI User on the existing inference resource, Blob Data Contributor on
+the lake and evidence accounts, and Key Vault Secrets User on the vault,
+all resource scoped. Status: Pass; no grants or scope changes.
+
+## High-level operational summary and issue call-outs - 26 October 2026
+
+Status: Validated for its earlier scope; superseded before publication by the
+workspace-pages scope above. Its intermediate summary packages were not deployed.
+
+Add a prominent high-level summary at the top of the page, ahead of the
+decorative hero, highlighting critical operational issues and warnings.
+Use existing workspace snapshots, forecasts and case state; do not invent
+live business feeds, clinical severity or new AI-generated assessments.
+
+Inspect current risk definitions and available case/data signals before
+finalising the severity rules and presenting the implementation plan.
+Keep links into medicine and case detail, accessible severity labels,
+mobile readability, loading/error/empty-data states and synthetic-data
+provenance. No infrastructure, resource, authentication, model or case mutations.
+Hosted publication scope requires owner approval before execution.
+
+Proposed implementation: a "Supply at a glance" panel above the fjord hero,
+with a concise plain-English outlook, critical/warning/action counts, a bounded
+prioritised issue list and links into the affected medicine or case.
+Critical signals are recorded zero stock or existing unresolved case assessments
+already labelled critical; do not invent a new clinical score. Forecast warnings
+reuse the dashboard's existing shortage-within-eight-weeks rule. Failed,
+escalated or invalidated unresolved cases and pending human reviews are surfaced
+separately so completed simulated cases are not presented as open work.
+Include the earliest dated forecast shortfall and explicit synthetic-data /
+disconnected-feed provenance. Loading, unavailable, failed-refresh and empty
+data states must not imply that everything is healthy.
+
+If approved for publication, use the existing code-only azcli ZIP route to
+`app-supplyguard-dev-def4`, Sweden Central, in the established subscription.
+Preserve Entra settings and the hosted saved-case baseline. Add focused
+summary-rule coverage, verify normal/critical/warning/empty/error states,
+responsive layouts and navigation locally, then validate and deploy only
+after owner approval. No new Azure resources or capacity.
+
+Owner selected "Build and publish to the existing Azure site (Recommended)".
+Follow-up: colour the full critical tile red and warnings tile yellow.
+Awaiting review is green at zero and yellow when pending; unknown counts and
+stale zero-review figures must not show a false green state.
+
+Recipe: `recipe.type: azcli`, existing App Service ZIP deployment only.
+No Bicep, Terraform, AZD provisioning, Docker, Functions publishing, model,
+network, authentication, role, capacity or database changes apply.
+
+### All validation checks pass - operational summary
+
+- [x] 1. Core Validation (CLI, auth, build, validate, what-if): correct isolated Azure context, existing Running Sweden Central
+  app, frontend type-check/build, 14 focused summary tests, 32 domain tests,
+  isolated API publish, ZIP root/exclusion checks and rollback verification.
+- [x] UI: loading, critical priority, last-known critical refresh failure,
+  empty data, pending review, recovery and snapshot-scoped all-clear wording.
+  Medicine/case links, one H1 and summary-before-hero structure checked.
+- [x] Responsive: 320/390/768/1024/1680px, no horizontal page overflow.
+- [x] Local regressions: 21 chat checks; local case ledger hash unchanged.
+- [x] 2. Docker Build (if containerized): not applicable to this .NET ZIP.
+- [x] 3. Azure Policy Validation: applicable inherited and subscription
+  assignments retrieved read-only. No location/resource/configuration changes
+  proposed; Sweden Central and disabled SCM basic publishing preserved.
+- [x] Runtime/security: .NET 8, Production/Live, SCM basic publishing false;
+  existing resource-scoped managed-identity roles unchanged.
+- [x] Hosted baseline: full saved-case/user representations captured read-only.
+  All 29 settings fingerprinted without displaying secret values.
+- [x] Docker and infrastructure validate/what-if: not applicable, code-only ZIP.
+
+### Role Assignment Verification - operational summary
+
+Status: Verified for unchanged dependencies. No infrastructure/role assignments
+were generated or modified; the new summary reads the existing workspace API.
+API identity still uses resource-scoped OpenAI User, lake/evidence Blob Data
+Contributor and Key Vault Secrets User. The UI introduces no new data-plane
+operation or privilege requirement; live role query is recorded below and will
+be repeated after deployment.
+
+### 7. Validation Proof - operational summary
+
+Checks performed on 26 October 2026; final coloured-tile package verified at
+14:01:36 UTC. This replaces the unpublished initial summary package.
+
+| Check | Actual command/evidence | Result |
+|---|---|---|
+| Summary rules | `npm test --prefix frontend` | 14 tests pass, including eight/nine-week boundary, deduplication, receipt exclusion, deadline validity, missing forecasts and immutability |
+| Frontend | `npm run build --prefix frontend` | Type-check/build pass; index-Bw9Cew_U.js / index-CmtOZV-W.css |
+| Domain | Isolated SDK `dotnet test tests\SupplyGuard.Core.Tests\SupplyGuard.Core.Tests.csproj -c Release --no-restore` | 32 pass |
+| Publish | Fresh isolated `dotnet publish`, no restore, Release, UseAppHost=false | Pass without interrupting local preview |
+| ZIP | Required DLL/deps/runtimeconfig/index/assets and local-data/credential exclusions | 92 entries; 8159645 bytes |
+| ZIP checksum | `.artifacts\api-summary-colours-20261026.zip` | SHA256 0B2E4B57D8414EF93FFED7DDA766B45BF09840A228EA5417F772CCE8A8B2214D |
+| Recovery | `.artifacts\api-norway-release-20261026-bd8815a.zip` | Retained; SHA256 4CC9DE6670C1A6234FBB1933DC3A4AEB40741E480700BE8FF4A67E95772E8A0F |
+| Browser states | Isolated same-origin frame, GET-only workspace fixtures, real React render | Loading/critical/error/empty/review/clear/recovery, responsive widths and structure pass; fixture/frame removed |
+| Tile colours | Actual computed backgrounds, labels and counts in the rendered React panel | Red critical, yellow warnings; review zero green, positive yellow, loading/stale zero neutral; all normal text at least 4.5:1 contrast; five widths pass |
+| Chat regression | `scripts\Test-Chat.ps1 -BaseUri http://127.0.0.1:5192` | 21 pass; case ledger SHA256 remains DB60F86250258BA0DF301596634D13A91D74172D6DB8B30B0B8C6F6579944555 |
+| Azure context | `az account show`; `az webapp show` | Established subscription/tenant, Sweden Central, Running; unchanged API principal |
+| Settings | Sorted name/value/slotSetting JSON hash | 29; SHA256 27A2F2CC2EE42C271C96FF4F3F87C04C56096F91052856BA4503A089BD9B4AD5 |
+| Runtime/roles | `az webapp config show`; SCM policy GET; `az role assignment list` for API identity | .NET 8, SCM false; OpenAI User, lake/evidence Blob Data Contributor, Key Vault Secrets User resource-scoped |
+| Policy | Azure MCP policy_assignment_list at the resource group, including inherited assignments | Nine inherited/subscription assignments retrieved; existing Sweden Central code-only scope does not change resource/location/security configuration. Not a production-compliance certification |
+| Hosted baseline | Authenticated `GET /api/workspace`, saved full case/user JSON in temporary sessionStorage | Azure Live; one version-5 case, original simulated receipt |
+
+## Existing Azure app redesign deployment - 26 October 2026
+
+Status: Validated (application-code update only; no resource provisioning).
+
+Owner approval: "Deploy the redesign to the existing Azure app; do not
+provision new resources". This supersedes the earlier local-only delivery hold
+for the existing app, not the unresolved real-data or Fabric prerequisites.
+
+Deploy the committed SupplyGuard application from `bd8815a` to the existing
+Entra-protected `app-supplyguard-dev-def4` in `rg-supplyguard-dev-def4`,
+subscription `837e8181-490b-4b26-88de-1e3a895924e0`, Sweden Central.
+Keep existing authentication, application settings, network controls, managed
+identities, SQL state, Function host and storage unchanged. No new resources,
+capacity, role assignments, infrastructure deployment or database migrations.
+
+Preparation: inspect the documented code deployment route and live app
+configuration, validate the current release package, capture the existing
+signed-in account and saved case, then deploy only the application artefact.
+Verify the new asset hashes, fjord photograph, aurora and Norway-flag logo on
+the hosted app, real Entra identity, backing-service readiness and unchanged
+saved case. Synthetic-data and disconnected-integration labels must remain.
+Live chat must report Fabric unavailable, with no local Replay fallback.
+
+Recipe: `recipe.type: azcli`, using the documented Entra-authenticated App
+Service ZIP deployment command, with asynchronous status checked to completion.
+AZD setup, infrastructure provision/what-if, Functions publishing, SQL
+migrations and Docker checks do not apply to this existing .NET ZIP update.
+The existing subscription, tenant, Sweden Central location and hostname were
+read back successfully using the established isolated Azure CLI profile.
+
+Recovery: retain the verified previous portfolio ZIP at the documented
+original repository path. Its SHA256 remains
+`43EA28CFCC9943467EDD0DF4D4869C10799E62D385B499B033F3AFF95DEED291`,
+8057391 bytes. If the release is unhealthy, investigate and restore that
+package without changing infrastructure or weakening authentication.
+
+### All validation checks pass (existing Azure app code release)
+
+- [x] 1. Core Validation (CLI, auth, build, validate, what-if): Azure CLI
+  authentication, explicit subscription/tenant, existing Running app and
+  Sweden Central location match. Frontend build, .NET tests, API publish,
+  ZIP layout and diff checks pass. Infrastructure compile/validate/what-if
+  are not applicable: no infrastructure template is being deployed.
+- [x] 2. Docker Build (if containerized): not applicable to this .NET ZIP release.
+- [x] 3. Azure Policy Validation: SCM basic publishing remains disabled;
+  runtime is .NET 8 with Production and Live settings. Policy assignments
+  queried at resource-group scope. No infrastructure or policy changes.
+- [x] Resource-scoped managed-identity roles match unchanged runtime
+  dependencies. Resource creation, capacity, AZD setup and migrations do not apply.
+- [x] Live account/case/readiness baseline captured read-only; rollback ZIP
+  verified; package excludes local App_Data, credentials and development data.
+
+### 7. Validation Proof - existing Azure app release
+
+Pre-deployment checks performed on 26 October 2026, package verified at
+13:08:29 UTC. No application deployment has yet been executed.
+
+| Check | Command/evidence | Result |
+|---|---|---|
+| Azure context | Isolated profile `az account show`; `az webapp show` | Correct subscription/tenant, existing Running app, Sweden Central, HTTPS only |
+| Frontend | `npm run build --prefix frontend` | Pass; index-BMlBIi4O.js / index-B_NyExA2.css |
+| Core | Isolated SDK `dotnet test tests\SupplyGuard.Core.Tests\SupplyGuard.Core.Tests.csproj -c Release --no-restore` | 32 tests pass |
+| Publish | `dotnet publish src\SupplyGuard.Api\SupplyGuard.Api.csproj -c Release --no-restore -p:UseAppHost=false -p:BaseOutputPath=<isolated build directory>` | Pass; release built without interrupting the local preview |
+| Package | ZIP root/required-file checks and local-data exclusions | 92 entries; DLL/deps/runtimeconfig/index/assets present; no App_Data or credentials |
+| Package checksum | `.artifacts\api-norway-release-20261026-bd8815a.zip` | 8156887 bytes; SHA256 4CC9DE6670C1A6234FBB1933DC3A4AEB40741E480700BE8FF4A67E95772E8A0F |
+| Runtime/security | `az webapp config show`; selected settings; SCM policy GET | DOTNETCORE 8.0, Production, Live; SCM basic publishing false |
+| Existing roles | `az role assignment list` filtered by API principal | OpenAI User; lake/evidence Blob Data Contributor; Key Vault Secrets User, all resource scoped |
+| Policy scope | Resource-group policy assignment query | No assignments returned at that scope; no policy or infrastructure modifications proposed |
+| Configuration fingerprint | Sorted existing app settings hashed without exposing values | 29 settings; SHA256 27A2F2CC2EE42C271C96FF4F3F87C04C56096F91052856BA4503A089BD9B4AD5 |
+| Hosted baseline | Authenticated browser workspace and readiness | Azure Live, existing signed-in account, one version-5 saved simulated case with original receipt; readiness HTTP 200 |
+| Recovery | Previous deployed ZIP checksum and length checked against deployment record | Pass; previous portfolio release retained |
+
+The initial publish retried locked files held by this session's local preview.
+An isolated build output directory resolved the conflict; no unrelated process
+was stopped, no running preview assembly was used as a release substitute, and
+the final fresh publish/package checks passed.
+
+### Deployment result - existing Azure app
+
+OneDeploy `4e3414ab-79f1-4310-a7e7-34c3e09b1c68` completed at
+`2026-10-26T13:11:26.2815833Z`, status 4, complete true, active true.
+Endpoint: https://app-supplyguard-dev-def4.azurewebsites.net/
+
+The exact hosted JavaScript, CSS and photo bytes match the verified ZIP.
+A web-app-only restart loaded the matching API, then an explicit browser
+reload replaced its cached older page. The fjord, aurora, Norway-flag logo,
+new branding and genuine Entra identity are displayed on the hosted site.
+
+Liveness HTTP 200; anonymous workspace HTTP 401; authenticated workspace and
+backing-service readiness HTTP 200. The original account and complete saved
+case representation match the captured pre-release baseline, including the
+version-5 simulated receipt. No hosted records were changed.
+
+Medicine selection, synchronised 26-week controls, receipt visibility and
+disabled repeat execution pass. Hosted 390px and 768px layouts have no
+horizontal overflow; the account, photo and flag stay visible. Chat reports
+Fabric not connected; its composer and six prompts are disabled, and an
+authenticated question returns HTTP 503 with no Replay answer.
+
+All 29 application settings retain their original fingerprint. Runtime
+resource-scoped roles remain unchanged and SCM basic publishing remains false.
+No infrastructure, resource, capacity, permission, migration, Function package,
+model deployment or real business integration was changed.
+
 ## Aurora background and supplied fjord photograph - 26 October 2026
 
 Status: Validated (local preview only; no hosted deployment).

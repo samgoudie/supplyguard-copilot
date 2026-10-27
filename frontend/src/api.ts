@@ -24,15 +24,15 @@ export const getWorkspace = () => request<Workspace>('/api/workspace');
 export const getChatConfiguration = (signal?: AbortSignal) => request<ChatConfiguration>('/api/chat', undefined, signal);
 export const askSupplyChat = (messages: ChatTurn[], medicineId: string | null, signal: AbortSignal) =>
   request<ChatAnswer>('/api/chat', { messages, medicineId }, signal);
-export const createCase = (scenario: string, medicineId?: string) =>
-  request<SupplyCase>('/api/cases', { scenario, medicineId });
+export const createCase = (scenario: string, medicineId?: string, datasetReleaseId?: string | null) =>
+  request<SupplyCase>('/api/cases', { scenario, medicineId, datasetReleaseId });
 export const investigate = (item: SupplyCase) =>
   request<{ id: string }>(`/api/cases/${encodeURIComponent(item.id)}/investigate`, { version: item.version });
 export const decide = (item: SupplyCase, decision: 'approve' | 'reject', note: string) =>
   request<SupplyCase>(`/api/cases/${encodeURIComponent(item.id)}/decision`,
     { version: item.version, proposalHash: item.proposal?.hash, decision, note });
-export const invalidate = (item: SupplyCase) =>
-  request<SupplyCase>(`/api/cases/${encodeURIComponent(item.id)}/invalidate`, { version: item.version });
+export const invalidate = (item: SupplyCase, datasetReleaseId?: string | null) =>
+  request<SupplyCase>(`/api/cases/${encodeURIComponent(item.id)}/invalidate`, { version: item.version, datasetReleaseId });
 export const execute = (item: SupplyCase) =>
   request<SupplyCase>(`/api/cases/${encodeURIComponent(item.id)}/execute`,
     { version: item.version, proposalHash: item.proposal?.hash });

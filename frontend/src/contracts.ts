@@ -45,6 +45,10 @@ export interface Workspace {
   medicines: MedicineAvailability[];
   scenarios: { id: string; name: string; description: string }[];
   readiness: { name: string; status: string; detail: string }[];
+  dataSource?: {
+    provider: string; sourceKind: string; label: string; releaseId: string | null; sha256: string | null;
+    observedAt: string | null; publishedAt: string | null; health: string; detail: string;
+  };
 }
 
 export interface ChatTurn {

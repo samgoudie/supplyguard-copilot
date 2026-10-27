@@ -9,6 +9,8 @@
 **/node_modules/
 **/local.settings.json
 **/TestResults/
+**/__pycache__/
+*.py[cod]
 artifacts/
 .artifacts/
 .local/
