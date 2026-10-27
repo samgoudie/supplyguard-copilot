@@ -1,11 +1,12 @@
-import type { SupplyCase, Workspace } from './contracts';
+import type { ChatAnswer, ChatConfiguration, ChatTurn, SupplyCase, Workspace, ScenarioConfiguration, ScenarioParameters, ScenarioRun, ScenarioResult } from './contracts';
 
-async function request<T>(path: string, body?: object): Promise<T> {
+async function request<T>(path: string, body?: object, signal?: AbortSignal): Promise<T> {
   const response = await fetch(path, {
     method: body ? 'POST' : 'GET',
     credentials: 'same-origin',
     headers: body ? { 'Content-Type': 'application/json', 'X-SupplyGuard-Request': '1' } : {},
     body: body ? JSON.stringify(body) : undefined,
+    signal,
   });
   if (!response.ok) {
     if (response.status === 401) throw new Error('Sign-in required. Use Sign in with Microsoft to authenticate.');
@@ -20,15 +21,23 @@ async function request<T>(path: string, body?: object): Promise<T> {
 }
 
 export const getWorkspace = () => request<Workspace>('/api/workspace');
-export const createCase = (scenario: string, medicineId?: string) =>
-  request<SupplyCase>('/api/cases', { scenario, medicineId });
+export const getScenarioConfiguration = (signal?: AbortSignal) => request<ScenarioConfiguration>('/api/scenario-runs/configuration', undefined, signal);
+export const getScenarioRuns = (signal?: AbortSignal) => request<ScenarioRun[]>('/api/scenario-runs', undefined, signal);
+export const startScenarioRun = (parameters: ScenarioParameters) => request<ScenarioRun>('/api/scenario-runs', parameters);
+export const cancelScenarioRun = (id: string) => request<{ status: string }>(`/api/scenario-runs/${encodeURIComponent(id)}/cancel`, {});
+export const getScenarioResult = (id: string, signal?: AbortSignal) => request<ScenarioResult>(`/api/scenario-runs/${encodeURIComponent(id)}/result`, undefined, signal);
+export const getChatConfiguration = (signal?: AbortSignal) => request<ChatConfiguration>('/api/chat', undefined, signal);
+export const askSupplyChat = (messages: ChatTurn[], medicineId: string | null, signal: AbortSignal) =>
+  request<ChatAnswer>('/api/chat', { messages, medicineId }, signal);
+export const createCase = (scenario: string, medicineId?: string, datasetReleaseId?: string | null) =>
+  request<SupplyCase>('/api/cases', { scenario, medicineId, datasetReleaseId });
 export const investigate = (item: SupplyCase) =>
   request<{ id: string }>(`/api/cases/${encodeURIComponent(item.id)}/investigate`, { version: item.version });
 export const decide = (item: SupplyCase, decision: 'approve' | 'reject', note: string) =>
   request<SupplyCase>(`/api/cases/${encodeURIComponent(item.id)}/decision`,
     { version: item.version, proposalHash: item.proposal?.hash, decision, note });
-export const invalidate = (item: SupplyCase) =>
-  request<SupplyCase>(`/api/cases/${encodeURIComponent(item.id)}/invalidate`, { version: item.version });
+export const invalidate = (item: SupplyCase, datasetReleaseId?: string | null) =>
+  request<SupplyCase>(`/api/cases/${encodeURIComponent(item.id)}/invalidate`, { version: item.version, datasetReleaseId });
 export const execute = (item: SupplyCase) =>
   request<SupplyCase>(`/api/cases/${encodeURIComponent(item.id)}/execute`,
     { version: item.version, proposalHash: item.proposal?.hash });

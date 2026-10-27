@@ -1,24 +1,339 @@
-# Fabric option for synthetic data
+# Fabric analytical data
+
+## Latest baseline publication - 27 October 2026
+
+The owner approved one fresh current-dated publication and restarting the existing
+apps. Release `sg-0667964d8b39cb8abea40f9c` contains 1,542,637 records across
+the same 14 tables and 50 medicines, with 156 history and 26 forecast weeks.
+The immutable serving copy is 1,112,769 bytes, SHA-256
+`7ccd5076f71199793ad4adb6c695e145ae5963409fa9ecae0c630a684681c723`,
+published at 16:37:03 UTC. F2 was paused at 16:38:54 UTC and independently
+confirmed paused after acceptance. Portal billing checks were repeated before
+the run; Spark on-demand billing and capacity overage were Off.
+
+The current baseline `AsOf` is **27 October 00:00 UTC** and expires at
+**28 October 00:00 UTC**. The release below is the original 26 October
+foundation evidence, not the current pointer. No recurring refresh exists.
+See the [dated operational record](weekend-mode.md#resume-and-fresh-publication---27-october-2026).
+Separate hypothetical [scenario planning](scenario-planning.md) does not update
+the operational pointer or extend its freshness.
+
+## Initial foundation and serving acceptance - 26 October 2026
+
+The approved Fabric-first foundation and application integration are running.
+F2 `fabsgdevdef4` uses Sweden Central; its capacity is **Paused** after
+publication. The dedicated `SupplyGuard data dev def4` workspace contains the
+`SupplyGuardScenario` Lakehouse, `GenerateSupplyGuardScenario` notebook and
+fixed Small Spark pool. Spark on-demand billing and capacity overage are off.
+Free user enrolment plus the paid F2 supports this Lakehouse/notebook scope;
+it is not approval or provisioning of Power BI collaboration licences.
+
+The selected full release contains **1,542,579 records across 14 Delta tables**:
+50 generated products, 10 fictional sites, five fictional suppliers and
+1,095 days of observations, with 156 weekly history points and a 26-week
+forecast per product. No real business feed or public-data importer is connected.
+The product definitions are not an authorised medicine master.
+
+| Selected-release table | Rows |
+|---|---:|
+| inventory_daily | 547,500 |
+| demand_daily | 547,500 |
+| supplier_daily | 273,750 |
+| orders | 37,405 |
+| receipts | 44,504 |
+| scenario_events | 5 |
+| weekly_demand | 78,000 |
+| forecast_weekly | 13,000 |
+| forecast_evaluation | 100 |
+| risk_by_site | 500 |
+| supplier_performance | 250 |
+| products | 50 |
+| sites | 10 |
+| suppliers | 5 |
+
+The immutable serving release is `sg-7d1b6ab60452069d65c4e50f`, **1,112,522 bytes**,
+SHA-256 `92320cd455ba15b249452c33eaa3698a81e1d069e3b327b197858dfe5694794c`.
+It was observed at 26 October 00:00 UTC and published at 18:43:37 UTC.
+Active Delta data files across **all retained releases**, including pilots
+and failed-run partitions, total 14,291,790 bytes (approximately 14.3 MB).
+That is not the exclusive selected-release size and excludes Delta logs,
+notebook/platform files and the Azure serving copy.
+
+The notebook resolved the managed Blob connection privately to `10.250.0.7`,
+completed authenticated write/read and verified the immutable payload/latest
+pointer. The API reads the private `fabric-serving` container using its
+existing managed identity and private Azure Blob path. Public networking and
+shared keys remain disabled. Authenticated application readiness and all 50
+medicines pass while F2 is independently confirmed paused. The original saved
+case/receipt and user fingerprints are unchanged. The other pending case
+expired under its existing Durable approval timer; removing only that expected
+transition in a comparison copy reproduces the complete pre-release case hash.
+No server state was reverted or case source migrated.
+
+The tenant home region is **Central US (Iowa)**. The owner explicitly accepted
+this metadata/possible feature-processing boundary for generated data only,
+not real business/patient data or an all-EU compliance claim. SQL remains the
+case/proposal/approval ledger. No recurring pipeline, Power BI report/licence
+or conversational Fabric data agent has been created.
+
+### Application serving and case provenance
+
+The existing Web/API has exactly three additional settings:
+
+```text
+DataSource__Provider=Fabric
+Fabric__WorkspaceId=20eee20c-3de0-4ff4-9e49-fa97788979cf
+Fabric__LakehouseId=f6f6e1ec-2d3a-46a2-a4d7-8d6993ba52d2
+```
+
+The reader verifies approved workspace/Lakehouse identity, manifest/schema,
+exact bytes/hash, table dimensions, chronology and stock/forecast conservation.
+The latest pointer is checked on each load; decoded content is cached only
+for that exact hash. Missing, corrupt or expired data produces a logged HTTP
+503, never an Application/Replay fallback.
+
+Workspace, new-case and evidence-refresh operations share the same snapshot.
+New requests must carry the displayed `datasetReleaseId`; an absent or changed
+ID returns HTTP 409 before source publication or case creation. Each new case
+source has a unique `fabric-` ID and fingerprint-bound original dataset ID/hash.
+Explicit evidence refresh replaces the facts and invalidates the previous
+recommendation; receipted cases remain immutable. Historic cases and source
+hashes are not silently migrated.
+
+### Manual refresh and freshness
+
+There is **no recurring refresh schedule**. The application permits observations
+up to 24 hours old, measured from dataset `AsOf`, not publication or browser
+load time. The latest 27 October baseline expires at **28 October 2026 00:00 UTC**. Workspace,
+new-case and evidence-refresh reads then fail until a valid new release is
+published. An already-loaded browser retains last-known figures with a warning;
+that is not permission to create cases from expired data.
+
+For a deliberate paid refresh, use PowerShell 7 in the correct tenant-native
+Azure CLI profile and verify the subscription/directory first. This example
+assumes the repository is checked out at `C:\src\supplyguard-copilot`:
+
+```powershell
+az account show --query '{subscription:id,tenant:tenantId,user:user.name}' -o json
+& C:\src\supplyguard-copilot\scripts\Publish-FabricScenario.ps1 `
+  -Administrator 'sagoudie@MngEnvMCAP246494.onmicrosoft.com' `
+  -PublisherObjectId 'cdc201d6-d8e1-4293-8048-3ffd1462131c' `
+  -Resume -Execute -CapacityBillingVerified
+```
+
+The default `AsOf` is the current UTC date. Confirm optional billing switches
+are still off before asserting `-CapacityBillingVerified`. `-Resume` operates
+on the existing scoped F2 and does not reapply infrastructure. The validated
+runner pilots before full publication, records evidence and pauses in `finally`;
+confirm its final paused state. Running it incurs active F2 usage. Do not add
+a recurring paid schedule or increase capacity without a separate cost decision.
+The application picks up a valid new pointer without a Web redeployment.
+Paused capacity retains storage charges and may settle outstanding smoothed
+consumption; it is not a zero-cost shutdown.
 
 ## Decision for Monday, 19 October 2026
 
-On 16 October the project owner chose to adopt Fabric when work resumes on Monday. Start with a Lakehouse and a repeatable synthetic-data generation/forecast notebook; assess available tenant capacity, licensing, workspace region, permissions and private connectivity before provisioning. Keep SQL as the operational approval ledger. This is approval of the direction, not confirmation that Fabric is already deployed or approval of an unspecified capacity purchase. Preserve weekend mode until resume is requested.
+On 16 October the project owner chose the Lakehouse/notebook direction, subject
+to capacity, licensing and private-connectivity checks rather than an unspecified
+capacity purchase. The historical preflight and approval sequence below explains
+how the current deployment was authorised; it does not describe today's
+resource inventory.
+
+## Preflight - 26 October 2026
+
+Azure resume and authenticated saved-case verification are complete. The
+approved Fabric foundation is now provisioned. Notebook execution, private
+data-plane publication and application consumption passed as recorded above;
+resource creation alone was not treated as proof.
+
+### Latest Fabric-first recheck
+
+The owner approved proceeding with the Fabric-first scenario-data approach.
+The existing subscription/tenant and approved Sweden Central F2 scope remain
+the target. The following checks preceded provisioning and are historical,
+including their then-absent capacity/private endpoint observations.
+
+- Fabric API access succeeds after free enrolment: no accessible capacities
+  and only My workspace. Azure also lists no Fabric capacities.
+- `Microsoft.Fabric` is now `Registered`, observed rather than changed by this
+  phase. Sweden Central reports 0/512 capacity units used.
+- Reading admin tenant settings with the current CLI token returns HTTP 403
+  `InsufficientScopes`. Do not interpret successful workspace listing as
+  proof of workspace-creation permission or enabled tenant settings.
+- Owner sign-in with the tenant-native SupplyGuard account succeeded; the
+  account panel confirms a Free account. Help > About Power BI reports the
+  tenant home region as **Central US (Iowa)**.
+- Central US and Sweden Central both support Data Engineering. However,
+  [Multi-Geo](https://learn.microsoft.com/en-us/fabric/admin/service-admin-premium-multi-geo)
+  retains some metadata in the home region, including permissions and
+  semantic-model credentials/report metadata, and some features process data
+  there. Sweden Central compute/OneLake does not establish an all-EU platform.
+  This placement boundary was presented for an explicit owner decision before
+  provisioning; scenario-only data is not a regulatory waiver.
+- The owner subsequently explicitly accepted this US metadata boundary for
+  **generated scenario data only**, with compute/OneLake in Sweden Central.
+  Actual business/patient data remains outside that approval.
+- Source-lake public networking and shared keys remain disabled. Existing
+  Blob/DFS private connections remain approved, but no Fabric connection or
+  authenticated read/write probe exists.
+- Managed private endpoints require Data Engineering availability in both
+  the tenant home region and capacity region. Create and approve a private
+  endpoint for each storage subresource actually used; an ADLS shortcut is
+  not a substitute for this Spark connection.
+
+The older evidence below records earlier account/enrolment states; its
+`UserNotLicensed` and `NotRegistered` observations are not the current state.
+The current implementation and preservation gates are recorded in
+`../.azure/deployment-plan.md`. No capacity cost, workspace creation, role
+grant or firewall change was incurred by this recheck.
+
+### Prepared generation and private-publication tooling
+
+The owner approved the bounded F2 setup, a new private `fabric-serving`
+container, a publisher role scoped only to that container and one
+Fabric-managed Blob endpoint, including associated usage charges.
+
+- `fabric/scenario.py` generates seeded product/site demand, conserved stock,
+  supplier manufacturing/shipments, orders/receipts and 26-week forecasts.
+  It contains 50 scenario product definitions, including the six existing
+  application codes. A unit is the coded formulation, not a clinical dose;
+  definitions are not an authorised business product master.
+- `fabric/test_scenario.py` checks repeatability and reconciliation. The full
+  local run produces 1,542,579 records; the approximately 1.1 MB serving JSON
+  is separate from the measured Delta footprint recorded above.
+- `fabric/notebook.py` persists typed, release-partitioned Delta tables and
+  curated risk/supplier/evaluation datasets. It requires private Blob DNS,
+  authenticated write/read and matching hashes before publication. The latest
+  pointer is committed last, only for a complete full-size release.
+- `infra/fabric.bicep` is isolated from the application foundation.
+- `scripts/Publish-FabricScenario.ps1` prepares a notebook definition without
+  cloud changes by default. `-Execute` requires the current Fabric plan to be
+  Validated, verifies the Azure context, runs a 90-day pilot before scaling,
+  records evidence and pauses F2 in `finally`, including on failure.
+  An initial `-ProvisionOnly` run also pauses before any Spark execution;
+  check optional Spark on-demand billing and capacity overage are off before
+  resuming with `-CapacityBillingVerified`.
+
+The notebook uses a fixed Small/three-node Spark pool in Fabric's managed
+network. This does not enable optional autoscale billing. A private Blob REST
+publisher uses only the Blob subresource; external ADLS Spark access would
+require its own DFS-path assessment. The existing case-source container and
+application private endpoints remain unchanged.
+
+### Foundation execution and runtime validation
+
+The isolated foundation deployment created F2 `fabsgdevdef4`, the dedicated
+`SupplyGuard data dev def4` workspace, private serving container and the
+container-scoped publisher role. Live queries confirmed that storage public
+networking/shared keys remain disabled and the role has the approved scope.
+The capacity was paused after provisioning. Portal checks explicitly showed
+Spark on-demand billing and capacity overage **Off**; neither was enabled.
+
+Subsequent execution created and approved the workspace's managed Blob
+endpoint and created the `SupplyGuardScenario` Lakehouse. The named
+`GenerateSupplyGuardScenario` notebook and fixed `SupplyGuardSmall` pool now
+exist. The workspace uses runtime 1.3, that custom pool and a five-minute
+session timeout. These control-plane results alone did not prove private DNS
+or an authenticated data-plane read/write.
+
+Two unsuccessful attempts were paused and recorded: an unsupported optional
+Lakehouse creation property was removed, and asynchronous polling was
+corrected to use the documented canonical Fabric operation endpoint. Tokens
+are still restricted to the public Fabric API host; regional `Location`
+headers are not followed as authenticated targets. Definition updates wait
+without requiring an operation result. Notebook jobs use the canonical
+workspace/item/job route and a validated job identifier. Offline routing and
+failure checks are in `scripts/Test-FabricOrchestration.ps1`.
+
+Runtime checks then corrected HNS immutable-create collisions (only HTTP 412
+or the exact HTTP 409 `BlobAlreadyExists` is accepted, followed by byte/content
+verification) and a full-size floating-point schema edge case at zero.
+The final pilot `c1d46f79-7096-4f1c-90cc-a3ec24aa9dad` and full job
+`4be04fec-b1c6-4d29-a329-b04032c845b6` succeeded. Full persisted counts,
+private publication, latest-pointer readback and application consumption now
+pass. F2 was paused at 18:45:34 UTC and independently rechecked after the
+application accepted the release. Sixteen Python tests and the offline
+PowerShell orchestration checks cover generation/schema/publication/routing.
+
+### Earlier checks before free enrolment
+
+- **Demo tenant:** the documented application account's Fabric capacities/workspaces requests return `UserNotLicensed`; its assigned-licence query is empty. No `Microsoft.Fabric/capacities` resource exists in the SupplyGuard subscription.
+- **External Microsoft account:** Fabric API access succeeds. The capacity API returns active trial capacities (including an F64-class `FTL64` trial) and a Premium Per User pool, all in **West Central US**. It returns capacities accessible as administrator or contributor, not proof of ownership or remaining trial days. No SupplyGuard workspace was found among the accessible workspaces. Premium Per User alone does not provide Lakehouse/Spark capacity.
+- **Region and tenancy:** using those trials would put analytical data outside the current Sweden/EU design and in a different tenant from the application. Obtain an explicit region/tenant decision before creating a workspace; do not assume a later cross-region workspace move is supported.
+- **Private connectivity:** the existing ADLS account still has public network access disabled, shared keys disabled, and approved Blob/DFS private endpoints for the Azure application. These do not establish a Fabric network path. Spark needs its own approved managed private endpoints for the subresources it uses, supported Data Engineering regions and explicit data-plane permissions. Managed private endpoints support trial capacities, but inbound Fabric Private Link is a separate feature and is not supported on trials. OneLake ADLS shortcuts cannot use those managed private endpoints. Workspace identity does not support cross-tenant scenarios, so it is not an assumed solution for the external-account deployment.
+- **Unverified gates:** workspace-creation permissions/tenant settings, chosen trial owner and expiry, approved geography, notebook-to-storage authentication and an actual private read/write probe. No trial was activated, capacity purchased/resumed, workspace created, permission added or storage firewall relaxed.
+
+The lowest-change trial demonstration would generate synthetic history directly in OneLake without accessing the application's ADLS or SQL. This still requires approval of the US/cross-tenant placement and a specific eligible capacity. It would not prove the planned private forecast-publication integration. Keep SQL and the current application unchanged.
+
+The [use-case and regulatory assessment](regulatory-boundaries.md#us-fabric-trial-assessment---26-october-2026) found no explicit US-hosting prohibition in the original brief. However, the owner confirmed that the named regulatory frameworks are [mandatory acceptance requirements](regulatory-boundaries.md#mandatory-acceptance-requirements---26-october-2026). The US trial is **not cleared** against them; a synthetic-only label is not a waiver. The subsequent paid-capacity decision below chose Sweden Central in the existing SupplyGuard tenant, without treating geography alone as compliance. Capacity/item permissions and the private publication path have since been proven; regulatory acceptance for real-data use remains unresolved.
+
+### Approved paid-capacity scope - 26 October 2026
+
+The owner explicitly approved **F2 pay-as-you-go in Sweden Central**, in the existing SupplyGuard subscription and demo tenant, with **autoscale billing off** and a **pause after initial validation**. The estimate presented was GBP 0.2868 per active hour / GBP 209.36 per continuous 730-hour month, excluding storage, networking and VAT. This supersedes the earlier absence of a capacity cost decision; it does not approve a larger SKU, extra paid services or use of US trial capacity.
+
+Device-code authentication restored Azure CLI access to the documented tenant-native account. Initial read-only checks, before Fabric user enrolment, confirmed:
+
+- The account still receives `UserNotLicensed` from the Fabric capacities API; its Graph assigned-licence query is empty.
+- The tenant's subscribed-SKU query returns only Entra ID P2, not a Fabric/Power BI SKU. This is not proof that free Fabric enrolment is unavailable.
+- `Microsoft.Fabric` is `NotRegistered`. Its capacity metadata lists Sweden Central, but that does not establish available regional quota.
+- No capacity was provisioned or resource-provider registration changed during these checks.
+
+Microsoft documents that a Free (Fabric) user licence is automatically assigned on first Fabric portal sign-in when Fabric is enabled in the tenant. The next user action is to sign in to the Fabric portal with the demo-tenant account and complete any free enrolment; do not start a capacity trial or buy Pro/PPU to resolve this Lakehouse prerequisite. If tenant settings block enrolment, resolve that specific restriction before creating billable capacity. Fabric Free plus F capacity supports Lakehouses and notebooks; collaborative Power BI authoring has separate licensing requirements.
+
+The owner subsequently completed Fabric portal enrolment. Fresh Fabric API checks now succeed: no accessible capacities, and only the personal My workspace. The provider's Sweden Central usage API reports `CapacityQuota`, limit 512 CU, current usage 0 CU. This is positive regional quota evidence, not a promise of deployment success. No capacity or trial was activated.
+
+At that earlier enrolment checkpoint, workspace permissions, tenant home region
+and private storage connectivity still required verification. Subsequent owner
+sign-in established Central US home placement, explicit approval covered the
+generated-only boundary and F2 costs, and actual resource creation/publication
+proved the required permissions/private path. The admin tenant-settings API
+remains scope-restricted; this is not a claim that all tenant AI settings are
+enabled or readable.
+
+### Indicative incremental costs
+
+Public Azure Retail Prices API rates retrieved on 26 October 2026 for Sweden Central in GBP: compute pool capacity usage **GBP 0.1434 per capacity-unit hour** and OneLake hot storage **GBP 0.0174/GB-month**.
+
+| Option | Compute per active hour | Eight active hours | Continuous 730-hour month |
+|---|---:|---:|---:|
+| Eligible existing trial | GBP 0 during the remaining trial | GBP 0 | Subject to trial expiry |
+| New F2 (2 capacity units) | GBP 0.2868 | GBP 2.29 | GBP 209.36 |
+| New F4 (4 capacity units) | GBP 0.5736 | GBP 4.59 | GBP 418.73 |
+
+These are estimates, not negotiated subscription prices, and exclude VAT, paid storage, networking and any overage/optional autoscale charges. A qualifying trial includes up to 1 TB of OneLake storage; its remaining duration has not been verified. Paid storage can continue when compute is paused. Pausing can settle outstanding smoothed usage/overages, so eight active hours is an illustrative compute calculation, not a spending cap. Do not purchase a capacity, enable autoscale billing or convert a trial without an explicit cost decision.
 
 ## Was Fabric in the plan?
 
-Yes, as an optional extension: [the original decision](decisions.md#adls-first-fabric-optional) chose Azure Data Lake Storage (ADLS) Gen2 first to minimise demonstrator cost and integration work. No Fabric workspace, Lakehouse, capacity or Fabric data agent has been provisioned by this project. Tenant-wide Fabric availability has not been assessed.
+Yes, as an optional extension: [the original decision](decisions.md#adls-first-fabric-optional) chose Azure Data Lake Storage (ADLS) Gen2 first to minimise cost and integration work. The approved F2, dedicated workspace, Lakehouse and notebook have since been provisioned as described above. No Fabric data agent has been created. Earlier account-scoped availability checks are historical, not a current tenant-wide inventory or approval to use another owner's capacity.
 
-The existing ADLS account stores versioned synthetic **case-source releases**. The dashboard's 26 historical weekly observations and future scenarios are generated in application code; they are **not currently persisted historical datasets**. That distinction matters in both the diagram and assessment presentation.
+The existing ADLS account still stores versioned synthetic **case-source
+releases**. Local Application/Replay retains its 26-week in-process history;
+the hosted Fabric provider now reads 156 weeks derived from the persisted
+Lakehouse release. These are separate datasets and publication formats.
 
 ## Recommended Fabric design
 
 Use **a Fabric Lakehouse backed by OneLake** for analytical synthetic history. Generate repeatable, seeded demand, stock movements, purchase orders, deliveries and supplier records in a notebook, then persist them as versioned Delta tables. Keep synthetic scenario labels separate from training features to prevent leakage.
 
-Use a simple raw / validated / curated pattern: raw generated files, validated typed tables, then curated weekly features and forecast outputs. A scheduled pipeline can validate and refresh data, run rolling-origin demand and shortage-warning evaluation, and publish a versioned forecast release for the application to consume. Persist model version, input dataset version, forecast origin, horizon and error metrics.
+Use a simple raw / validated / curated pattern: raw generated files, validated typed tables, then curated weekly features and forecast outputs. The notebook now persists typed history and curated outputs and publishes a versioned serving release. A scheduled pipeline remains a future option, not a deployed refresh service. Persist model version, input dataset version, forecast origin, horizon and error metrics.
 
 Keep Azure SQL for transactional cases, proposal versions, approvals and simulated receipts. Do not replace that approval ledger with a Lakehouse SQL analytics endpoint: that endpoint is read-only over Delta tables. Fabric is an analytical extension, not a reason to rewrite the working staff application.
 
-Power BI plus an explicitly created semantic model can provide richer analysis and evaluation dashboards. Neither Power BI nor a Fabric data agent is required simply to store synthetic data. A Fabric data agent would be a separate conversational analytics extension; it is not one of the existing five logical specialist roles.
+Power BI plus an explicitly created semantic model can provide richer analysis and evaluation dashboards. Neither Power BI nor a Fabric data agent is required simply to store synthetic data. The owner now intends to integrate Fabric data agents into the app, as described below; they are not the existing five logical specialist roles.
+
+### Data agent integration direction - 26 October 2026
+
+Treat a Fabric data agent as a read-only analytical specialist over curated, permission-controlled data. It can help staff investigate demand, deliveries and supplier performance, but it must not replace statistical forecasting, deterministic compatibility/allocation checks or the SQL proposal/approval ledger. Start with one bounded agent; add others only for distinct datasets or permission boundaries.
+
+The proposed external-app route is a published data agent exposed through its Model Context Protocol (MCP) endpoint, called by the SupplyGuard backend using a supported MCP client. This is a protocol connection with initialization and tool discovery, not an arbitrary REST chat request. Keep authentication tokens out of the frontend. Select and validate delegated-user access for staff queries; a shared elevated identity must not bypass underlying data permissions. Surface freshness, source context and failures, and capture reproducible evidence before using an answer in a case.
+
+The owner approved local UI/backend implementation before Fabric provisioning. The local Ask SupplyGuard panel now has clickable prompts, selected-medicine context, follow-ups, cancellation and source details. Development + Replay uses bounded, rule-based queries over the actual synthetic dashboard dataset; it is labelled and does not call Fabric or a model. Hosted Live returns an explicit not-connected state. The MCP transport, published agent, downstream delegated-token acquisition/consent and live-data queries are not implemented or deployed by this local phase.
+
+Paid F2 meets the documented entry-capacity prerequisite; this does not establish throughput, latency or production suitability. The agent and its data sources should use the same capacity region. Validate data-agent availability, tenant Copilot/AI settings and the complete app-to-agent and agent-to-data network paths independently of the existing app's storage endpoints.
+
+Fabric selects its own data-agent model; the application's existing EU Data Zone inference deployment does not constrain that model or its processing. In the EU data boundary, the documented out-of-geography processing/storage switches are not required solely to enable this feature. Do not enable them as a shortcut. Responses consumed by an external MCP client are also subject to that client's processing/storage boundaries. Map both sides to the mandatory regulatory requirements before real-data use.
+
+Do not implement the old external Python Assistants client. Microsoft directs external integrations to MCP. The legacy Foundry Fabric data-agent tool is scheduled for deprecation on 6 November 2026; if a Foundry Agent Service route is later chosen, assess its Fabric IQ replacement instead. No new Foundry agent, integration, broader tenant setting or extra paid service is authorised by this design note.
 
 ## Options and trade-offs
 
@@ -34,11 +349,32 @@ Do not assume a shortcut bypasses the existing storage firewall or uses the curr
 
 ## Presentation boundary
 
-The new diagram uses solid blue for deployed capabilities and dashed green for proposed additions. It does not claim the Azure PaaS services live inside a virtual network, that EU Data Zone inference stays in Sweden, or that an undeployed Fabric workload is part of the operational system. Resources remain in weekend mode; this design work changes no cloud resources.
+The original target diagram uses solid blue for the application and dashed
+green for the then-proposed analytical integration. It predates the runtime
+release above and still includes future reporting/pipeline capabilities; do not
+treat its styling as the current deployment inventory. It does not claim Azure
+platform services live inside a virtual network or that EU Data Zone inference
+stays in Sweden. Lakehouse persistence and private application serving are now
+verified; real business feeds, Power BI reports and data-agent chat are not.
 
 ## Official references
 
 - [Fabric Lakehouse overview and read-only SQL analytics endpoint](https://learn.microsoft.com/en-us/fabric/data-engineering/lakehouse-overview)
 - [OneLake shortcuts, file/table formats and connection identities](https://learn.microsoft.com/en-us/fabric/onelake/onelake-shortcuts)
 - [Fabric security overview](https://learn.microsoft.com/en-us/fabric/security/security-overview)
+- [Accessible capacities API](https://learn.microsoft.com/en-us/rest/api/fabric/core/capacities/list-capacities)
+- [Canonical long-running operations](https://learn.microsoft.com/en-us/rest/api/fabric/articles/long-running-operation)
+- [Canonical notebook job status](https://learn.microsoft.com/en-us/rest/api/fabric/core/job-scheduler/get-item-job-instance)
+- [Fabric licensing and capacity](https://learn.microsoft.com/en-us/fabric/enterprise/licenses)
+- [Trial capacity and expiry](https://learn.microsoft.com/en-us/fabric/fundamentals/fabric-trial)
+- [Managed private endpoints and shortcut limitations](https://learn.microsoft.com/en-us/fabric/security/security-managed-private-endpoints-overview)
+- [Workspace identity limitations](https://learn.microsoft.com/en-us/fabric/security/workspace-identity#considerations-and-limitations)
+- [Find the Fabric tenant home region](https://learn.microsoft.com/en-us/fabric/admin/find-fabric-home-region)
+- [Multi-Geo data and metadata placement](https://learn.microsoft.com/en-us/fabric/admin/service-admin-premium-multi-geo)
+- [Fabric workload regional availability](https://learn.microsoft.com/en-us/fabric/admin/region-availability)
+- [Data agent MCP endpoint and authentication](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-mcp-server)
+- [Data agent tenant settings and processing boundaries](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-tenant-settings)
+- [Legacy Foundry Fabric tool deprecation and replacement](https://learn.microsoft.com/en-us/azure/foundry/agents/how-to/tools/fabric)
+- [Fabric pricing](https://azure.microsoft.com/en-gb/pricing/details/microsoft-fabric/) and [Azure Retail Prices API](https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices)
+- [Capacity pause/resume and outstanding usage](https://learn.microsoft.com/en-us/fabric/enterprise/pause-resume)
 - [Original ADLS-first trade-off](decisions.md#adls-first-fabric-optional)

@@ -1,5 +1,325 @@
 # Azure deployment record
 
+## Operational resume without redeployment - 27 October 2026
+
+Started the existing Web and Function apps at the owner's request and published one
+current-dated dataset using the retained validated Fabric workflow. No application
+binary, frontend asset, configuration, SQL tier, identity or authentication setting
+was deployed or changed by this resume. The Fabric source is now reconciled in this
+branch with the newer UI/scenario implementation; that Git integration is not a cloud deployment.
+
+Portal checks at 16:18 UTC confirmed Spark on-demand billing and capacity overage Off.
+The pilot/full invocation published full release `sg-0667964d8b39cb8abea40f9c` at
+16:37:03 UTC, SHA-256 `7ccd5076f71199793ad4adb6c695e145ae5963409fa9ecae0c630a684681c723`,
+1,112,769 bytes. It has 1,542,637 records across 14 tables; authenticated serving
+reports all 50 medicines with 156 history and 26 future weeks. Private write/read
+and manifest publication validation passed.
+
+F2 was paused in `finally` at 16:38:54 UTC and independently confirmed Paused.
+Both application resources were Running; SQL remained Online/S0/250 GB. Anonymous
+health/workspace/chat statuses were 200/401/401. Authenticated workspace, readiness
+and chat configuration were 200; SQL/Blob/ADLS ready, dataset current.
+
+The deployed index still had SHA-256
+`50349B5177910407D61AEF2CADA35D0FC92941A9E642FF7C9915C3D2E5395E4E`;
+the Nordic blend, flag, mountain image and chatbot launcher remained.
+The chatbot dialog correctly reported its existing `notConnected` state: publishing
+Lakehouse data is not conversational Fabric data-agent integration.
+
+The original simulated case remained v5 with its original receipt and the other case
+remained expired v4. The case JSON hash remained
+`aaadf70326e6843968797fbbc191e867eae101ea23d33645308f70d645de3584`
+across authenticated read-only acceptance. No case mutation, investigation, approval
+or simulated execution was requested. Model inference and Durable execution were not tested.
+
+Observations expire at **28 October 2026 00:00 UTC**; no automatic refresh is scheduled.
+See [operational resume evidence](weekend-mode.md#resume-and-fresh-publication---27-october-2026).
+
+## Nordic blend and overnight pause - 26 October 2026
+
+At the owner's explicit request, published the approved dark-sidebar/aurora/copper design
+and retained the newer live Fabric data provenance, immutable dataset-release bindings,
+stale-source action gates and variable history lengths. The chatbot contract, account
+identity, page routes and conversation persistence remained intact. Source commits `e7aaa8c`
+and `125f430` were pushed to `samgoudie-webapp-redesign`.
+
+The four-file, no-clean/no-restart static rollout completed at 22:15 UTC. Live assets
+`index-DRj73DYo.js`, `index-C8sRcSs5.css` and `norway-fjord-C66y0MhZ.jpg` matched their
+validated SHA-256 values. The index hash was
+`50349B5177910407D61AEF2CADA35D0FC92941A9E642FF7C9915C3D2E5395E4E`.
+Health was 200, anonymous workspace/chat access 401, and both existing page routes 200.
+All 86 non-frontend files were byte-identical before/after, including the current API/Core
+binaries. No backend, configuration, case or dataset writes were deployed.
+
+After verification, the owner's reversible pause instruction was applied. ARM confirmed
+both Web and Function apps **Stopped** at 22:16:54 UTC; Fabric capacity `fabsgdevdef4`
+was already **Paused**. The app was intentionally unavailable until resumed.
+SQL, storage, networking and identities remained provisioned; their charges and App Service
+plan charges continued. No resources or datasets were deleted or downsized.
+
+That dataset's observations expired at 27 October 00:00 UTC. The following day's
+resume therefore required a fresh approved publication, not only starting the apps.
+See [restart instructions](weekend-mode.md#overnight-pause---26-october-2026).
+
+## Nordic dashboard and chatbot-preserving release - 26 October 2026, 17:41 UTC
+
+Published the approved compact dashboard, Forecast explorer and Shortage cases design
+with the Norwegian-flag shield, original wordmark and owner's mountain/fjord photograph.
+The integrated source was pushed to `samgoudie-webapp-redesign` (`ca998eb`).
+Existing chat, account identity labels, `/outlook` and `/cases` deep links, medicine/case
+queries, browser history and forecast-horizon persistence were retained.
+
+This was a frontend-only rollout: three hashed assets were deployed and checked before
+the index was switched, using Entra-authenticated App Service static-file deployment
+with cleaning and restart disabled. No infrastructure, Functions, API binary, settings,
+authentication or stored-data changes were deployed.
+
+Live assets were `index-BNmuR0LN.js`, `index-bTOJNWot.css` and `norway-fjord-C66y0MhZ.jpg`.
+The index SHA-256 was `D60B415983D861911432FABC1523664106B629067B587D88772C4A433A55F8EF`.
+Public health was 200; anonymous workspace/chat access was 401; both existing page routes
+returned 200. The Browser panel confirmed the new frontend.
+
+Pre/post full-site archive comparison confirmed that all 128 non-frontend files,
+including both application DLLs and all 38 App_Data files, were byte-identical.
+The chatbot was preserved; local browser and HTTP checks passed. The hosted browser
+was unauthenticated, so signed-in hosted chat interaction was not claimed as verified.
+Runtime roles and disabled SCM basic publishing were rechecked unchanged.
+See [App Service file deployment](https://learn.microsoft.com/azure/app-service/deploy-zip#deploy-individual-files).
+
+## Fabric-first data and application serving - 26 October 2026
+
+The owner approved Sweden Central F2 for generated data, accepting Central US
+tenant-home metadata/possible feature processing, and explicitly approved the
+bounded private-publication resources and usage charges. This does not clear
+real business/patient data, clinical use or regulatory compliance.
+
+The dedicated workspace, Lakehouse, notebook and fixed Small Spark pool are
+deployed. The final full job `4be04fec-b1c6-4d29-a329-b04032c845b6` persisted
+1,542,579 records across 14 Delta tables for 50 products, 10 fictional sites,
+five fictional suppliers and 1,095 days. The selected release provides 156
+history weeks and a 26-week outlook per medicine.
+
+Release `sg-7d1b6ab60452069d65c4e50f` is 1,112,522 bytes, SHA-256
+`92320cd455ba15b249452c33eaa3698a81e1d069e3b327b197858dfe5694794c`,
+published at `2026-10-26T18:43:37.353416+00:00`. The exact generator/notebook
+source hash is `52184fdfa59be2722f27b217d6005a52e8ef3e98871f1380f21f226325680789`.
+Private DNS resolved to `10.250.0.7`; authenticated write/read, immutable
+payload checks and latest-pointer readback passed. Active Delta data files
+across all retained releases total 14,291,790 bytes, excluding Delta logs and
+other/platform files; this is not the selected release's exclusive footprint.
+Evidence: `.artifacts\fabric\run-20261026T182657762.json`.
+
+F2 `fabsgdevdef4` was paused at 18:45:34 UTC and independently confirmed Paused
+after live application checks at 18:58 UTC. Spark on-demand billing and capacity
+overage are off. The existing private Azure serving copy keeps the application
+available while Fabric compute is paused. Storage remains chargeable; pausing
+can settle outstanding smoothed consumption.
+
+App Service OneDeploy `97cff592-f1f7-4be0-8413-368e6988dfe3` completed at
+`2026-10-26T18:47:38.0111131Z`, status 4, complete true, active true.
+Initial API ZIP `.artifacts\api-fabric-serving-20261026.zip`: 8,235,563 bytes,
+90 entries, SHA-256
+`1380B7E80C1B1AA8412E931062E7DAC060D32795AE17ED9AE1E061C8266D0292`.
+Exact hosted JS/CSS/photo bytes matched the package.
+
+Adding the three Fabric settings restarted the container. Its first warm-up
+failed at 18:48:38 UTC; the platform's next startup passed in 36.6 seconds
+and served this deployment at 18:50:45 UTC. No additional restart, scale,
+network/authentication change or rollback was needed. The precise reason for
+the first warm-up failure was not established; it is not attributed to Blob
+access. Initial HTTP timeouts were not treated as successful acceptance.
+
+Authenticated `/api/workspace` and `/readyz` subsequently return HTTP 200.
+The workspace reports `provider: Fabric`, the exact release/hash above,
+50 medicines, 156 history and 26 forecast weeks. Anonymous workspace access
+remains HTTP 401; anonymous liveness is HTTP 200. A deliberately mismatched
+dataset-ID creation request returns HTTP 409 without changing either case.
+The complete two-case and user JSON hashes matched the pre-release baseline
+at 18:54 UTC, before the existing pending proposal's deadline.
+Saved case `43d8da6f822042d985a0eaa3b42523e4` remains version 5 with receipt
+`sim-ef8f55ea3e844c9092843207936be0f4`. No investigation, approval or simulated
+execution was triggered. The separate case `795b4580c1984b579a9bbd52c14fa203`
+then reached its original 19:09:56 UTC approval deadline. Its existing Durable
+timer called the authenticated expiry route at 19:10:04 UTC, changing
+`awaitingApproval` version 3 to `expired` version 4 and recording the deadline
+event. Reversing only that known transition in a client-side comparison copy
+reproduces the exact original two-case SHA-256
+`5bbfb8dd6a18757837187652889b90854c0c7067c12ef8f0507314d9efca576d`.
+Nothing was reverted or written by the comparison. This expected safety
+transition is not a release-induced case rewrite; the original saved case
+and user still match their full baseline hashes.
+
+Only `DataSource__Provider`, `Fabric__WorkspaceId` and `Fabric__LakehouseId`
+were added. All original 29 settings retain SHA-256
+`27A2F2CC2EE42C271C96FF4F3F87C04C56096F91052856BA4503A089BD9B4AD5`;
+total settings are 32. The API identity and four resource-scoped runtime roles
+are unchanged. SCM/FTP basic publishing remains disabled; source storage
+public networking/shared keys remain disabled. Functions, SQL schema,
+authentication, models and existing case-source/evidence data were not deployed
+or rewritten by the application release.
+
+All three pages, expanded provenance, direct selection of the fiftieth medicine
+and the original receipt render at 320/390/768/1024/1680px without horizontal
+page overflow. Each page retains one H1 and the real Entra identity. A final
+visual check found the compact source panel using the old dark surface token;
+the one-token employee-surface correction passed frontend checks and was
+published as a frontend-only follow-up. Its API/Core assemblies are byte-identical
+to the locally exercised and deployed assemblies.
+
+Final OneDeploy `6352549e-48ae-4182-8add-e972edcf1b0d` completed at
+`2026-10-26T19:10:18.1350155Z`, status 4, complete true, active true.
+ZIP `.artifacts\api-fabric-serving-contrast-20261026.zip` is 8,235,563 bytes,
+90 entries, SHA-256
+`0C0A11B58E7C3F2C5E1366EC53BC9F081D50F000DA7A5E1631D6105F1607BDAB`.
+Hosted `index-DoX7JQQ3.js` and `index-DF4QrHTM.css` match exact package hashes.
+At 19:11 UTC, authenticated workspace/readiness and anonymous liveness remain
+HTTP 200, anonymous workspace HTTP 401, the full release/dimensions still match,
+and F2 is independently Paused. Source text on the corrected light panel has
+a measured minimum contrast of 5.68:1, including expanded hashes/safeguards.
+Retained settings, runtime roles and disabled basic publishing still match.
+Non-secret evidence is in `.artifacts\fabric\app-final-deployment-proof.json`
+and `.artifacts\fabric\app-runtime-acceptance.json`.
+
+The reader fails explicitly for missing/corrupt/expired releases. New cases and
+evidence refresh require the displayed release ID and retain fingerprint-bound
+dataset provenance. Existing cases/receipts are not migrated. Chat availability
+is still false: Fabric data serving is not conversational data-agent integration.
+No recurring pipeline, Power BI licence/report or real business feed is connected.
+The current observations expire at **27 October 00:00 UTC**; follow the
+[manual refresh procedure](fabric-extension.md#manual-refresh-and-freshness).
+
+The workspace ZIP below remains the known rollback package. If rollback is
+needed, remove only the three added Fabric settings and restore that ZIP;
+never rewrite cases or relax storage/authentication to obtain a green check.
+See [App Service ZIP deployment](https://learn.microsoft.com/en-us/azure/app-service/deploy-zip)
+and [Fabric pause/resume](https://learn.microsoft.com/en-us/fabric/enterprise/pause-resume).
+
+## Workspace pages and grouped alerts release - 26 October 2026
+
+The owner approved building and publishing the executive summary to the
+existing app, then requested coloured tiles, unresolved-case counts, grouped
+warning dropdowns and separate workspace pages. No resources were provisioned.
+
+App Service OneDeploy `afce63ed-d047-4331-936e-0c5d60aa7d50` completed at
+`2026-10-26T14:28:09.1473206Z`, status 4, complete true, active true.
+Release ZIP: `.artifacts\api-workspace-release-20261026.zip`,
+8161322 bytes, SHA256
+`FE5D096F2FD10EAD1AFCC7D10524C76CFEDEE297EB98D600978911695267B8E7`.
+Hosted `index-BuVWmC_u.js`, `index-CLnAuWWc.css` and
+`norway-fjord-C66y0MhZ.jpg` match the exact release bytes.
+
+| Page | URL | Content |
+|---|---|---|
+| Executive overview | https://app-supplyguard-dev-def4.azurewebsites.net/ | Default home page; summary, grouped alerts and compact fjord banner |
+| Supply outlook | https://app-supplyguard-dev-def4.azurewebsites.net/outlook | Medicine stock, demand, deliveries and forecast evidence |
+| Case review | https://app-supplyguard-dev-def4.azurewebsites.net/cases | Saved cases, investigations, evidence, message drafts and decision controls |
+
+The sidebar and account panel persist across pages, with the active page
+highlighted. Charts and case controls are absent from the executive page.
+Alert links select the relevant medicine or case on its separate page.
+Browser Back/Forward, direct saved-case URLs, heading focus, preserved
+forecast horizon and unsaved same-case decision notes were exercised.
+The existing ASP.NET Core fallback serves direct page URLs; no server route,
+authentication or infrastructure change was required.
+
+Each medicine has one headline alert with expandable forecast, case and
+data-coverage details. A critical headline retains its related warnings
+inside the dropdown. Critical/warning counts represent affected medicines.
+Cases needing attention counts each unresolved case once, not just pending
+approvals; the separate Ready for approval count requires a current pending
+proposal. Expired/invalid deadlines disable decision and simulated-action
+controls without changing the server's authoritative checks.
+
+Critical tiles are red, warnings yellow, and the case tile yellow above zero
+or green for a known zero. Loading/stale zero cannot show false green.
+Missing data and failed refreshes cannot imply all clear. Existing synthetic
+snapshot, simulated-action and disconnected-feed labels remain.
+
+Hosted verification shows 0 critical medicines, 2 grouped medicine warnings
+and 0 unresolved cases. The original completed simulated case remains
+version 5 with receipt `sim-ef8f55ea3e844c9092843207936be0f4`;
+its full JSON and the signed-in user's JSON match the captured baseline.
+The five unresolved development cases were not copied to hosted SQL.
+Temporary baseline sessionStorage keys and browser test frames were removed.
+
+Liveness is HTTP 200, anonymous workspace access HTTP 401, and authenticated
+workspace/readiness HTTP 200. The 29-setting fingerprint remains
+`27A2F2CC2EE42C271C96FF4F3F87C04C56096F91052856BA4503A089BD9B4AD5`.
+The managed identity and its four resource-scoped runtime roles are unchanged.
+Hosted chat remains unavailable until Fabric is connected: availability is
+false and an authenticated question returns HTTP 503, with no Replay fallback.
+
+All three hosted pages, expanded details/forms and the saved receipt were
+checked at 320/390/768/1024/1680px without horizontal page overflow; each view
+has one H1 and retains the real Entra badge. Before deployment, 23 frontend
+summary/navigation tests, 32 domain tests, 21 local chat checks, type-check,
+build, isolated publish and package checks passed. The local case-ledger hash
+also remained unchanged. A narrow case-grid intrinsic-width issue found
+during these checks was fixed and the complete responsive checks repeated.
+
+The deployed Norway release ZIP below is retained for rollback. The initial
+unpublished summary packages were superseded by this workspace release.
+Functions, resources, capacity, networking, models, database migrations,
+authentication and role assignments were not changed. See
+[App Service ZIP deployment](https://learn.microsoft.com/en-us/azure/app-service/deploy-zip).
+
+## Norwegian redesign release - 26 October 2026
+
+The owner approved deploying the redesign to the existing Entra-protected app,
+without provisioning resources. This supersedes the earlier local-only hold
+for the interface, not the real-data or Fabric prerequisites.
+
+App Service OneDeploy `4e3414ab-79f1-4310-a7e7-34c3e09b1c68` completed at
+`2026-10-26T13:11:26.2815833Z`, status 4, complete true, active true.
+Release ZIP: `.artifacts\api-norway-release-20261026-bd8815a.zip`,
+8156887 bytes, SHA256
+`4CC9DE6670C1A6234FBB1933DC3A4AEB40741E480700BE8FF4A67E95772E8A0F`.
+Exact hosted assets: `index-BMlBIi4O.js`, `index-B_NyExA2.css` and
+`norway-fjord-C66y0MhZ.jpg`; their downloaded bytes match the release hashes.
+
+Endpoint: https://app-supplyguard-dev-def4.azurewebsites.net/
+
+The hosted interface now shows the supplied fjord photograph, static aurora
+background, Norway-flag shield, Supply guard / powered by copilot branding,
+and the authenticated account's Microsoft Entra ID badge. Demo branding was
+removed; synthetic-data, simulated-action and disconnected-integration labels
+remain. The existing signed-in account is unchanged.
+
+After deployment, a web-app-only restart loaded the matching API assembly.
+The browser initially reused its cached old page; an explicit reload loaded
+the new release. Liveness returns HTTP 200, anonymous workspace access HTTP
+401, and authenticated workspace/readiness HTTP 200. All 29 application
+settings match their pre-release fingerprint; resource-scoped runtime roles
+are unchanged and SCM basic publishing remains disabled.
+
+Authenticated checks cover medicine selection, synchronised 26-week horizons,
+the existing receipt and disabled repeat execution. The saved case remains
+version 5 with receipt `sim-ef8f55ea3e844c9092843207936be0f4`; its full API
+representation matches the read-only pre-release baseline. No cases, approvals
+or audit identities were modified.
+
+The chat interface is deployed but **Fabric is not connected**. Hosted
+configuration reports `available: false`, `mode: notConnected`; the composer
+and six starter prompts are disabled. An authenticated question returns HTTP
+503 explicitly stating no answer or Replay fallback was generated. No real
+business feeds, ordering or external messaging were enabled.
+
+The hosted photo, flag and real Entra identity also render at 390px and 768px
+widths without horizontal overflow. Frontend build, 32 domain tests, isolated
+API publish and ZIP layout/local-data exclusion checks passed before release.
+The previous deployed portfolio ZIP is retained at its documented original
+repository path for recovery.
+
+No new resources, capacity, infrastructure, authentication configuration,
+Functions packages, database migrations or model deployments were changed.
+See [the ZIP deployment procedure](https://learn.microsoft.com/en-us/azure/app-service/deploy-zip).
+
+## Manual resume - 26 October 2026
+
+The documented resume script restored the existing database to S0/250 GB and started both application resources. Liveness is HTTP 200; anonymous workspace and Function access return HTTP 401. Authenticated workspace and backing-service readiness return HTTP 200, and the six-medicine dashboard renders. The existing case remains version 5, `simulated`, with its original receipt. No cases or deployed packages were changed.
+
+The first web container hit its startup timeout before a subsequent startup recovered. This is not evidence that model inference or a new Durable investigation was exercised. Temporary diagnostic filesystem logging was restored to `Off`. See the [resume execution record](weekend-mode.md#resume-execution---26-october-2026) and [Fabric prerequisite findings](fabric-extension.md#preflight---26-october-2026). The running state supersedes the weekend state below.
+
 ## Weekend mode - 16 October 2026, 15:55 BST
 
 The user requested reversible weekend savings. Web and Function apps are stopped; SQL was reduced from S0 to Basic after checking approximately 23 MB of used storage, and is Online with its temporary 2 GB limit. Data, networking and authentication resources were retained. B1 hosting, private networking and storage charges continue. This state supersedes the running-state checks below until Monday resume. See [weekend mode and the restore script](weekend-mode.md); startup is manual, not scheduled.

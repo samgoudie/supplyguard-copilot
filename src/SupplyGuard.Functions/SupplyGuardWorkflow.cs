@@ -36,7 +36,18 @@ public sealed class SupplyGuardWorkflow(
         var payload = await JsonSerializer.DeserializeAsync<WorkflowRequest>(request.Body,
             new JsonSerializerOptions(JsonSerializerDefaults.Web), ct);
         if (payload is null || string.IsNullOrWhiteSpace(payload.CaseId)) return request.CreateResponse(HttpStatusCode.BadRequest);
-        if (action == "start")
+        if (action == "scenario-start")
+        {
+            if (!Guid.TryParseExact(payload.CaseId, "N", out _) ||
+                payload.InstanceId != $"scenario-{payload.CaseId}" ||
+                payload.ApiBaseUrl != configuration["Workflow:ApiBaseUrl"])
+                return request.CreateResponse(HttpStatusCode.BadRequest);
+            var scenario = await durableClient.GetInstanceAsync(payload.InstanceId, false, ct);
+            if (scenario is null || scenario.RuntimeStatus is OrchestrationRuntimeStatus.Failed or OrchestrationRuntimeStatus.Terminated)
+                await durableClient.ScheduleNewOrchestrationInstanceAsync("ScenarioPlanningOrchestrator",
+                    payload.CaseId, new StartOrchestrationOptions { InstanceId = payload.InstanceId }, ct);
+        }
+        else if (action == "start")
         {
             if (string.IsNullOrWhiteSpace(payload.InstanceId)) return request.CreateResponse(HttpStatusCode.BadRequest);
             var existing = await durableClient.GetInstanceAsync(payload.InstanceId, false, ct);

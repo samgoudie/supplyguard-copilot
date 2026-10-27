@@ -7,8 +7,10 @@
 **/bin/
 **/obj/
 **/node_modules/
+**/__pycache__/
 **/local.settings.json
 **/TestResults/
+*.py[cod]
 artifacts/
 .artifacts/
 .local/

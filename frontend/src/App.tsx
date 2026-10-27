@@ -1,6 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import type { MouseEvent } from 'react';
 import { createCase, decide, execute, getWorkspace, investigate, invalidate } from './api';
 import type { SupplyCase, Workspace } from './contracts';
+import SupplyChat from './SupplyChat';
+import DataProvenance from './DataProvenance';
+import ExecutiveOverview from './ExecutiveOverview';
+import ScenarioPlanningPage from './ScenarioPlanningPage';
+import { buildOperationalSummary } from './operational-summary';
+import { readWorkspaceLocation, shouldHandleNavigation, workspacePageHref } from './workspace-navigation';
+import fjordPhoto from './assets/norway-fjord.jpg';
 
 const fmt = (date: string) => new Date(date).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 const readable = (value: string) => value.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ');
@@ -8,32 +16,78 @@ const running = (item: SupplyCase) => /investigat|running|queued/i.test(item.sta
 const statusTone = (status: string) => /fail|reject|error|invalid|block|critical|high|stockout/i.test(status) ? 'danger'
   : /pending|review|awaiting|escalat|warning|stale|moderate|medium/i.test(status) ? 'warning'
     : /complet|approved|resolved|passed|ready|simulat|low/i.test(status) ? 'success' : 'neutral';
+type MainView = 'dashboard' | 'forecasts' | 'cases' | 'simulations';
+const pageTitles: Record<MainView, string> = { dashboard: 'Supply dashboard', forecasts: 'Forecast explorer', cases: 'Shortage cases', simulations: 'Simulations' };
+const routePages = { dashboard: 'overview', forecasts: 'outlook', cases: 'cases', simulations: 'simulations' } as const;
 
 export default function App() {
+  const [route, setRoute] = useState(() => readWorkspaceLocation(new URL(window.location.href)));
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [selectedMedicine, setSelectedMedicine] = useState<string | null>(null);
+  const view = route.page === 'overview' ? 'dashboard' : route.page === 'outlook' ? 'forecasts' : route.page;
+  const [selected, setSelected] = useState<string | null>(route.caseId);
+  const [selectedMedicine, setSelectedMedicine] = useState<string | null>(route.medicineId);
   const [error, setError] = useState<string | null>(null);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [scenario, setScenario] = useState('normal-shortage');
   const [newMedicine, setNewMedicine] = useState('MED-1042');
   const [note, setNote] = useState('');
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
+  const [horizon, setHorizon] = useState(13);
   const mounted = useRef(true);
+  const viewHeading = useRef<HTMLHeadingElement>(null);
+  const previousView = useRef<MainView | 'not-found'>('dashboard');
+  const pollEvery = workspace?.dataSource?.provider === 'Fabric' && !workspace.cases.some(running) ? 30000 : 5000;
+
+  useEffect(() => {
+    const restoreLocation = () => {
+      const next = readWorkspaceLocation(new URL(window.location.href));
+      setRoute(next);
+      setSelectedMedicine(next.medicineId);
+      setSelected(next.caseId);
+      if (next.caseId !== selected) setNote('');
+    };
+    window.addEventListener('popstate', restoreLocation);
+    window.addEventListener('hashchange', restoreLocation);
+    return () => {
+      window.removeEventListener('popstate', restoreLocation);
+      window.removeEventListener('hashchange', restoreLocation);
+    };
+  }, [selected]);
+  useEffect(() => {
+    document.title = `${view === 'not-found' ? 'Page not found' : pageTitles[view]} | Supply guard`;
+  }, [view]);
 
   const refresh = useCallback(async () => {
-    const next = await getWorkspace();
-    if (!mounted.current) return;
-    setWorkspace(next);
-    setLastRefresh(new Date());
-    setSelectedMedicine(current => current ?? next.medicines[0]?.id ?? null);
+    try {
+      const next = await getWorkspace();
+      if (!mounted.current) return;
+      setWorkspace(next);
+      setLastRefresh(new Date());
+      setRefreshError(null);
+      setScenario(current => next.scenarios.some(item => item.id === current) ? current : next.scenarios[0]?.id ?? '');
+      setNewMedicine(current => next.medicines.some(item => item.id === current) ? current : next.medicines[0]?.id ?? '');
+      setSelectedMedicine(current => current ?? next.medicines[0]?.id ?? null);
+    } catch (reason: unknown) {
+      if (mounted.current) setRefreshError(message(reason));
+      throw reason;
+    }
   }, []);
   useEffect(() => {
     mounted.current = true;
-    void refresh().catch((reason: unknown) => setError(message(reason)));
-    const timer = setInterval(() => { void refresh().catch((reason: unknown) => setError(message(reason))); }, 5000);
+    const poll = () => { void refresh().catch(() => undefined); };
+    poll();
+    const timer = setInterval(poll, pollEvery);
     return () => { mounted.current = false; clearInterval(timer); };
-  }, [refresh]);
+  }, [refresh, pollEvery]);
+
+  useEffect(() => {
+    if (previousView.current === view) return;
+    previousView.current = view;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    const frame = requestAnimationFrame(() => viewHeading.current?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [view]);
 
   async function act(operation: () => Promise<unknown>) {
     setBusy(true);
@@ -51,73 +105,170 @@ export default function App() {
   const current = workspace?.cases.find(item => item.id === selected);
   const cases = workspace?.cases ?? [];
   const medicines = workspace?.medicines ?? [];
-  const highRisk = medicines.filter(item => item.outlook.forecast.some(week => week.week <= 8 && week.netStock <= 0)).length;
-  const pending = cases.filter(item => item.proposal && !item.receipt && !/approved|rejected/i.test(item.approval?.status ?? '')).length;
-  const completed = cases.filter(item => item.receipt).length;
+  const summary = workspace ? buildOperationalSummary(workspace) : null;
+  const missingMedicine = !!workspace && !!selectedMedicine && !medicines.some(item => item.id === selectedMedicine);
+  function setView(page: MainView, medicineId: string | null = selectedMedicine, caseId: string | null = selected) {
+    const href = workspacePageHref(routePages[page], medicineId, caseId);
+    if (href !== window.location.pathname + window.location.search + window.location.hash) window.history.pushState(null, '', href);
+    setRoute(readWorkspaceLocation(new URL(window.location.href)));
+    setSelectedMedicine(medicineId);
+    setSelected(caseId);
+    if (caseId !== selected) setNote('');
+  }
+  function followPage(event: MouseEvent<HTMLAnchorElement>, page: MainView) {
+    if (!shouldHandleNavigation(event)) return;
+    event.preventDefault();
+    setView(page);
+  }
+  const openCase = (item: SupplyCase) => {
+    setNote('');
+    setView('cases', item.product.code, item.id);
+  };
+  const openForecast = (id: string) => {
+    setView('forecasts', id, cases.find(item => item.product.code === id)?.id ?? null);
+  };
 
   return <div className="app">
-    <aside className="sidebar">
-      <a className="brand" href="/" aria-label="SupplyGuard Copilot home"><span className="brand-mark">S</span><span>SupplyGuard<small>COPILOT</small></span></a>
-      <div className="workspace-label">MEDICINE SUPPLY OPERATIONS</div>
+    <a className="skip-link" href="#main-content">Skip to main content</a>
+    <aside className="sidebar" aria-label="SupplyGuard workspace">
+      <a className="brand" href={workspacePageHref('overview', selectedMedicine, selected)} onClick={event => followPage(event, 'dashboard')} aria-label="Supply guard home, powered by copilot"><GuardMark /><span>Supply guard<small>powered by copilot</small></span></a>
+      <span className="sidebar-label">YOUR WORKSPACE</span>
       <nav aria-label="Main navigation">
-        <button className="nav active" aria-current="page"><span>◈</span>Medicine overview</button>
+        {(['dashboard', 'forecasts', 'cases', 'simulations'] as const).map(page => <a key={page} href={workspacePageHref(routePages[page], selectedMedicine, selected)} className={`nav${view === page ? ' active' : ''}`} aria-current={view === page ? 'page' : undefined} onClick={event => followPage(event, page)}><Icon name={page === 'dashboard' ? 'overview' : page === 'forecasts' ? 'stock' : page === 'simulations' ? 'document' : 'cases'} />{pageTitles[page]}</a>)}
       </nav>
-      <div className="sidebar-bottom">
-        <span className="status-dot" />Demonstration workspace
-        <p>Sample stock information only.<br />No live orders or messages.</p>
-        <div className="avatar">{workspace?.user.name?.slice(0, 1) ?? 'S'}</div>
-        <strong>{workspace?.user.name ?? 'Authenticating'}</strong>
-        <small>Medicine supply team</small>
-      </div>
+      <div className="sidebar-motif" aria-hidden="true"><svg viewBox="0 0 100 180"><path d="M50 5C5 30 5 60 50 90s45 60 0 85M50 5c45 25 45 55 0 85s-45 60 0 85M50 5v170" /><path d="M50 35C25 50 25 65 50 80s25 30 0 45-25 30 0 45" /></svg></div>
+      <div className="sidebar-caption"><strong>Norwegian roots.</strong><span>Decisions led by people.</span></div>
     </aside>
-    <main>
-      <header className="topbar"><span>Medicine supply / <strong>Overview</strong></span>{!workspace && <a className="button primary" href="/auth/login">Sign in with Microsoft</a>}<span className="employee-context">{workspace?.user.name ?? 'Connecting to workspace'}</span></header>
+    <header className="masthead">
+      <div className="masthead-identity">
+        <div className="workspace-title"><span>Medicine supply</span><strong>{view === 'not-found' ? 'Workspace' : pageTitles[view]}</strong></div>
+        <div className="header-medicine-picker"><label htmlFor="header-medicine">Go to a medicine forecast</label><select id="header-medicine" value="" onChange={event => openForecast(event.target.value)} disabled={!medicines.length}><option value="" disabled>Choose a medicine</option>{medicines.map(item => <option key={item.id} value={item.id}>{item.product.name} · {item.product.strength}</option>)}</select></div>
+        <div className="workspace-identity"><AccountIdentity workspace={workspace} />{!workspace && <a className="button secondary" href="/auth/login">Sign in with Microsoft</a>}</div>
+      </div>
+    </header>
+    <main id="main-content" tabIndex={-1}>
       <div className="page">
-        <div className="safety-banner"><span>!</span><div><strong>Demonstration data</strong> — stock figures and forecasts are illustrative. Recommendations require staff review; no orders are placed and no messages are sent.</div></div>
-        <div className="page-heading"><div><div className="eyebrow">MEDICINE SUPPLY TEAM</div><h1>Medicine availability</h1><p>See current stock snapshots, spot potential shortages and review cases that need attention.</p></div><div className="heading-actions"><HeroIllustration /><button className="button secondary" onClick={() => void act(refresh)} disabled={busy}>↻ Refresh</button></div></div>
+        <div className="safety-banner"><Icon name="info" /><div><strong>Demonstration only.</strong> Synthetic stock and forecasts. Staff review required. No orders placed or messages sent.</div></div>
+        {workspace?.dataSource && <DataProvenance source={workspace.dataSource} lastKnown={!!refreshError} />}
+        {refreshError && !error && <div className="error" role="alert"><strong>Workspace refresh failed.</strong> {refreshError} Any figures shown are from the last successful load.</div>}
         {error && <div className="error" role="alert"><strong>Operation not confirmed.</strong> {error}<button onClick={() => setError(null)} aria-label="Dismiss error">×</button></div>}
-        {!workspace && !error && <div className="loading"><div className="spinner" />Connecting to the authenticated workspace…</div>}
-        {workspace && <>
-          <div className="stats"><Stat label="Medicines in overview" value={medicines.length} note="Six months of synthetic history" /><Stat label="Shortfall within 8 weeks" value={highRisk} note="Fitted demand + planned deliveries" /><Stat label="Awaiting your review" value={pending} note="Recommendations need a decision" /><Stat label="Completed simulations" value={completed} note="No real-world actions taken" /></div>
-          <AvailabilityOverview medicines={medicines} cases={cases} selected={selectedMedicine} busy={busy}
-            onSelect={id => { setSelectedMedicine(id); setSelected(cases.find(item => item.product.code === id)?.id ?? null); setNote(''); }}
-            onAssess={id => { const existing = cases.find(item => item.product.code === id); if (existing) { setSelected(existing.id); return; } void act(async () => { const item = await createCase('normal-shortage', id); setSelected(item.id); setSelectedMedicine(id); }); }} />
+        {!workspace && !error && !refreshError && <div className="loading"><div className="spinner" />Connecting to the authenticated workspace…</div>}
+        {workspace && view === 'dashboard' && <>
+          <div className="dashboard-heading">
+            <img className="dashboard-landscape" src={fjordPhoto} alt="" width={740} height={740} fetchPriority="high" />
+            <div className="dashboard-hero-copy"><span className="dashboard-kicker">Your medicine supply workspace</span><h1 ref={viewHeading} tabIndex={-1}>Supply at a glance</h1><p>See your stock, spot shortages early and keep every decision in your hands.</p>
+              <div className="dashboard-heading-actions"><button className="button primary" onClick={() => setView('forecasts')}>View forecasts <Icon name="arrow" /></button><button className="button secondary" onClick={() => void act(refresh)} disabled={busy}><Icon name="refresh" />{busy ? 'Updating…' : 'Refresh'}</button><span>{lastRefresh ? `Updated ${lastRefresh.toLocaleTimeString('en-GB')}` : 'Not synchronised'}</span></div>
+            </div>
+            <div className="dashboard-hero-assurance"><div className="hero-review-note"><Icon name="shield" /><span><strong>Staff review comes first</strong><small>No automated orders or messages</small></span></div></div>
+          </div>
+          {summary && <ExecutiveOverview summary={summary} stale={!!refreshError}
+            onIssue={issue => issue.caseId ? setView('cases', issue.medicineId, issue.caseId) : openForecast(issue.medicineId)}
+            onCases={() => setView('cases')} onSimulations={() => setView('simulations')} />}
+          <DashboardStock medicines={medicines} onForecast={openForecast} />
+        </>}
+        {view === 'simulations' && <div className="view-heading"><div><span className="dashboard-kicker">Separate assumptions. Clear comparisons.</span><h1 ref={viewHeading} tabIndex={-1}>Simulations</h1><p>Explore hypothetical disruptions in Fabric without changing the operational baseline.</p></div></div>}
+        <div hidden={view !== 'simulations'}><ScenarioPlanningPage workspace={workspace} active={view === 'simulations'} stale={!!refreshError} onCase={openCase} /></div>
+        {workspace && view === 'forecasts' && <>
+          <div className="view-heading"><div><span className="dashboard-kicker">Plan ahead with confidence</span><h1 ref={viewHeading} tabIndex={-1}>Forecast explorer</h1><p>Projected stock, planned deliveries and the assumptions behind them.</p></div><button className="button secondary" onClick={() => void act(refresh)} disabled={busy}><Icon name="refresh" />{busy ? 'Updating…' : 'Refresh data'}</button></div>
+          {missingMedicine ? <div className="error" role="alert"><strong>Medicine not found.</strong> The requested medicine is not in this workspace. {medicines[0] && <button className="button secondary" onClick={() => openForecast(medicines[0].id)}>Show available medicines</button>}</div> :
+          <AvailabilityOverview medicines={medicines} cases={cases} selected={selectedMedicine} busy={busy || !!refreshError} horizon={horizon} onHorizon={setHorizon}
+            onSelect={id => { openForecast(id); setNote(''); }}
+            onAssess={id => { const existing = cases.find(item => item.product.code === id); if (existing) { openCase(existing); return; } void act(async () => { const item = await createCase(scenario, id, workspace.dataSource?.releaseId); setView('cases', id, item.id); }); }} />}
+        </>}
+        {workspace && view === 'cases' && <>
+          <div className="view-heading"><div><span className="dashboard-kicker">Your expertise. Every decision.</span><h1 ref={viewHeading} tabIndex={-1}>Shortage cases</h1><p>Investigate the evidence. Review the proposal. Record your decision.</p></div><div className="view-heading-actions"><span className="cases-view-count">{cases.length} {cases.length === 1 ? 'case' : 'cases'}</span><button className="button secondary" onClick={() => void act(refresh)} disabled={busy}><Icon name="refresh" />{busy ? 'Updating…' : 'Refresh data'}</button></div></div>
+          {selected && !current && !busy && <div className="error" role="alert"><strong>Case not found.</strong> The requested case is not in this workspace. Choose another case below.</div>}
           <div className="operations-grid">
-              <section className="panel case-panel"><div className="panel-header"><h2>Shortage cases</h2><span className="count">{cases.length}</span></div>
-                <details className="demo-controls"><summary>Add a sample case</summary><div className="new-case"><label htmlFor="medicine">Choose medicine</label><select id="medicine" value={newMedicine} onChange={event => setNewMedicine(event.target.value)} disabled={busy}>{medicines.map(item => <option key={item.id} value={item.id}>{item.product.name} · {item.product.strength}</option>)}</select><label htmlFor="scenario">Choose a sample scenario</label><select id="scenario" value={scenario} onChange={event => setScenario(event.target.value)} disabled={busy}>{workspace.scenarios.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><p>{workspace.scenarios.find(item => item.id === scenario)?.description}</p><button className="button primary" disabled={busy} onClick={() => void act(async () => { const item = await createCase(scenario, newMedicine); setSelected(item.id); setSelectedMedicine(newMedicine); })}>+ Add case</button></div></details>
-                <div className="case-list">{cases.length === 0 && <div className="empty">No cases have been assessed. Choose a medicine above to begin.</div>}{cases.map(item => <button key={item.id} className={selected === item.id ? 'case-card selected' : 'case-card'} onClick={() => { setSelected(item.id); setSelectedMedicine(item.product.code); setNote(''); }}><div className="row"><span className="case-code">{item.product.code}</span><Badge status={item.status} /></div><strong>{item.product.name}</strong><span>{item.product.strength} · {item.product.formulation}</span><div className="row case-meta"><span>{item.stock.daysCover.toFixed(1)} days cover</span><span>v{item.version}</span></div></button>)}</div>
+              <section className="panel case-panel" aria-labelledby="cases-title"><div className="panel-header"><h2 id="cases-title">Shortage cases</h2><span className="count">{cases.length}</span></div>
+                <details className="demo-controls"><summary>Add a sample case</summary><div className="new-case"><label htmlFor="medicine">Choose medicine</label><select id="medicine" value={newMedicine} onChange={event => setNewMedicine(event.target.value)} disabled={busy}>{medicines.map(item => <option key={item.id} value={item.id}>{item.product.name} · {item.product.strength}</option>)}</select><label htmlFor="scenario">Case source</label><select id="scenario" value={scenario} onChange={event => setScenario(event.target.value)} disabled={busy}>{workspace.scenarios.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><p>{workspace.scenarios.find(item => item.id === scenario)?.description}</p><button className="button primary" disabled={busy || !!refreshError || !scenario || !newMedicine} onClick={() => void act(async () => { const item = await createCase(scenario, newMedicine, workspace.dataSource?.releaseId); setView('cases', newMedicine, item.id); })}>+ Add case</button></div></details>
+                <div className="case-list">{cases.length === 0 && <div className="empty">No cases have been assessed. Choose a medicine above to begin.</div>}{cases.map(item => <button key={item.id} aria-pressed={selected === item.id} className={selected === item.id ? 'case-card selected' : 'case-card'} onClick={() => openCase(item)}><div className="row"><span className="case-code">{item.product.code}</span><Badge status={item.status} /></div><strong>{item.product.name}</strong><span>{item.product.strength} · {item.product.formulation}</span><div className="row case-meta"><span>{item.stock.daysCover.toFixed(1)} days cover</span><span>v{item.version}</span></div></button>)}</div>
               </section>
-              <div className="case-workspace">{current ? <CaseWorkspace item={current} busy={busy} note={note} setNote={setNote} act={act} /> : <section className="panel welcome"><div className="welcome-icon">◈</div><h2>Review a medicine case</h2><p>Select a case to see its stock position, shortage outlook, suggested alternatives and draft messages.</p><div className="journey">Check stock → Review options → Decide</div><p className="muted">Recommendations are for demonstration only. Nothing is ordered or sent.</p></section>}</div>
+              <div className="case-workspace">{current ? <CaseWorkspace item={current} busy={busy || !!refreshError} note={note} setNote={setNote} act={act} datasetReleaseId={workspace.dataSource?.releaseId} /> : <section className="panel welcome"><span className="eyebrow">Case review</span><h2>Select a case to get started</h2><p>Stock information, supply alternatives and draft messages appear here. Review the evidence before recording a decision.</p><p className="muted">Demonstration only. Nothing is ordered or sent.</p></section>}</div>
           </div>
         </>}
-        <footer><span>SupplyGuard · Staff review required</span><span>{lastRefresh ? `Updated ${lastRefresh.toLocaleTimeString('en-GB')}` : 'Not synchronised'}</span></footer>
+        {view === 'not-found' && <section className="panel welcome"><h1 ref={viewHeading} tabIndex={-1}>Page not found</h1><p>This workspace page does not exist.</p><button className="button primary" onClick={() => setView('dashboard')}>Return to dashboard</button></section>}
+        {workspace && <SupplyChat medicines={medicines} selectedMedicineId={selectedMedicine} />}
+        <footer><span>SupplyGuard / Medicine supply operations</span><span>Demonstration · Human approval required</span></footer>
       </div>
     </main>
   </div>;
 }
 
-function HeroIllustration() {
-  return <svg className="hero-illustration" viewBox="0 0 250 150" role="img" aria-label="A cheerful superhero capsule watches over a medicine stock box">
-    <ellipse cx="131" cy="133" rx="88" ry="9" fill="var(--hero-shadow)" />
-    <path d="M94 80c-25 9-33 31-47 48 23 2 47-2 62-20l12-21z" fill="var(--hero-cape)" />
-    <path d="M137 87c13-5 22-1 30 7l16 17-19 6-18-12-17 2z" fill="var(--hero-cape)" />
-    <path d="M108 55c0-12 10-22 22-22h10c12 0 22 10 22 22v30c0 12-10 22-22 22h-10c-12 0-22-10-22-22z" fill="var(--hero-pill)" stroke="var(--hero-line)" strokeWidth="3" />
-    <path d="M108 70h54v15c0 12-10 22-22 22h-10c-12 0-22-10-22-22z" fill="var(--hero-pill-half)" />
-    <path d="M135 34v70" stroke="var(--hero-line)" strokeWidth="3" />
-    <circle cx="124" cy="61" r="2.7" fill="var(--hero-face)" /><circle cx="145" cy="61" r="2.7" fill="var(--hero-face)" />
-    <path d="M125 73c4 5 11 5 15 0" fill="none" stroke="var(--hero-face)" strokeLinecap="round" strokeWidth="2.5" />
-    <path d="m135 18 5 9 10 1-7 7 2 10-10-5-9 5 2-10-7-7 10-1z" fill="var(--hero-star)" />
-    <path d="M35 114h31v19H35z" fill="var(--hero-box)" stroke="var(--hero-line)" strokeWidth="2" /><path d="M35 114h31l-7-8H43z" fill="var(--hero-box-top)" stroke="var(--hero-line)" strokeWidth="2" />
-    <path d="M50 115v17" stroke="var(--hero-line)" strokeWidth="2" /><path d="M43 123h15" stroke="var(--hero-line)" strokeWidth="2" />
-    <path d="M160 28h65a10 10 0 0 1 10 10v16a10 10 0 0 1-10 10h-28l-10 9v-9h-27a10 10 0 0 1-10-10V38a10 10 0 0 1 10-10z" fill="var(--hero-bubble)" stroke="var(--hero-line)" strokeWidth="2" />
-    <text x="192" y="49" textAnchor="middle" fill="var(--hero-face)" fontFamily="Segoe UI, sans-serif" fontSize="11" fontWeight="700">Stock? On it!</text>
-    <circle cx="89" cy="52" r="3" fill="var(--hero-star)" /><circle cx="187" cy="99" r="4" fill="var(--hero-star)" />
+function GuardMark() {
+  const clipId = useId();
+  const shield = 'M24 2 44 10v16c0 11-8 19-20 26C12 45 4 37 4 26V10Z';
+  return <svg className="brand-mark" viewBox="0 0 48 54" aria-hidden="true">
+    <defs><clipPath id={clipId}><path d={shield} /></clipPath></defs>
+    <g clipPath={`url(#${clipId})`}>
+      <path className="brand-flag-field" d={shield} />
+      <path className="brand-flag-border" d="M19 0v54M0 22h48" />
+      <path className="brand-flag-cross" d="M19 0v54M0 22h48" />
+    </g>
+    <path className="brand-shield" d={shield} />
   </svg>;
 }
 
-function AvailabilityOverview({ medicines, cases, selected, busy, onSelect, onAssess }: { medicines: Workspace['medicines']; cases: SupplyCase[]; selected: string | null; busy: boolean; onSelect: (id: string) => void; onAssess: (id: string) => void }) {
+function AccountIdentity({ workspace }: { workspace: Workspace | null }) {
+  const mode = workspace?.runtime.profile === 'Azure Live' ? 'entra'
+    : workspace?.runtime.profile === 'Local Development + Replay' ? 'replay' : 'unknown';
+  const label = mode === 'entra' ? 'Microsoft Entra ID' : mode === 'replay' ? 'Local development session' : 'Identity not confirmed';
+  const detail = mode === 'entra' ? 'Tenant-restricted sign-in'
+    : mode === 'replay' ? 'Replay identity; Entra ID sign-in is on the hosted app' : 'Waiting for account information';
+  return <section className="account-identity" aria-label="Current account">
+    <div className="account-avatar" aria-hidden="true">{workspace?.user.name.trim().slice(0, 1).toUpperCase() ?? '?'}</div>
+    <div className="account-details"><strong>{workspace?.user.name ?? 'Connecting to workspace'}</strong>{workspace?.user.email && <span>{workspace.user.email}</span>}</div>
+    <div className={`identity-status ${mode}`} data-authentication={mode}><span className="identity-badge"><Icon name={mode === 'entra' ? 'shield' : 'info'} />{label}</span><small>{detail}</small></div>
+  </section>;
+}
+
+type IconName = 'shield' | 'overview' | 'stock' | 'cases' | 'refresh' | 'info' | 'warning' | 'check' | 'document' | 'arrow';
+
+function Icon({ name }: { name: IconName }) {
+  const paths: Record<IconName, React.ReactNode> = {
+    shield: <><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z" /><path d="m8 12 3 3 5-6" /></>,
+    overview: <><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" /></>,
+    stock: <><path d="m12 3 9 5v9l-9 5-9-5V8zM3 8l9 5 9-5M12 13v9M7.5 5.5l9 5" /></>,
+    cases: <><rect x="5" y="5" width="14" height="16" rx="2" /><rect x="9" y="3" width="6" height="4" rx="1" /><path d="M9 12h6M9 16h4" /></>,
+    refresh: <><path d="M20 7v5h-5M4 17v-5h5" /><path d="M6 6a8 8 0 0 1 14 6M18 18A8 8 0 0 1 4 12" /></>,
+    info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7v.1" /></>,
+    warning: <><path d="m12 3 10 18H2zM12 9v5M12 17v.1" /></>,
+    check: <><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></>,
+    document: <><path d="M14 3H5v18h14V8zM14 3v5h5M8 12h8M8 16h6" /></>,
+    arrow: <><path d="M5 12h14M13 6l6 6-6 6" /></>,
+  };
+  return <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
+}
+
+function DashboardStock({ medicines, onForecast }: { medicines: Workspace['medicines']; onForecast: (id: string) => void }) {
+  const [search, setSearch] = useState('');
+  const filtered = medicines.filter(item => `${item.product.name} ${item.product.code}`.toLowerCase().includes(search.toLowerCase()));
+  return <details className="stock-disclosure">
+    <summary><strong>Medicine stock</strong><span>{medicines.length} medicines · detailed stock figures and forecasts</span></summary>
+    <section className="panel dashboard-stock-panel" aria-labelledby="stock-snapshot-title">
+      <div className="dashboard-panel-heading"><h2 id="stock-snapshot-title">Medicine stock</h2><span className="count">{medicines.length} monitored</span></div>
+      <label htmlFor="stock-search">Find a medicine</label><input id="stock-search" type="search" value={search} onChange={event => setSearch(event.target.value)} />
+      <div className="dashboard-stock-head" aria-hidden="true"><span>Medicine / strength</span><span>Available</span><span>Days of cover</span><span>Forecast signal</span></div>
+      {medicines.length === 0 ? <p className="empty">No synthetic medicine snapshots are available.</p> : <div className="dashboard-stock-list" role="group" aria-label="Medicine stock overview">
+        {filtered.length === 0 && <p className="empty">No medicines match your search.</p>}
+        {filtered.map(item => {
+          const coverDays = item.stock.dailyDemand > 0 ? item.stock.onHand / item.stock.dailyDemand : Number.POSITIVE_INFINITY;
+          const shortage = item.outlook.forecast.find(week => week.netStock <= 0);
+          const risk = shortage && shortage.week <= 8 ? 'high' : shortage ? 'moderate' : 'low';
+          return <button key={item.id} type="button" className="dashboard-stock-row" onClick={() => onForecast(item.id)} aria-label={`${item.product.name}, ${item.stock.onHand.toLocaleString('en-GB')} units available, ${Number.isFinite(coverDays) ? `${coverDays.toFixed(1)} days stock cover` : 'no current usage'}, ${shortage ? `forecast shortage in ${shortage.week} weeks` : 'no forecast shortage in 26 weeks'}. Open forecast.`}>
+            <span className="dashboard-medicine"><strong>{item.product.name}</strong><small>{item.product.code} · {item.product.strength}</small></span>
+            <span className="dashboard-cell" data-label="Available"><strong>{item.stock.onHand.toLocaleString('en-GB')}</strong><small>units</small></span>
+            <span className="dashboard-cell" data-label="Stock cover"><strong>{Number.isFinite(coverDays) ? coverDays.toFixed(1) : '—'}</strong><small>{Number.isFinite(coverDays) ? 'days' : 'no usage'}</small></span>
+            <span className="dashboard-risk" data-label="Forecast"><Badge status={risk} /><small>{shortage ? `In ${shortage.week} weeks` : 'No shortfall'}</small><Icon name="arrow" /></span>
+          </button>;
+        })}
+      </div>}
+      {medicines.length > 0 && <div className="dashboard-ledger-footer"><p>Stock cover excludes deliveries; forecast signals include them.</p><button type="button" className="text-link" onClick={() => onForecast(medicines[0].id)}>Explore forecasts <Icon name="arrow" /></button></div>}
+    </section>
+  </details>;
+}
+
+function AvailabilityOverview({ medicines, cases, selected, busy, horizon, onHorizon, onSelect, onAssess }: { medicines: Workspace['medicines']; cases: SupplyCase[]; selected: string | null; busy: boolean; horizon: number; onHorizon: (value: number) => void; onSelect: (id: string) => void; onAssess: (id: string) => void }) {
   const current = medicines.find(item => item.id === selected) ?? medicines[0];
-  const [horizon, setHorizon] = useState(13);
 
   return <section className="panel availability-panel" aria-labelledby="availability-title">
     <div className="availability-heading">
@@ -125,7 +276,6 @@ function AvailabilityOverview({ medicines, cases, selected, busy, onSelect, onAs
       <span className="pill neutral">Synthetic case data</span>
     </div>
     {medicines.length === 0 ? <div className="empty">No synthetic medicine snapshots are available.</div> : <>
-      <PortfolioChart medicines={medicines} selected={current?.id ?? null} horizon={horizon} onHorizon={setHorizon} onSelect={onSelect} />
       <div className="availability-content">
       <div className="availability-list" role="group" aria-label="Medicine stock snapshots">
         <div className="availability-guide"><strong>Today vs the weeks ahead</strong><p>Stock lasts assumes no more deliveries. Forecast shortage includes planned deliveries and changing demand, so it can be much later.</p></div>
@@ -143,13 +293,14 @@ function AvailabilityOverview({ medicines, cases, selected, busy, onSelect, onAs
           </button>;
         })}
         <div className="availability-footnote"><strong>Warning key:</strong> High = forecast shortage within 8 weeks; Moderate = within 9–26 weeks; Low = none within 26 weeks. These are timing categories, not clinical severity or probabilities. Select a medicine for the calculation and charts. All figures are synthetic inventory units, not milligrams, patient counts or prescribing doses.</div>
+        <PortfolioChart medicines={medicines} selected={current?.id ?? null} horizon={horizon} onHorizon={onHorizon} onSelect={onSelect} />
       </div>
-      {current && <StockRunway item={current} horizon={horizon} onHorizon={setHorizon} busy={busy} assessed={cases.some(item => item.product.code === current.id)} onAssess={onAssess} />}
+      {current && <StockRunway item={current} horizon={horizon} onHorizon={onHorizon} busy={busy} assessed={cases.some(item => item.product.code === current.id)} onAssess={onAssess} />}
     </div></>}
   </section>;
 }
 
-const medicineColours = ['#55e2c8', '#ffb36b', '#b7a0ff', '#ff8994', '#87bcff', '#e5dc6b'];
+const medicineColours = ['#a3432a', '#356a70', '#725583', '#8b641c', '#355b96', '#4f6c3c'];
 
 function PortfolioChart({ medicines, selected, horizon, onHorizon, onSelect }: { medicines: Workspace['medicines']; selected: string | null; horizon: number; onHorizon: (value: number) => void; onSelect: (id: string) => void }) {
   const series = medicines.map(item => [item.stock.onHand, ...item.outlook.forecast.slice(0, horizon).map(week => week.netStock)]);
@@ -210,13 +361,13 @@ function StockRunway({ item, horizon, onHorizon, busy, assessed, onAssess }: { i
     <p className="runway-note">Highlighted: 6–8-week warning window. Below zero = cumulative unmet units, not physical negative stock. Stock shading is a stress envelope, not a probability.</p>
     <details className="forecast-evidence"><summary>Forecast evidence, deliveries and limitations</summary>
       <h4>Units needed each week: history and forecast</h4>
-      <p>Left of Now: six months of recorded synthetic usage. Right of Now: estimated future usage. A rising line means more units are expected to be needed each week.</p>
+      <p>Left of Now: {outlook.history.length} weeks of recorded generated usage. Right of Now: estimated future usage. A rising line means more units are expected to be needed each week.</p>
       <OutlookChart title={`Weekly demand history and forecast for ${item.product.name}`} values={[...outlook.history.map(week => week.demand), ...future.map(week => week.demand)]}
         lower={[...outlook.history.map(week => week.demand), ...future.map(week => week.demandLow)]}
-        upper={[...outlook.history.map(week => week.demand), ...future.map(week => week.demandHigh)]} split={25}
-        labels={[[0, '25 weeks ago'], [25, 'Now'], [25 + horizon, `In ${horizon} weeks`]]} />
+        upper={[...outlook.history.map(week => week.demand), ...future.map(week => week.demandHigh)]} split={outlook.history.length - 1}
+        labels={[[0, `${outlook.history.length - 1} weeks ago`], [outlook.history.length - 1, 'Now'], [outlook.history.length - 1 + horizon, `In ${horizon} weeks`]]} />
       <div className="chart-legend"><span><i className="legend-stock" />History / fitted forecast</span><span>Shading: demand range estimate</span></div>
-      <p>Fitted demand trend: {outlook.weeklyTrend.toLocaleString('en-GB')} units/week. Training window: {date(outlook.history[0].weekEnding)} to {date(outlook.asOf)}.</p>
+      <p>Method: {outlook.method}. Weekly demand change: {outlook.weeklyTrend.toLocaleString('en-GB')} units/week. History window: {date(outlook.history[0].weekEnding)} to {date(outlook.asOf)}.</p>
       <p>Rolling-origin backtest: lower weighted absolute percentage error is better. Baseline repeats the last observed weekly demand. Each fit uses only observations before its test origin.</p>
       <table><thead><tr><th>Ahead</th><th>Tests</th><th>Fitted error</th><th>Baseline error</th></tr></thead><tbody>{outlook.backtests.map(test => <tr key={test.horizonWeeks}><td>{test.horizonWeeks} weeks</td><td>{test.origins}</td><td>{test.modelWape}%</td><td>{test.baselineWape}%</td></tr>)}</tbody></table>
       <p>{outlook.limitations} This is a small statistical learning demonstrator, not a validated clinical or production forecasting system. The existing case assessment still uses its separate snapshot rules.</p>
@@ -248,7 +399,7 @@ function OutlookChart({ title, values, lower, upper, labels, split, warningWindo
   </svg>;
 }
 
-function CaseWorkspace({ item, busy, note, setNote, act }: { item: SupplyCase; busy: boolean; note: string; setNote: (value: string) => void; act: (operation: () => Promise<unknown>) => Promise<void> }) {
+function CaseWorkspace({ item, busy, note, setNote, act, datasetReleaseId }: { item: SupplyCase; busy: boolean; note: string; setNote: (value: string) => void; act: (operation: () => Promise<unknown>) => Promise<void>; datasetReleaseId?: string | null }) {
   const [detailTab, setDetailTab] = useState<'findings' | 'drafts'>('findings');
   const isRunning = running(item);
   const approved = item.approval?.status.toLowerCase() === 'approved';
@@ -263,7 +414,7 @@ function CaseWorkspace({ item, busy, note, setNote, act }: { item: SupplyCase; b
       {item.error && <div className="error" role="alert">{item.error}</div>}
     </section>
     <section className="panel">
-      <div className="detail-tabs">{(['findings', 'drafts'] as const).map(id => <button key={id} className={detailTab === id ? 'active' : ''} onClick={() => setDetailTab(id)}>{id === 'findings' ? 'Recommendation details' : 'Message drafts'}</button>)}</div>
+      <div className="detail-tabs" role="group" aria-label="Case detail view">{(['findings', 'drafts'] as const).map(id => <button key={id} aria-pressed={detailTab === id} className={detailTab === id ? 'active' : ''} onClick={() => setDetailTab(id)}>{id === 'findings' ? 'Recommendation details' : 'Message drafts'}</button>)}</div>
       {detailTab === 'findings' && <div className="findings">
         <div className="findings-metrics"><div><span>Shortage outlook</span><strong>{item.forecast?.risk ?? 'Not assessed'}</strong><small>{item.forecast ? `About ${item.forecast.daysUntilStockout.toFixed(0)} days of stock at current demand` : 'Run an assessment for a recommendation'}</small></div><div><span>Priority</span><strong>{item.criticality?.level ?? 'Not assessed'}</strong><small>Operational prioritisation only; not a clinical decision.</small></div></div>
         {item.criticality && <ul className="factors">{item.criticality.factors.map(factor => <li key={factor}>{factor}</li>)}</ul>}
@@ -280,12 +431,11 @@ function CaseWorkspace({ item, busy, note, setNote, act }: { item: SupplyCase; b
         {item.approval?.by && item.approval.at && <p className="muted">Decision by {item.approval.by} · {fmt(item.approval.at)} · {item.approval.note}</p>}
       </> : <p className="muted">Run an investigation first. A reviewer cannot approve a missing proposal.</p>}
       {item.receipt && <div className="receipt"><strong>✓ Simulated execution receipt</strong><code>{item.receipt.id}</code><span>{fmt(item.receipt.at)} · No real stock movement or external communication.</span></div>}
-      <details><summary>Test an updated stock snapshot</summary><p>This demonstration replaces the sample stock information and removes the previous recommendation so it can be reviewed again.</p><button className="button secondary" disabled={busy || isRunning || !!item.receipt} onClick={() => void act(() => invalidate(item))}>Update demonstration snapshot</button></details>
+      <details><summary>Refresh case evidence</summary><p>This loads the configured source's current facts and removes the previous recommendation so it can be reviewed again. The dataset itself is not changed.</p><button className="button secondary" disabled={busy || isRunning || !!item.receipt} onClick={() => void act(() => invalidate(item, datasetReleaseId))}>Refresh from current dataset</button></details>
     </section>
   </>;
 }
 
 function Badge({ status }: { status: string }) { return <span className={`pill ${statusTone(status)}`}>{readable(status)}</span>; }
-function Stat({ label, value, note }: { label: string; value: number; note: string }) { return <article className="stat"><span>{label}</span><strong>{value}</strong><small>{note}</small></article>; }
-function EvidenceList({ item }: { item: SupplyCase }) { return <div className="evidence-list">{item.evidence.length === 0 ? <p className="muted">No supporting information captured.</p> : item.evidence.map(row => <div key={row.id}><span className="document-icon">▤</span><div><strong>{row.label}</strong><small>{row.source} · captured {fmt(row.at)}</small></div></div>)}</div>; }
+function EvidenceList({ item }: { item: SupplyCase }) { return <div className="evidence-list">{item.evidence.length === 0 ? <p className="muted">No supporting information captured.</p> : item.evidence.map(row => <div key={row.id}><span className="document-icon"><Icon name="document" /></span><div><strong>{row.label}</strong><small>{row.source} · captured {fmt(row.at)}</small></div></div>)}</div>; }
 function message(reason: unknown): string { return reason instanceof Error ? reason.message : 'Unexpected failure. Refresh before retrying; no action is confirmed.'; }
