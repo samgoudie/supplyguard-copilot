@@ -1,5 +1,77 @@
 # SupplyGuard reversible pause and resume
 
+## Scenario rollout checkpoint - 27 October 2026
+
+The owner stopped for the night after the one approved hosted acceptance attempt.
+No further diagnostic resume or paid retry was approved. At **19:49 UTC**, an independent
+ARM read confirms the existing Sweden Central F2 `fabsgdevdef4` is **Paused**.
+`ScenarioRunner__Enabled=false`; validated private history remains available.
+The failed run is terminal, `ownsCapacity=false`, with no result hash.
+At 19:52 UTC the existing Web/Function apps are independently confirmed **Running**;
+they were not stopped in this checkpoint. The verified session-specific local API
+process was stopped; preview/tunnel ports 5221, 5223 and 5231 have no listeners.
+App Service plan, SQL, storage/networking and any smoothed-usage settlement charges remain;
+pausing Fabric is not a claim that the whole application costs nothing.
+
+The deployed front page now leads with red urgent priorities and amber alerts; detailed
+stock is lower and collapsed. The separate `/simulations` page, original Nordic shell,
+flag, mountain banner and chatbot are present. Hosted chat remains `notConnected`.
+Do not roll back to the older API/backend or redeploy an older UI to resume.
+
+The actual app managed identity passed capacity/notebook/job reads, a private scenario
+Blob write/read, and an unchanged baseline-pointer check while F2 was paused. The dedicated
+scenario notebook is `ba655025-a7ee-41d5-9c38-6540f8ab2e45`; do not overwrite the baseline
+generator `104326f7-54e8-4bd5-8e79-f8cc78375884`. Creating the new item required a brief
+bounded activation followed by a confirmed pause; no Spark job was submitted in that setup.
+
+The one accepted test used Paracetamol `MED-2057`, 100% receipts disruption for exactly
+30 days, against the unchanged 27 October baseline:
+
+- Run: `f3a08c9f47964080b2177d2fb2909eec`.
+- Fabric job: `828e3397-e639-4cf6-b1fa-6ad1793f9965`.
+- Spark root activity: `252c4a9d-c215-4e8e-b3ab-69e42f1b6db3`.
+- Ended Failed at 19:25:18 UTC, `System_Cancelled_Session_Statements_Failed`.
+- The workflow confirmed terminal failed state/ownership release at 19:26:48 UTC;
+  an independent monitor confirmed F2 Paused at 19:26:54 UTC.
+
+The underlying cell exception is **not known**. Detailed notebook execution and Livy
+endpoints returned `CapacityNotActive` after pause. Do not silently resume to inspect them,
+invent a root cause or treat this as a completed comparison. No successful result or
+scenario Delta/manifest publication has been accepted.
+Authenticated run history at 19:52 UTC contains only this terminal failed run and no
+unfinished scenario or retained capacity owner.
+
+At 19:49 UTC authenticated workspace remains HTTP 200 on
+`sg-0667964d8b39cb8abea40f9c`, payload SHA-256
+`7ccd5076f71199793ad4adb6c695e145ae5963409fa9ecae0c630a684681c723`.
+Case fingerprint remains
+`aaadf70326e6843968797fbbc191e867eae101ea23d33645308f70d645de3584`;
+user fingerprint remains
+`d13129bd70b471fcdeaa31d2e8b9e29994a87d4b5454a1ac3160d7b07599db15`.
+The original v5 simulated receipt `sim-ef8f55ea3e844c9092843207936be0f4` is intact.
+Baseline observations still expire at **28 October 00:00 UTC**, not 24 hours after
+the scenario or deployment. No refresh or recurring work was created.
+
+### Continue another day
+
+Read this checkpoint and the latest deployment record first. Keep new runs disabled.
+Preserve the deployed API/Function packages and main's reconciled foundation/UI source.
+First seek current approval for any paid work; yesterday's single-run approval is used.
+Recheck Spark on-demand and capacity overage explicitly Off before any attestation.
+Use read-only persisted diagnostics where possible; if active capacity is required,
+obtain a bounded diagnostic window and any corrected retry approval before resuming.
+Another-day operational acceptance also needs a fresh current-dated baseline through the
+unchanged validated publication workflow; its current release will have expired.
+Do not change SQL tiers/authentication, create other compute, alter cases or schedule refresh.
+Ensure the existing F2 pauses after every approved bounded workflow, including failures.
+
+Evidence and exact rollback packages are retained at:
+
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\scenario-hosted-20261027`
+
+See the [deployment record](azure-deployment.md#executive-dashboard-and-scenario-rollout---27-october-2026)
+for package IDs, hashes, scoped grants and recovery details.
+
 ## Resume and fresh publication - 27 October 2026
 
 The owner authorised restarting the existing Web/Function apps and one fresh,

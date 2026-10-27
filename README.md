@@ -4,9 +4,9 @@
 
 SupplyGuard separates five specialist capabilities from the authority to act: investigate a shortage, inspect evidence, review a version-bound proposal, then explicitly execute a **simulation**. Deterministic code calculates inventory cover, synthetic criticality, compatibility and allocations; the Live adapter supports bounded model tool selection.
 
-**Current status (27 October 2026, 16:43 UTC):** The existing Web and Function apps are running again, with the approved Nordic blend unchanged. One current-dated Fabric publication completed and F2 is independently confirmed paused afterwards. Authenticated workspace/readiness and source provenance pass for 50 generated medicines, 156 history weeks and 26 forecast weeks. Saved case versions/receipt are retained. The chatbot opens but live answers remain unavailable until a conversational Fabric data agent is connected. Today's observations expire at **28 October 00:00 UTC**; no automatic refresh exists. See [resume evidence](docs/weekend-mode.md#resume-and-fresh-publication---27-october-2026). Production compliance has not been established.
+**Current status (27 October 2026, 19:49 UTC):** The executive dashboard and separate simulations page are deployed, preserving the Nordic blend, flag, mountain banner and chatbot. Hosted identity/private-storage preflight passed, but the single approved Fabric scenario job failed inside Spark; **new scenario runs are disabled** pending diagnosis. F2 is independently **Paused** and the failed run has released capacity ownership. The operational baseline and existing case/user fingerprints are unchanged. Today's observations expire at **28 October 00:00 UTC**; no automatic refresh exists. Live chat remains `notConnected`. See the [overnight checkpoint](docs/weekend-mode.md#scenario-rollout-checkpoint---27-october-2026). Production compliance has not been established.
 
-**Latest UI release (26 October 2026, 22:15 UTC):** The compact dashboard now has the dark Norwegian sidebar, static aurora backdrop, copper accents, flag and supplied mountain banner. The chatbot, identity, routes and current Fabric provenance/release-bound case operations are preserved. Only frontend static files were deployed; all 86 non-frontend files were confirmed unchanged before the intentional runtime pause. See [release evidence](docs/azure-deployment.md#nordic-blend-and-overnight-pause---26-october-2026).
+**Latest UI release (27 October 2026):** Red urgent priorities, amber alerts, human review and portfolio coverage now lead the front page; detailed stock is collapsed lower down. `/simulations` separates pandemic/logistics what-if runs from case-action receipts. Existing identity, routes, provenance and release-bound case operations remain. This release extends the API and existing Function host, unlike the earlier frontend-only Nordic rollout. See [deployment and acceptance evidence](docs/azure-deployment.md#executive-dashboard-and-scenario-rollout---27-october-2026).
 
 **Fabric foundation (deployed and connected):** The approved Sweden Central F2, dedicated workspace, Lakehouse, generation notebook and private Blob endpoint are operational. The 27 October release contains 1,542,637 records across 14 Delta tables: 50 products, 10 fictional sites, five fictional suppliers and 1,095 daily observations. The approximately 1.1 MB serving copy is published to existing private Azure storage. F2 was paused after publication; the website reads that copy without running Fabric compute. See [data, costs and boundaries](docs/fabric-extension.md). The [original target diagram](docs/architecture/supplyguard-fabric-target.png) includes future reporting/pipeline capabilities and is not the current deployment inventory.
 
@@ -66,9 +66,9 @@ In hosted **Live**, chat is explicitly unavailable until a published Fabric data
 
 Local HTTP checks: `C:\src\supplyguard-copilot\scripts\Test-Chat.ps1 -BaseUri http://127.0.0.1:5192` against a separately started, isolated Development + Replay instance on that port. The script rejects non-local targets and verifies that chat leaves case state unchanged.
 
-### Local implementation: executive priorities and Fabric what-if runs
+### Executive priorities and Fabric what-if runs
 
-The next dashboard revision leads with **red urgent issues**, **amber alerts**, human
+The deployed dashboard leads with **red urgent issues**, **amber alerts**, human
 review and portfolio coverage, with an evidence-linked priority worklist. Each medicine
 is counted once at its highest operational severity; this is not clinical prioritisation.
 Detailed medicine stock is searchable and collapsed lower on the page.
@@ -76,9 +76,10 @@ Detailed medicine stock is searchable and collapsed lower on the page.
 The new `/simulations` page separates hypothetical pandemic-demand and 30-day
 logistics-outage runs from existing recorded case-action receipts. Inputs, immutable
 baseline ID/hash, separate Fabric outputs, comparisons, run history and compute consent
-are implemented. The dedicated Fabric notebook/permissions/connection are **not deployed
-or validated**; Run remains disabled by default and no local fallback claims Fabric
-execution. This work has not changed the live app or resumed paid compute.
+are implemented. The dedicated notebook and scoped permissions are deployed, and the
+actual managed-identity/private-storage preflight passed. The one live scenario failed
+inside Spark, so **new runs are disabled**; history remains readable and F2 is Paused.
+There is no verified successful hosted scenario result and no local fallback.
 See [scenario behaviour, local checks and hosted connection gates](docs/scenario-planning.md).
 
 ### Long-range forecasting (deployed 16 October 2026)

@@ -1,6 +1,23 @@
 # SupplyGuard executive dashboard and Fabric scenario planning
 
-Status: Validated
+Status: Deployed - scenario acceptance failed; new paid runs disabled
+
+## Latest execution checkpoint - 27 October 2026, 19:49 UTC
+
+The executive dashboard, simulations page, API and existing Function-host extension are
+deployed. Actual managed-identity/private-storage preflight passed. The single approved
+Fabric job `828e3397-e639-4cf6-b1fa-6ad1793f9965` failed inside Spark with
+`System_Cancelled_Session_Statements_Failed`; the underlying cell error is not known.
+No successful hosted scenario output is claimed. The run is terminal failed and has
+released capacity ownership; independent ARM confirms F2 Paused.
+
+The owner stopped for the night instead of approving further paid diagnostics/retry.
+`ScenarioRunner__Enabled=false`, history connected, no recurring work. The operational
+baseline/case/user fingerprints and receipt are unchanged. Do not re-enable or resume
+for diagnostics without fresh approval and current billing-control checks.
+See `docs\azure-deployment.md` and `docs\weekend-mode.md` for exact release, rollback,
+role, failure and next-day freshness records. The following validation/proposal sections
+are retained as the predeployment record, not a claim that paid acceptance passed.
 
 ## Scope
 

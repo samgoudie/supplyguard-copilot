@@ -2,12 +2,18 @@
 
 ## Implementation and deployment boundary
 
-This feature is implemented and locally verified, not yet deployed. On 27 October 2026,
-the owner approved a dedicated notebook, required scoped permissions, deployment to the
-existing apps and one bounded paid acceptance test. Delivery proceeds disabled first,
-then verifies hosted identity/storage before enabling execution; F2 must end Paused.
-The existing live baseline, cases, chat and approved Nordic design have not been changed
-by this development work. The separate SupplyGuard resume worktree remains intact.
+The dashboard, simulations page, API and existing Function-host extension were deployed
+on 27 October 2026 under the owner's explicit approval. The dedicated notebook and scoped
+permissions are present, and hosted managed-identity/private-storage preflight passed.
+The single paid acceptance job failed inside Spark with
+`System_Cancelled_Session_Statements_Failed`; its underlying cell error is not yet known.
+F2 was paused automatically, the run is terminal with capacity ownership released, and
+**new submissions are disabled**. No successful hosted result or Delta publication is
+claimed. History remains connected. See the [deployment record](azure-deployment.md#executive-dashboard-and-scenario-rollout---27-october-2026).
+
+The operational release, case/user fingerprints and original receipt are unchanged.
+The Nordic shell, flag, mountain banner and chatbot are retained. Source was reconciled
+to main through PR #1; later operational records are a separate follow-up.
 
 The front page prioritises urgent operational issues, alerts and human review. Red means
 a medicine has no stock recorded or an unresolved critical assessment. Amber means an
@@ -115,11 +121,12 @@ It is a deliberately fail-closed manual recovery path, not a guarantee of zero b
 time under an unrecoverable network/host failure. Monitor critical workflow logs and
 non-terminal/cleanup states before enabling this in the hosted app.
 
-## Hosted connection gates: still required
+## Hosted connection gates and current acceptance state
 
 New runs are disabled by default. Local Replay never claims it ran Fabric.
-The configuration endpoint reports **Fabric scenario runner not connected** and no
-fabricated empty persisted history or simulated success replaces the missing connection.
+An unconfigured deployment reports **Fabric scenario runner not connected**; the current
+hosted deployment instead reports **New scenario runs are disabled**, with history
+available. Neither state fabricates a successful result.
 
 Before enabling, separately approve and validate:
 
@@ -148,9 +155,14 @@ Before enabling, separately approve and validate:
    baseline pointer, case data and auth controls. Do not mark the connection validated merely
    because local tests passed.
 
-Azure state, tenant permissions, actual notebook execution and paid end-to-end cleanup
-have **not** been exercised for this new runner during local implementation.
-No automatic schedule, capacity increase or new paid resource is included.
+The 27 October hosted test exercised API/Function dispatch, managed-identity submission,
+idempotent retry, changed-input rejection and failure cleanup to confirmed F2 Paused.
+The notebook's three cells, parameter tag and engine/wrapper source were independently
+read back and matched the approved source. Successful output remains unverified because
+the only Spark job failed. After pausing, detailed execution/Livy diagnostics returned
+`CapacityNotActive`; do not guess the underlying cell failure. Any further paid diagnostic
+window or corrected retry requires fresh owner approval. No automatic schedule, capacity
+increase or new compute service is included.
 
 ## Local checks
 

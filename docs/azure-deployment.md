@@ -1,5 +1,75 @@
 # Azure deployment record
 
+## Executive dashboard and scenario rollout - 27 October 2026
+
+The owner approved deployment to the existing apps, one dedicated scenario notebook,
+required scoped permissions and one bounded paid F2 test. Source checkpoint `ea50722`
+was reconciled with the complete baseline foundation and merged to main through PR #1
+at `b30b94e`. Production source matches that checkpoint; operational records follow
+separately. No Bicep provisioning, SQL tier/authentication change, baseline publication
+or case action was part of this deployment.
+
+The executive dashboard and `/simulations` page are live, with the approved Nordic shell,
+flag, mountain banner and chatbot preserved. Actual operational counts at acceptance were
+5 urgent medicines, 6 alert medicines and complete 26-week coverage for 50 medicines.
+Medicine stock is collapsed below the priority worklist.
+
+| Surface | Authoritative result |
+|---|---|
+| API/frontend OneDeploy | `5d5cf92d-c641-4cc2-bd96-df7f7295dc0e`, status 4, complete true, 19:06:51 UTC |
+| Function OneDeploy | `25469f3d-68fd-4c10-9f57-818b60e4569f`, status 4, 19:04:18 UTC; all six functions registered |
+| API release package | SHA-256 `29a10c64a097124b26bef96668d0830ba80b825fa331bf04a716a87e0a1a78d5` |
+| Function release package | SHA-256 `e5aa90b45b6c0f311452aab8ee32c531f1fffdb87ac436a740bbea7325c755b4` |
+| Static assets | `index-CPVJ2dOL.js`, `index-Vwdaa3C6.css`; original `norway-fjord-C66y0MhZ.jpg` |
+| Dedicated what-if notebook | `ba655025-a7ee-41d5-9c38-6540f8ab2e45`, `SupplyGuardWhatIf`; three cells, parameter tag, Lakehouse and exact engine/wrapper source read back |
+| Managed-identity preflight | HTTP 200 at 19:15:51 UTC; ARM/notebook/job reads, private Blob write/read and unchanged baseline pointer; F2 Paused, no active jobs |
+| Billing portal | Spark on-demand Off at 19:09:17 UTC; overage Off/0 CUhr at 19:09:58 UTC, disabled threshold input; no switch changed |
+
+Both deployments used Microsoft Entra authentication; SCM basic publishing remains false.
+The API received custom role `SupplyGuard Scenario Capacity Operator`
+(`55e30e68-3c66-448a-9c99-6b1be3c399b6`), with read/resume/suspend only, assigned at the exact
+existing F2 resource. Fabric workspace Contributor is the minimum documented execution
+role and permits item editing within this dedicated workspace. Existing Blob permissions
+were reused; no tenant-wide service-principal or network/authentication policy was broadened.
+
+Recovery was captured before replacing code. The exact active Function package was
+`0d9793f1-0258-470a-b4e7-58b7133ecca2.zip`, 27,084,175 bytes, SHA-256
+`ec95966e1204f06a15ce9f5e211df813407bc3b35ad12225929a6858d0b04467`.
+A separately approved temporary operator Blob Reader assignment at only the private
+deployment container enabled its backup through an authenticated existing-app SSH tunnel;
+that exact grant was removed and its absence verified. No storage keys/public access
+were enabled. The API rollback ZIP is 10,800,856 bytes; both original settings exports
+are encrypted with Windows DPAPI in the session evidence folder.
+
+Fabric required active capacity to create/read the dedicated notebook definition.
+The bounded item-setup activation ended Paused without submitting Spark work.
+The subsequent accepted scenario was run `f3a08c9f47964080b2177d2fb2909eec`,
+job `828e3397-e639-4cf6-b1fa-6ad1793f9965`: Paracetamol, 30 days of 100% receipts
+disruption, baseline `sg-0667964d8b39cb8abea40f9c`. Identical submission retry returned
+the same run/job; changed inputs returned 409, with only one scenario job present.
+
+**Acceptance did not pass.** Spark ended Failed at 19:25:18 UTC with
+`System_Cancelled_Session_Statements_Failed`. The underlying cell exception is unknown.
+No verified result/Delta manifest is claimed. Detailed execution/Livy reads after pausing
+returned `CapacityNotActive`, so further paid diagnosis was not attempted without approval.
+The workflow correctly finalized the failed run, released capacity ownership and paused F2.
+Independent ARM monitoring confirmed Paused at 19:26:54 UTC and again at 19:49 UTC.
+
+`ScenarioRunner__Enabled=false`; `PermissionsValidated=true` preserves history/cleanup.
+The billing attestation expires at 28 October 00:00 UTC and is not authority for another
+operator-triggered run after the owner's overnight stop. Web/Function app resources were
+not intentionally stopped. No recurring refresh or scenario schedule exists.
+
+Authenticated 19:49 UTC verification found the unchanged baseline payload hash, case/user
+fingerprints and original simulated receipt. Workspace, scenario history/configuration and
+chat configuration return 200. Hosted chat remains `available=false`, `mode=notConnected`;
+the dialog and prompts are intact, but a conversational data agent is still outstanding.
+Baseline freshness remains **28 October 00:00 UTC**, independent of scenario/deployment time.
+See the [overnight checkpoint](weekend-mode.md#scenario-rollout-checkpoint---27-october-2026).
+
+Evidence folder:
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\scenario-hosted-20261027`.
+
 ## Operational resume without redeployment - 27 October 2026
 
 Started the existing Web and Function apps at the owner's request and published one
