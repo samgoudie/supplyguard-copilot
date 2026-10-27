@@ -66,12 +66,16 @@ export function buildOperationalSummary(workspace: Pick<Workspace, 'medicines' |
       caseId: item.id,
     });
   }
-  const missingForecasts = workspace.medicines.filter(medicine => !medicine.outlook.forecast.some(week => week.week > 0));
+  const missingForecasts = workspace.medicines.filter(medicine => {
+    const forecast = medicine.outlook.forecast;
+    return forecast.length !== 26 || new Set(forecast.map(week => week.week)).size !== 26 ||
+      forecast.some(week => !Number.isInteger(week.week) || week.week < 1 || week.week > 26 || !Number.isFinite(week.netStock));
+  });
   for (const medicine of missingForecasts) issues.push({
     id: `missing-${medicine.id}`,
     severity: 'warning',
-    title: `${medicine.product.name}: forecast unavailable`,
-    detail: 'No future forecast is available. A shortage risk cannot be ruled out from this snapshot.',
+    title: `${medicine.product.name}: forecast incomplete or unavailable`,
+    detail: 'A complete 26-week forecast is not available. A shortage risk cannot be ruled out from this snapshot.',
     medicineId: medicine.id,
   });
   const pendingCases = activeCases.filter(item => item.status === 'awaitingApproval'

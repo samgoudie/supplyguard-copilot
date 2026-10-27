@@ -205,7 +205,22 @@ test('empty and missing forecasts cannot be reported as complete coverage', () =
   const missing = buildOperationalSummary({ medicines: [item], cases: [] }, now);
   assert.equal(missing.hasCompleteForecasts, false);
   assert.equal(missing.warningCount, 1);
-  assert.match(missing.issues[0].title, /forecast unavailable/);
+  assert.match(missing.issues[0].title, /forecast incomplete or unavailable/);
+});
+
+test('partial, duplicated and non-finite weeks cannot imply complete 26-week coverage', () => {
+  const partial = medicine('MED-1', null);
+  partial.outlook.forecast = partial.outlook.forecast.slice(0, 1);
+  const duplicate = medicine('MED-2', null);
+  duplicate.outlook.forecast[25].week = 1;
+  const invalid = medicine('MED-3', null);
+  invalid.outlook.forecast[0].netStock = Number.NaN;
+  for (const item of [partial, duplicate, invalid]) {
+    const result = buildOperationalSummary({ medicines: [item], cases: [] }, now);
+    assert.equal(result.hasCompleteForecasts, false);
+    assert.equal(result.warningCount, 1);
+    assert.equal(result.alerts[0].primary.id, `missing-${item.id}`);
+  }
 });
 
 test('a complete no-shortfall snapshot has no manufactured supply warnings', () => {

@@ -4,21 +4,21 @@
 
 SupplyGuard separates five specialist capabilities from the authority to act: investigate a shortage, inspect evidence, review a version-bound proposal, then explicitly execute a **simulation**. Deterministic code calculates inventory cover, synthetic criticality, compatibility and allocations; the Live adapter supports bounded model tool selection.
 
-**Current status (26 October 2026):** The running, Entra-protected application now reads 50 medicines from a verified private Fabric serving release, with 156 historical weeks and a 26-week outlook. SQL, evidence, source-lake and operational-dataset readiness pass. The signed-in identity and saved version 5 simulated case/receipt are unchanged. A separate pending proposal reached its existing Durable approval deadline and expired normally; no cases were migrated. See [deployment evidence](docs/azure-deployment.md#fabric-first-data-and-application-serving---26-october-2026). Local Development + Replay remains scripted engineering validation, not live-model quality evidence. Production compliance has not been established.
+**Current status (27 October 2026, 16:43 UTC):** The existing Web and Function apps are running again, with the approved Nordic blend unchanged. One current-dated Fabric publication completed and F2 is independently confirmed paused afterwards. Authenticated workspace/readiness and source provenance pass for 50 generated medicines, 156 history weeks and 26 forecast weeks. Saved case versions/receipt are retained. The chatbot opens but live answers remain unavailable until a conversational Fabric data agent is connected. Today's observations expire at **28 October 00:00 UTC**; no automatic refresh exists. See [resume evidence](docs/weekend-mode.md#resume-and-fresh-publication---27-october-2026). Production compliance has not been established.
 
-**Workspace release (26 October):** Executive overview, Supply outlook and Case review are deployed as separate pages behind the left-hand navigation. The executive summary groups each medicine's related warning details and distinguishes unresolved cases from proposals ready for approval. Entra sign-in and the existing hosted case are unchanged. See the [workspace release record](docs/azure-deployment.md#workspace-pages-and-grouped-alerts-release---26-october-2026).
+**Latest UI release (26 October 2026, 22:15 UTC):** The compact dashboard now has the dark Norwegian sidebar, static aurora backdrop, copper accents, flag and supplied mountain banner. The chatbot, identity, routes and current Fabric provenance/release-bound case operations are preserved. Only frontend static files were deployed; all 86 non-frontend files were confirmed unchanged before the intentional runtime pause. See [release evidence](docs/azure-deployment.md#nordic-blend-and-overnight-pause---26-october-2026).
 
-**Fabric foundation (deployed and connected):** The approved Sweden Central F2, dedicated workspace, Lakehouse, generation notebook and private Blob endpoint are operational. The selected release contains 1,542,579 records across 14 Delta tables: 50 products, 10 fictional sites, five fictional suppliers and 1,095 daily observations. The approximately 1.1 MB serving copy is published to existing private Azure storage. F2 is paused; the website continues reading that copy without running Fabric compute. See [data, costs and boundaries](docs/fabric-extension.md). The [original target diagram](docs/architecture/supplyguard-fabric-target.png) includes future reporting/pipeline capabilities and is not the current deployment inventory.
+**Fabric foundation (deployed and connected):** The approved Sweden Central F2, dedicated workspace, Lakehouse, generation notebook and private Blob endpoint are operational. The 27 October release contains 1,542,637 records across 14 Delta tables: 50 products, 10 fictional sites, five fictional suppliers and 1,095 daily observations. The approximately 1.1 MB serving copy is published to existing private Azure storage. F2 was paused after publication; the website reads that copy without running Fabric compute. See [data, costs and boundaries](docs/fabric-extension.md). The [original target diagram](docs/architecture/supplyguard-fabric-target.png) includes future reporting/pipeline capabilities and is not the current deployment inventory.
 
-**Operational boundary:** These are generated operations, not connected business feeds or a validated product master. The owner accepted Sweden Central compute/OneLake with a Central US tenant-home metadata boundary for generated data only. Spark on-demand billing and capacity overage remain off. Power BI reports/licences and conversational Fabric data-agent integration have not been provisioned.
+**Operational boundary:** These are generated operations, not connected business feeds or a validated product master. The owner accepted Sweden Central compute/OneLake with a Central US tenant-home metadata boundary for generated data only. Spark on-demand billing and capacity overage were verified off before publication. Power BI reports/licences and conversational Fabric data-agent integration have not been provisioned.
 
-**Refresh required:** Publication is manual; no recurring job exists. The current observations are dated 26 October 00:00 UTC and expire at 27 October 00:00 UTC. After 24 hours, workspace/new-case/evidence-refresh reads fail explicitly rather than silently substituting application snapshots. See the [manual refresh procedure](docs/fabric-extension.md#manual-refresh-and-freshness).
+**Refresh required:** Publication is manual; no recurring job exists. The current baseline observations are dated 27 October 00:00 UTC and expire at 28 October 00:00 UTC. After 24 hours, workspace/new-case/evidence-refresh reads fail explicitly rather than silently substituting application snapshots. Separate what-if results cannot refresh or replace baseline observations. See the [manual refresh procedure](docs/fabric-extension.md#manual-refresh-and-freshness).
 
 ![Six-component Azure reference architecture](docs/architecture/supplyguard-architecture.png)
 
 ## Run locally
 
-Prerequisites: PowerShell 7, .NET 8 SDK and Node.js 24. Use an isolated development checkout. .NET 8 reaches end of support in November 2026; upgrade before production.
+Prerequisites: PowerShell 7, .NET 8 SDK, Node.js 24 and Python 3.12 for the scenario-model checks. Use an isolated development checkout. .NET 8 reaches end of support in November 2026; upgrade before production.
 
 ```powershell
 git clone https://github.com/samgoudie/supplyguard-copilot.git C:\src\supplyguard-copilot
@@ -33,23 +33,11 @@ Open **http://localhost:5080**. The compiled React frontend is served by the API
 
 Local Replay exposes six generated medicine examples; the hosted Fabric provider supplies 50. Azure architecture, model details and agent/tool telemetry are kept out of the employee work surface. Assessments use the selected product's source; selecting a stock row alone does not create a case. Product definitions, identifiers, stock, demand and supplier values are generated and do not represent verified real availability.
 
-### Norwegian heritage visual refresh (deployed 26 October 2026)
+The main webapp combines its pharmacy-inspired layout with a muted Nordic palette: blue-grey canvas, pale sage surfaces and slate sans-serif type instead of large white areas or bright turquoise. The original Norwegian-flag shield and **Supply guard / powered by copilot** wordmark are retained. The owner's supplied mountain-and-fjord photograph forms the background of the compact **Supply at a glance** banner, with a dark overlay to keep text and controls readable. The key counts and medicine stock dashboard sit directly below, with the earliest forecast shortfall and active review queue alongside. The header's medicine picker opens the selected forecast directly. Separate **Forecast explorer** and **Shortage cases** views contain the detailed portfolio charts, selected-medicine runway, forecast evidence and human-review workflow. Changing views resets the scroll position and moves keyboard focus to the new page heading. High-contrast text, inline vector icons, visible keyboard focus and reduced-motion support are retained. On narrow screens the mountain background remains, stock rows gain visible labels and the supporting panels stack below the stock overview. System fonts and the locally bundled photograph require no third-party requests at runtime. Forecast calculations, approval requirements and simulation-only actions are unchanged.
 
-The frontend uses the owner's supplied fjord photograph, an aurora-inspired
-night-sky background, ink-blue navigation, parchment surfaces, copper accents
-and a Norway-flag shield logo. The photo is bundled locally as an optimised
-JPEG with its white frame removed; it is not loaded from an external image host.
-The aurora is original, locally bundled static SVG artwork, with no motion
-or remote assets.
-The sidebar's decorative linework takes inspiration from Norway's timber and carved-portal
-traditions, described in [Visit Norway's stave-church history](https://www.visitnorway.com/typically-norwegian/stave-churches/)
-and [Setesdal craft story](https://www.visitnorway.com/typically-norwegian/how-to-build-a-stave-church/).
-The decorative linework and aurora artwork are original, not reproductions or
-claims of historical authenticity. The shield carries Norway's red field and
-white-bordered blue Nordic cross. The separate photograph was supplied by the owner.
-The left-hand workspace navigation opens separate Executive overview,
-Supply outlook and Case review pages rather than scrolling one long page.
-The sidebar still reads **Supply guard**, **powered by copilot**.
+The mountain-and-fjord photograph (`frontend/src/assets/norway-fjord.jpg`) was supplied by the owner and recovered from the earlier Norwegian visual refresh. The shield uses Norway's red field and white-bordered blue Nordic cross; it does not imply clinical or governmental endorsement.
+
+**Approved Nordic blend:** the compact layout combines a dark navigation sidebar, the original static aurora artwork and restrained copper accents around light data surfaces. The flag, mountain banner, routes, account identity and persistent chatbot are retained. The current Fabric source provenance, immutable release binding for case creation/evidence refresh, stale-source action gates and variable-length history charts are preserved when using the newer serving API.
 
 The account panel remains visible on mobile and shows the workspace's user
 name/email. The server's `Azure Live` profile displays a **Microsoft Entra ID**
@@ -62,72 +50,36 @@ or a security/compliance certification. No credentials are copied between
 those origins. See [Microsoft identity
 platform and OpenID Connect](https://learn.microsoft.com/en-us/entra/identity-platform/v2-protocols-oidc).
 
-Demo branding has been removed from the interface and generated chat responses.
 Explicit synthetic-data, disconnected-integration and simulated-action labels
 remain; risk meanings, calculations and approval controls are unchanged.
 Historical audit identities in existing saved cases are not rewritten.
-On 26 October the owner approved publishing the redesign to the existing
-Entra-protected Azure app without provisioning resources, superseding the
-earlier local-only delivery hold. The visual refresh is deployed; real business
-feeds and operational integrations remain disconnected. See the
-[deployment record](docs/azure-deployment.md#norwegian-redesign-release---26-october-2026).
+The owner approved a code-only release of this design on 26 October 2026,
+explicitly requiring the existing chatbot to be preserved.
 
-### Supply at a glance (deployed 26 October 2026)
+### Ask SupplyGuard chat
 
-The Executive overview is the home page at `/`. It contains the operational
-summary and a compact fjord banner, not the detailed charts or case controls.
-Supply outlook (`/outlook`) contains the stock, demand and delivery charts.
-Case review (`/cases`) contains the case list, evidence, draft messages and
-human decision controls. The workspace navigation and account panel remain
-available on every page. Browser Back/Forward, direct-page refresh, new-tab
-links and medicine/case selection query parameters are supported by the
-existing ASP.NET Core single-page-app fallback. In-page navigation preserves
-the selected forecast horizon and unsaved decision note for the same case.
-See [ASP.NET Core single-page application routing](https://learn.microsoft.com/en-us/aspnet/core/client-side/spa/intro?view=aspnetcore-8.0).
-
-The summary shows critical issues, warnings, cases needing attention and the
-earliest dated forecast shortfall. Links open the relevant page and select
-the affected medicine or saved case. Each medicine has one headline alert,
-with all related forecast, case and data-coverage details in its dropdown.
-Critical severity takes priority for the headline without hiding warning
-details. Counts represent affected medicines, not the number of underlying
-signals. Grouping uses medicine identifiers in the current single-outlook
-catalogue; it does not merge saved cases or assert a shared incident identity.
-The first three affected medicines are visible; further alerts can be expanded.
-The critical tile has a red background and warnings have a yellow background.
-Cases needing attention is green for a known zero, yellow for unresolved
-cases, and neutral while loading or after a failed refresh with stale zero.
-
-Critical signals mean recorded zero stock or an existing unresolved critical
-case assessment, not a new clinical severity calculation. Forecast warnings
-reuse the inclusive eight-week threshold. Failed, escalated, expired and
-evidence-invalidated unresolved cases are also flagged. Completed, rejected
-and receipted cases are not outstanding work. Each unresolved case counts
-once in Cases needing attention, regardless of how many warning details it
-contributes. Ready for approval is a separate count on Case review: only
-unexpired pending proposals qualify. Expired or invalid deadlines disable
-the decision and simulated-action controls; the server remains authoritative.
-
-Loading and empty/incomplete forecast coverage cannot imply all clear.
-A failed refresh retains last-known figures with an explicit warning; the
-load time is not a business-source freshness claim. Compact, expandable
-provenance shows the generated source and actual observation/publication
-timestamps. In Fabric mode, idle 30-second polling reads the private serving
-copy, not Spark. The summary does not change case state or call a model.
-
-Run the focused summary and navigation tests with `npm test --prefix C:\src\supplyguard-copilot\frontend`.
-They use Node.js 24's built-in test runner and TypeScript support, with no new
-test dependency.
-
-### Ask SupplyGuard chat (UI deployed; Fabric data agent not connected)
-
-The dashboard includes an **Ask SupplyGuard** panel with six clickable starter questions: portfolio shortage risks, forecast drivers, stock cover, next delivery, demand history and forecast assumptions. Type questions and simple follow-ups, refer to a medicine by name/code, inspect source details, or start a new conversation. Chat keeps its medicine context when dashboard selection changes and explicitly indicates the difference.
+The dashboard includes an **Ask SupplyGuard** panel with six clickable starter questions: portfolio shortage risks, forecast drivers, stock cover, next delivery, demand history and forecast assumptions. Type questions and simple follow-ups, refer to a medicine by name/code, inspect source details, or start a new conversation. Chat keeps its medicine context when dashboard selection changes and explicitly indicates the difference. The existing `/outlook` and `/cases` routes, medicine/case query parameters and browser back/forward navigation are retained; the selected forecast horizon survives page changes.
 
 In **Development + Replay only**, the backend performs bounded, rule-based queries over the same generated catalogue and forecast as the dashboard. This is not general natural-language understanding, a language-model answer or a Fabric connection. Unsupported questions, location filters, supplier comparisons and what-if scenarios request clarification instead of inventing an answer. Snapshot reference times describe generated observations, not actual operational updates. Chat cannot change cases, approve proposals, send messages or execute purchases.
 
-In hosted **Live**, chat is explicitly unavailable until a published Fabric data agent, delegated authentication and the network/processing-boundary prerequisites are implemented. Lakehouse data serving does not establish that separate chat connection. No scripted answer substitutes for the agent. The interface and backend availability boundary were deployed on 26 October: questions return HTTP 503 with no Replay fallback until the data agent is connected. The backend exposes authenticated `GET /api/chat` availability/prompts and `POST /api/chat` questions, with same-origin JSON checks, bounded request bodies and conversations. Conversation state is held in the browser component, not saved to the approval ledger or browser storage.
+In hosted **Live**, chat is explicitly unavailable until a published Fabric data agent, delegated authentication and the network/processing-boundary prerequisites are implemented. Lakehouse data serving does not establish that separate chat connection. Questions return HTTP 503 with no Replay fallback; no scripted answer substitutes for the agent. The backend exposes authenticated `GET /api/chat` availability/prompts and `POST /api/chat` questions, with same-origin JSON checks, bounded request bodies and conversations. Conversation state is held in the browser component, not saved to the approval ledger or browser storage. The floating launcher remains mounted when navigating between dashboard, forecasts and case review, so changing views does not erase the current conversation.
 
 Local HTTP checks: `C:\src\supplyguard-copilot\scripts\Test-Chat.ps1 -BaseUri http://127.0.0.1:5192` against a separately started, isolated Development + Replay instance on that port. The script rejects non-local targets and verifies that chat leaves case state unchanged.
+
+### Local implementation: executive priorities and Fabric what-if runs
+
+The next dashboard revision leads with **red urgent issues**, **amber alerts**, human
+review and portfolio coverage, with an evidence-linked priority worklist. Each medicine
+is counted once at its highest operational severity; this is not clinical prioritisation.
+Detailed medicine stock is searchable and collapsed lower on the page.
+
+The new `/simulations` page separates hypothetical pandemic-demand and 30-day
+logistics-outage runs from existing recorded case-action receipts. Inputs, immutable
+baseline ID/hash, separate Fabric outputs, comparisons, run history and compute consent
+are implemented. The dedicated Fabric notebook/permissions/connection are **not deployed
+or validated**; Run remains disabled by default and no local fallback claims Fabric
+execution. This work has not changed the live app or resumed paid compute.
+See [scenario behaviour, local checks and hosted connection gates](docs/scenario-planning.md).
 
 ### Long-range forecasting (deployed 16 October 2026)
 
@@ -159,7 +111,7 @@ This checks four scenario families, unapproved/tampered execution denial, alloca
 
 The reference design has six logical components: App Service (frontend/API), Durable Functions (workflow and specialists), Foundry inference, Azure SQL (case/approval ledger), Azure Data Lake Storage Gen2 (source releases), and separate Blob Storage (evidence). Entra ID and Monitor are cross-cutting; workflow backing storage and hosting plans are real additional resources.
 
-Fabric is now an additional analytical extension: a notebook persists Delta history and curated outputs, then publishes a verified private Azure serving release for the API. It does not replace SQL, the original case-source stage format or the five application-controlled specialists.
+Fabric is an additional analytical extension: a notebook persists Delta history and curated outputs, then publishes a verified private Azure serving release for the API. It does not replace SQL, the original case-source stage format or the five application-controlled specialists. Hypothetical scenario runs have separate storage and cannot become the operational baseline implicitly.
 
 Local Replay runs in-process with file persistence instead of Azure SQL, Durable hosting and managed storage. It never silently switches into Live mode. The Live code uses Azure adapters; a hosted synthetic journey has been exercised, including human approval and simulated execution. The original drawing shows the **logical design** with historical status text; the dated [deployment record](docs/azure-deployment.md) is authoritative for current state. Production recovery and clinical assurance remain outstanding.
 
@@ -179,7 +131,7 @@ Cookie-authenticated mutations require JSON, a custom request header and same-or
 
 Live startup initialises SQL tables/indexes, the evidence container and source filesystem. The application identity therefore currently needs SQL Data Definition Language (DDL) permissions plus storage create/read/write permissions; a separately privileged migration runner is a production improvement. The authenticated `/readyz` probes SQL, Blob and lake access without creating resources, but **does not call the model or probe the Durable host**. `/healthz` is anonymous liveness only.
 
-Case-source releases use JSON stage envelopes with hashes, a manifest and a final `_PUBLISHED` marker. These remain distinct from the new historical Delta tables and the immutable Fabric serving payload. New Fabric case sources have unique IDs and fingerprint-bound dataset ID/hash provenance; existing cases and their original source hashes are preserved. Neither publication format is an independently immutable or legally sealed archive. The initial local scenario uses an adult capsule product, not a validated paediatric substitution example. Evidence downloads include decisions and simulation receipts.
+Case-source releases use JSON stage envelopes with hashes, a manifest and a final `_PUBLISHED` marker. These remain distinct from the historical Delta tables and immutable Fabric serving payload. New Fabric case sources have unique IDs and fingerprint-bound dataset ID/hash provenance; existing cases and their original source hashes are preserved. Neither publication format is an independently immutable or legally sealed archive. The initial local scenario uses an adult capsule product, not a validated paediatric substitution example. Evidence downloads include decisions and simulation receipts.
 
 ## Evidence and trade-offs
 

@@ -105,8 +105,8 @@ export default function SupplyChat({ medicines, selectedMedicineId }: {
 
   return <>
     <button ref={launcher} className="button primary chat-launcher" type="button"
-      aria-expanded={open} aria-controls={`${id}-panel`} onClick={() => setOpen(current => !current)}>
-      <span aria-hidden="true">?</span> Ask SupplyGuard
+      aria-label="Ask SupplyGuard" aria-expanded={open} aria-controls={`${id}-panel`} onClick={() => setOpen(current => !current)}>
+      <span aria-hidden="true">?</span><span className="chat-launcher-label">Ask SupplyGuard</span>
     </button>
     {open && <section className="supply-chat" id={`${id}-panel`} role="dialog"
       aria-labelledby={`${id}-title`} onKeyDown={event => {

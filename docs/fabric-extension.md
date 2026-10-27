@@ -1,6 +1,24 @@
 # Fabric analytical data
 
-## Current deployed state - 26 October 2026
+## Latest baseline publication - 27 October 2026
+
+The owner approved one fresh current-dated publication and restarting the existing
+apps. Release `sg-0667964d8b39cb8abea40f9c` contains 1,542,637 records across
+the same 14 tables and 50 medicines, with 156 history and 26 forecast weeks.
+The immutable serving copy is 1,112,769 bytes, SHA-256
+`7ccd5076f71199793ad4adb6c695e145ae5963409fa9ecae0c630a684681c723`,
+published at 16:37:03 UTC. F2 was paused at 16:38:54 UTC and independently
+confirmed paused after acceptance. Portal billing checks were repeated before
+the run; Spark on-demand billing and capacity overage were Off.
+
+The current baseline `AsOf` is **27 October 00:00 UTC** and expires at
+**28 October 00:00 UTC**. The release below is the original 26 October
+foundation evidence, not the current pointer. No recurring refresh exists.
+See the [dated operational record](weekend-mode.md#resume-and-fresh-publication---27-october-2026).
+Separate hypothetical [scenario planning](scenario-planning.md) does not update
+the operational pointer or extend its freshness.
+
+## Initial foundation and serving acceptance - 26 October 2026
 
 The approved Fabric-first foundation and application integration are running.
 F2 `fabsgdevdef4` uses Sweden Central; its capacity is **Paused** after
@@ -86,7 +104,7 @@ hashes are not silently migrated.
 
 There is **no recurring refresh schedule**. The application permits observations
 up to 24 hours old, measured from dataset `AsOf`, not publication or browser
-load time. This release expires at **27 October 2026 00:00 UTC**. Workspace,
+load time. The latest 27 October baseline expires at **28 October 2026 00:00 UTC**. Workspace,
 new-case and evidence-refresh reads then fail until a valid new release is
 published. An already-loaded browser retains last-known figures with a warning;
 that is not permission to create cases from expired data.

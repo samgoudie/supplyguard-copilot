@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readWorkspaceLocation, shouldHandleNavigation, workspacePageHref } from '../src/workspace-navigation.ts';
 
 test('home opens the executive overview; each workspace page has its own path', () => {
-  for (const [path, page] of [['/', 'overview'], ['/outlook', 'outlook'], ['/cases', 'cases'], ['/cases/', 'cases']]) {
+  for (const [path, page] of [['/', 'overview'], ['/outlook', 'outlook'], ['/cases', 'cases'], ['/cases/', 'cases'], ['/simulations', 'simulations']]) {
     assert.equal(readWorkspaceLocation(new URL(path, 'https://supplyguard.example')).page, page);
   }
 });
@@ -26,6 +26,11 @@ test('medicine and case selection round-trip through directly accessible page UR
   });
   assert.equal(workspacePageHref('overview'), '/');
   assert.equal(workspacePageHref('outlook', 'MED-1'), '/outlook?medicine=MED-1');
+  for (const page of ['overview', 'outlook', 'cases', 'simulations'] as const) {
+    assert.deepEqual(readWorkspaceLocation(new URL(workspacePageHref(page, 'MED-1', 'case-1'), 'https://supplyguard.example')), {
+      page, medicineId: 'MED-1', caseId: 'case-1',
+    });
+  }
 });
 
 test('only unmodified primary clicks use in-app navigation', () => {

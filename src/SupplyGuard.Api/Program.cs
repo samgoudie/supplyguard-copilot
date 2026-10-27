@@ -114,6 +114,8 @@ if (builder.Environment.IsDevelopment() && profile == "Replay")
 if (!(builder.Environment.IsDevelopment() && profile == "Replay"))
     builder.Services.AddHostedService<OutboxDispatcher>();
 builder.Services.AddHttpClient();
+builder.Services.AddSingleton<ScenarioRunner>();
+builder.Services.AddHostedService<ScenarioDispatcher>();
 switch (builder.Configuration["DataSource:Provider"])
 {
     case null or "" or "Application":
@@ -154,7 +156,8 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 app.Use(async (context, next) =>
 {
-    if (context.Request.Path == "/api/chat" && HttpMethods.IsPost(context.Request.Method))
+    if ((context.Request.Path == "/api/chat" || context.Request.Path.StartsWithSegments("/api/scenario-runs")) &&
+        HttpMethods.IsPost(context.Request.Method))
     {
         var bodyLimit = context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
         if (bodyLimit is { IsReadOnly: false }) bodyLimit.MaxRequestBodySize = 32 * 1024;
@@ -276,6 +279,8 @@ app.MapGet("/api/workspace", async (HttpContext http, ICaseStore store, IConfigu
         }, snapshot.Source);
     return Results.Ok(data);
 }).RequireAuthorization();
+
+app.MapScenarioPlanning(ValidMutation, IsFunctionCaller);
 
 app.MapGet("/api/chat", () =>
 {

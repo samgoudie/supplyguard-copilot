@@ -15,6 +15,10 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Frontend dependency restore failed.' }
         npm run build
         if ($LASTEXITCODE -ne 0) { throw 'Frontend build failed.' }
+        if (-not $SkipTests) {
+            npm test
+            if ($LASTEXITCODE -ne 0) { throw 'Frontend summary/navigation tests failed.' }
+        }
     } finally { Pop-Location }
     Copy-Item (Join-Path $root 'docs\architecture\supplyguard-architecture.svg') (Join-Path $root 'src\SupplyGuard.Api\wwwroot\architecture.svg') -Force
     $project = Join-Path $root 'src\SupplyGuard.Api\SupplyGuard.Api.csproj'
@@ -26,6 +30,9 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Function build failed.' }
     }
     if (-not $SkipTests) {
+        python -m unittest discover -s fabric -p 'test_*.py'
+        if ($LASTEXITCODE -ne 0) { throw 'Fabric scenario model tests failed. Python 3 is required.' }
+        & (Join-Path $root 'scripts\Test-FabricOrchestration.ps1')
         $tests = @(Get-ChildItem (Join-Path $root 'tests') -Recurse -Filter '*.csproj' -ErrorAction SilentlyContinue)
         if ($tests.Count -eq 0) { throw 'No test project found; cannot report validation complete.' }
         foreach ($test in $tests) {

@@ -1,5 +1,91 @@
 # Azure deployment record
 
+## Operational resume without redeployment - 27 October 2026
+
+Started the existing Web and Function apps at the owner's request and published one
+current-dated dataset using the retained validated Fabric workflow. No application
+binary, frontend asset, configuration, SQL tier, identity or authentication setting
+was deployed or changed by this resume. The Fabric source is now reconciled in this
+branch with the newer UI/scenario implementation; that Git integration is not a cloud deployment.
+
+Portal checks at 16:18 UTC confirmed Spark on-demand billing and capacity overage Off.
+The pilot/full invocation published full release `sg-0667964d8b39cb8abea40f9c` at
+16:37:03 UTC, SHA-256 `7ccd5076f71199793ad4adb6c695e145ae5963409fa9ecae0c630a684681c723`,
+1,112,769 bytes. It has 1,542,637 records across 14 tables; authenticated serving
+reports all 50 medicines with 156 history and 26 future weeks. Private write/read
+and manifest publication validation passed.
+
+F2 was paused in `finally` at 16:38:54 UTC and independently confirmed Paused.
+Both application resources were Running; SQL remained Online/S0/250 GB. Anonymous
+health/workspace/chat statuses were 200/401/401. Authenticated workspace, readiness
+and chat configuration were 200; SQL/Blob/ADLS ready, dataset current.
+
+The deployed index still had SHA-256
+`50349B5177910407D61AEF2CADA35D0FC92941A9E642FF7C9915C3D2E5395E4E`;
+the Nordic blend, flag, mountain image and chatbot launcher remained.
+The chatbot dialog correctly reported its existing `notConnected` state: publishing
+Lakehouse data is not conversational Fabric data-agent integration.
+
+The original simulated case remained v5 with its original receipt and the other case
+remained expired v4. The case JSON hash remained
+`aaadf70326e6843968797fbbc191e867eae101ea23d33645308f70d645de3584`
+across authenticated read-only acceptance. No case mutation, investigation, approval
+or simulated execution was requested. Model inference and Durable execution were not tested.
+
+Observations expire at **28 October 2026 00:00 UTC**; no automatic refresh is scheduled.
+See [operational resume evidence](weekend-mode.md#resume-and-fresh-publication---27-october-2026).
+
+## Nordic blend and overnight pause - 26 October 2026
+
+At the owner's explicit request, published the approved dark-sidebar/aurora/copper design
+and retained the newer live Fabric data provenance, immutable dataset-release bindings,
+stale-source action gates and variable history lengths. The chatbot contract, account
+identity, page routes and conversation persistence remained intact. Source commits `e7aaa8c`
+and `125f430` were pushed to `samgoudie-webapp-redesign`.
+
+The four-file, no-clean/no-restart static rollout completed at 22:15 UTC. Live assets
+`index-DRj73DYo.js`, `index-C8sRcSs5.css` and `norway-fjord-C66y0MhZ.jpg` matched their
+validated SHA-256 values. The index hash was
+`50349B5177910407D61AEF2CADA35D0FC92941A9E642FF7C9915C3D2E5395E4E`.
+Health was 200, anonymous workspace/chat access 401, and both existing page routes 200.
+All 86 non-frontend files were byte-identical before/after, including the current API/Core
+binaries. No backend, configuration, case or dataset writes were deployed.
+
+After verification, the owner's reversible pause instruction was applied. ARM confirmed
+both Web and Function apps **Stopped** at 22:16:54 UTC; Fabric capacity `fabsgdevdef4`
+was already **Paused**. The app was intentionally unavailable until resumed.
+SQL, storage, networking and identities remained provisioned; their charges and App Service
+plan charges continued. No resources or datasets were deleted or downsized.
+
+That dataset's observations expired at 27 October 00:00 UTC. The following day's
+resume therefore required a fresh approved publication, not only starting the apps.
+See [restart instructions](weekend-mode.md#overnight-pause---26-october-2026).
+
+## Nordic dashboard and chatbot-preserving release - 26 October 2026, 17:41 UTC
+
+Published the approved compact dashboard, Forecast explorer and Shortage cases design
+with the Norwegian-flag shield, original wordmark and owner's mountain/fjord photograph.
+The integrated source was pushed to `samgoudie-webapp-redesign` (`ca998eb`).
+Existing chat, account identity labels, `/outlook` and `/cases` deep links, medicine/case
+queries, browser history and forecast-horizon persistence were retained.
+
+This was a frontend-only rollout: three hashed assets were deployed and checked before
+the index was switched, using Entra-authenticated App Service static-file deployment
+with cleaning and restart disabled. No infrastructure, Functions, API binary, settings,
+authentication or stored-data changes were deployed.
+
+Live assets were `index-BNmuR0LN.js`, `index-bTOJNWot.css` and `norway-fjord-C66y0MhZ.jpg`.
+The index SHA-256 was `D60B415983D861911432FABC1523664106B629067B587D88772C4A433A55F8EF`.
+Public health was 200; anonymous workspace/chat access was 401; both existing page routes
+returned 200. The Browser panel confirmed the new frontend.
+
+Pre/post full-site archive comparison confirmed that all 128 non-frontend files,
+including both application DLLs and all 38 App_Data files, were byte-identical.
+The chatbot was preserved; local browser and HTTP checks passed. The hosted browser
+was unauthenticated, so signed-in hosted chat interaction was not claimed as verified.
+Runtime roles and disabled SCM basic publishing were rechecked unchanged.
+See [App Service file deployment](https://learn.microsoft.com/azure/app-service/deploy-zip#deploy-individual-files).
+
 ## Fabric-first data and application serving - 26 October 2026
 
 The owner approved Sweden Central F2 for generated data, accepting Central US
