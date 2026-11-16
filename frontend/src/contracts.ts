@@ -58,7 +58,7 @@ export interface ChatTurn {
 
 export interface ChatConfiguration {
   available: boolean;
-  mode: 'replay' | 'notConnected';
+  mode: 'replay' | 'azureOpenAi' | 'notConnected';
   notice: string;
   maxMessages: number;
   maxMessageLength: number;
@@ -66,7 +66,7 @@ export interface ChatConfiguration {
 }
 
 export interface ChatAnswer {
-  mode: 'replay';
+  mode: 'replay' | 'azureOpenAi';
   supported: boolean;
   answer: string;
   medicineId: string | null;

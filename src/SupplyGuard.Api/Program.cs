@@ -114,6 +114,10 @@ if (builder.Environment.IsDevelopment() && profile == "Replay")
 if (!(builder.Environment.IsDevelopment() && profile == "Replay"))
     builder.Services.AddHostedService<OutboxDispatcher>();
 builder.Services.AddHttpClient();
+builder.Services.AddSingleton(services => new AzureOpenAiSupplyChat(
+    builder.Configuration["AzureOpenAI:Endpoint"], builder.Configuration["AzureOpenAI:Deployment"],
+    services.GetRequiredService<IHttpClientFactory>().CreateClient(), new Azure.Identity.DefaultAzureCredential(),
+    builder.Configuration["AzureOpenAI:ApiVersion"] ?? "2024-10-21"));
 builder.Services.AddSingleton<ScenarioRunner>();
 builder.Services.AddHostedService<ScenarioDispatcher>();
 switch (builder.Configuration["DataSource:Provider"])
@@ -282,32 +286,59 @@ app.MapGet("/api/workspace", async (HttpContext http, ICaseStore store, IConfigu
 
 app.MapScenarioPlanning(ValidMutation, IsFunctionCaller);
 
-app.MapGet("/api/chat", () =>
+app.MapGet("/api/chat", (AzureOpenAiSupplyChat chat) =>
 {
     var replay = builder.Environment.IsDevelopment() && profile == "Replay";
+    var live = !replay && builder.Configuration.GetValue<bool>("Chat:Enabled") && chat.Configured;
     return Results.Ok(new
     {
-        available = replay,
-        mode = replay ? "replay" : "notConnected",
+        available = replay || live,
+        mode = replay ? "replay" : live ? "azureOpenAi" : "notConnected",
         notice = replay ? SupplyChat.ReplayNotice
-            : "Fabric data agent is not connected. No live chat answers are available. No Replay fallback is used.",
+            : live ? AzureOpenAiSupplyChat.Notice
+            : "Live chat is disabled or not configured. No answer or Replay fallback is substituted.",
         maxMessages = SupplyChat.MaxMessages,
         maxMessageLength = SupplyChat.MaxMessageLength,
         prompts = SupplyChat.Prompts
     });
 }).RequireAuthorization();
 
-app.MapPost("/api/chat", (ChatRequest request, HttpContext http) =>
+app.MapPost("/api/chat", async (ChatRequest request, HttpContext http, IOperationalDataSource operationalData,
+    AzureOpenAiSupplyChat chat, CancellationToken ct) =>
 {
     if (!ValidMutation(http))
         return Results.BadRequest(new { error = "Expected same-origin JSON and X-SupplyGuard-Request: 1." });
-    if (SupplyChat.Validate(request) is { } error)
-        return Results.BadRequest(new { error });
-    if (!(builder.Environment.IsDevelopment() && profile == "Replay"))
-        return Results.Problem("Fabric data agent is not connected. No answer was generated and no Replay fallback was used.",
+    if (builder.Environment.IsDevelopment() && profile == "Replay")
+    {
+        if (SupplyChat.Validate(request) is { } error) return Results.BadRequest(new { error });
+        ct.ThrowIfCancellationRequested();
+        return Results.Ok(SupplyChat.Reply(request));
+    }
+    if (!builder.Configuration.GetValue<bool>("Chat:Enabled") || !chat.Configured)
+        return Results.Problem("Live chat is disabled or not configured. No answer or fallback was generated.",
             statusCode: StatusCodes.Status503ServiceUnavailable);
-    http.RequestAborted.ThrowIfCancellationRequested();
-    return Results.Ok(SupplyChat.Reply(request));
+    try
+    {
+        var snapshot = await operationalData.LoadAsync(ct);
+        if (snapshot.Dataset is null) throw new InvalidOperationException("A verified Fabric dataset is required.");
+        if (SupplyChat.Validate(request, snapshot.Medicines.Select(m => m.Id).ToArray()) is { } error)
+            return Results.BadRequest(new { error });
+        var answer = await chat.ReplyAsync(request, snapshot.Medicines, snapshot.Source, ct);
+        app.Logger.LogInformation("Read-only model-backed chat answered against release {ReleaseId}; supported={Supported}",
+            snapshot.Source.ReleaseId, answer.Supported);
+        return Results.Ok(answer);
+    }
+    catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+    {
+        app.Logger.LogWarning("Model-backed supply chat exceeded its time budget.");
+        return Results.Problem("Chat timed out. No answer was confirmed.", statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+    catch (Exception ex) when (ex is not OperationCanceledException)
+    {
+        app.Logger.LogError(ex, "Verified-data supply chat failed; no fallback answer was used.");
+        return Results.Problem("Chat could not verify an answer from the current Fabric release and existing model. No fallback was used.",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
 }).RequireAuthorization();
 
 app.MapPost("/api/cases", async (CreateCaseRequest request, HttpContext http, ICaseStore store,

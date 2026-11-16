@@ -86,7 +86,7 @@ public sealed class ReplayFileCaseStore(IConfiguration config, IWebHostEnvironme
     }
 }
 
-public sealed class SqlCaseStore(IConfiguration config) : ICaseStore
+public sealed class SqlCaseStore(IConfiguration config, ILogger<SqlCaseStore> logger) : ICaseStore
 {
     private readonly string _connectionString = ValidateConnectionString(config.GetConnectionString("SupplyGuard"));
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -104,7 +104,18 @@ public sealed class SqlCaseStore(IConfiguration config) : ICaseStore
     public async Task InitializeAsync(CancellationToken ct)
     {
         await using var connection = new SqlConnection(_connectionString);
-        await connection.OpenAsync(ct);
+        for (var attempt = 1; ; attempt++)
+        {
+            try { await connection.OpenAsync(ct); break; }
+            catch (SqlException ex) when (attempt < 3 && ex.InnerException is IOException
+                { InnerException: System.Net.Sockets.SocketException
+                    { SocketErrorCode: System.Net.Sockets.SocketError.ConnectionReset } })
+            {
+                logger.LogWarning(ex, "SQL startup connection reset on attempt {Attempt}; retrying before readiness.", attempt);
+                SqlConnection.ClearPool(connection);
+                await Task.Delay(TimeSpan.FromSeconds(5 * attempt), ct);
+            }
+        }
         await EnsureSchemaAsync(connection, ct);
         if (config.GetValue<bool>("Sql:ProvisionContainedIdentity"))
         {

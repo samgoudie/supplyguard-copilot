@@ -1,3 +1,265 @@
+# SupplyGuard verified-data live chat and scenario correction - 16 November 2026
+
+Status: Deployed and verified - 16 November 2026
+
+## Final acceptance
+
+Authenticated workspace/readiness and live chat are verified healthy. The combined
+release is `ae6ef4bf-74dc-4a4b-97be-cdf18cbc7643`; the bounded SQL-startup retry is
+`cedfaff7-62fb-4a2c-bb6e-a22a6fd72783`. Both completed through Entra OneDeploy;
+no resources, permissions, SQL tiers or authentication policies were changed.
+
+The owner requested the corrected acceptance as a **pandemic demand surge across all
+50 medicines**, +50% for 30 days, receipts unchanged. Run
+`5c180c25b6ff45d880064bf615238f02`, Fabric job
+`c71d0657-55c5-4519-bdfe-3dc4da1654ac`, completed at 12:27:39 UTC.
+Independent ARM monitoring confirmed F2 Paused at 12:29:16 UTC; API state is completed,
+capacity ownership released and result SHA-256
+`0a889679f94ed9ac97b8843984aa3682adf90bc00b3803d52acf111f5ec601f9`.
+All 50 baseline/scenario balance arrays and impacts match independent local execution
+of the unchanged deterministic engine: 182 days, 9,100 daily rows, 45 medicines with
+earlier shortfall (the other five were already at zero).
+
+The five-case JSON fingerprint, user fingerprint and baseline pointer SHA-256
+`47404dceed5049f3a61044bdeae660e7314f51fcf33de6010adcb38e9fd6442a`
+are identical before/after this simulation. The owner separately authorised creating
+three new version-1/open cases; no case investigation, approval, order or message was
+performed. Original case versions and receipt remain unchanged.
+
+The owner explicitly chose to leave Run enabled for manually confirmed paid runs.
+F2 remains Paused while idle; no recurring refresh/run exists. Current source and billing
+attestation expire at **17 November 00:00 UTC**, not 24 hours after publication or execution.
+Completed comparisons remain historical results; they do not refresh/promote baseline data.
+At 15:09 UTC the live workspace, readiness, chat and scenario configuration return 200;
+SQL remains Online/S0 and independent ARM confirms F2 Paused. The open browser shows the
+Paracetamol baseline-versus-pandemic plot and the 50-medicine impact table.
+
+The saved result was verified through private serving storage/API and independently
+recomputed in full. An additional direct OneLake validation-manifest read while Paused
+returned capacity-unavailable; no paid resume was made merely to re-read that file.
+Do not claim a separate post-pause direct Delta/manifest audit.
+
+## Current owner-approved scope
+
+The owner requested getting all features working and selected **existing Azure OpenAI,
+grounded in verified Fabric data**, rather than a new conversational Fabric data agent.
+The signed-in workspace and readiness are now verified healthy at 11:09 UTC, with
+50 medicines and unchanged case/user fingerprints. The passkey callback failure was
+Entra `AADSTS135018` and resolved with a fresh sign-in; no authentication policy changed.
+
+Implement a real, bounded, read-only model-backed chat using the existing deployment,
+managed identity and private endpoint. Load only the same verified current Fabric release
+used by the dashboard; no Replay fallback or direct conversational Fabric-agent claim.
+Keep existing prompts, conversation/navigation state, synthetic-data and no-action labels.
+Require verifiable release-bound citations, validate any model-selected medicine IDs,
+calculate numerical facts deterministically, and fail explicitly on stale source/model errors.
+No case/approval, stock, order, message, baseline pointer or identity writes.
+This describes chat's boundary. The owner subsequently approved three separate new,
+uninvestigated shortage cases (Amoxicillin, Metformin, Finasteride); these were created
+at 12:13 UTC, version 1/open, no approvals/receipts/model calls. Original cases unchanged.
+
+Reuse existing transport/configuration patterns; no new SDK dependencies, resources,
+permissions, SQL tiers or authentication changes. Preserve existing replay-only behaviour
+locally. Add focused grounding/model-failure tests and keep request/time/token budgets.
+
+Deploy chat plus the already approved notebook-specific parameter endpoint correction
+in one disabled-first API release after azure-validate. Preserve the exact current UI
+and Functions. Verify authenticated workspace, actual model-backed answers and safety
+boundaries, then perform at most the one still-unused corrected scenario run. Pause F2
+afterwards. The owner's later explicit choice permits manually confirmed subsequent
+runs until the current source/billing attestation expires; no extra automatic test is
+included. Record any unmet feature
+or required broader permission explicitly rather than claiming success.
+
+### Implementation and validation proof
+
+The combined release `ae6ef4bf-74dc-4a4b-97be-cdf18cbc7643` completed at 11:27:24 UTC.
+After a SQL-login startup retry by the platform, the new backend recovered. Four actual
+model-backed questions passed at 11:36 UTC: current stock cover, a delivery follow-up
+retaining medicine context, the full 156-week history, and refusal of an order/email
+request. All supported answers returned the exact current release ID/SHA citations.
+
+Deployment recovery also includes a narrowly scoped startup connection retry:
+at most three initial SQL-open attempts, only for the observed inner SocketException
+ConnectionReset; 5/10-second waits, warnings logged, no auth-error retry or fallback.
+SQL schema/readiness remains behind successful connection. API build and 63 C# tests
+pass after this change; no SQL/network/identity settings change. Its API DLL/PDB-only
+recovery package is 126,281 bytes, SHA-256
+`be59e80d2928c184ba50cb1f0d0d38bd2c04cdb19ea1b5c95545f8ba2ae058ad`.
+Apply it with the required scenario-enable restart, not as an extra standalone restart.
+
+The model performs semantic question routing only (portfolio/cover/delivery/demand/
+forecast/assumptions/unsupported). All answer text, numerical calculations and citations
+are constructed by application code from verified source objects; no model prose or
+action tool can become an answer. One model call per question, 30-second timeout,
+1,200 completion tokens, one concurrent request per process and strict intent/ID/horizon
+validation. Reported token usage over 12,000 fails explicitly; it cannot reverse tokens
+already consumed. Replay remains local-only. `Chat__Enabled` is an explicit gate.
+
+The existing `gpt-5.4-mini` deployment (version `2026-03-17`, DataZoneStandard) was
+read back Succeeded; existing endpoint and managed-identity audience are reused.
+The owner's choice authorises bounded live chat smoke questions against generated
+data, not real business/patient data or any clinical/action capability.
+
+All 59 C# tests, 24 frontend tests, API/Functions Release builds and production UI
+build pass. Eight focused model/grounding cases cover source freshness/no fallback,
+unknown IDs/intents/horizons, generated citations, clinical/write refusal routing,
+HTTP provider errors and incomplete model responses. Local HTTP regression passes
+21 chat and 11 scenario assertions; the exact helper process was stopped.
+
+### All validation checks pass
+
+- [x] Core CLI/tenant/target, existing model deployment, builds/tests and bounded guards.
+- [x] Static runtime role scope unchanged: existing OpenAI User, Blob and exact F2
+  actions; no new role grant, resource, SQL or authentication change.
+- [x] Bicep provisioning/what-if and Docker not applicable; existing code-only apps.
+- [x] Recovery: exact 94-file pre-change site ZIP and DPAPI-encrypted settings retained.
+- [x] Package/dependency manifests: existing API deps/runtime JSON unchanged.
+
+### Section 7: Validation Proof - combined release
+
+At 11:09 UTC authenticated `/api/workspace` and `/readyz` return 200; SQL, evidence,
+ADLS and current dataset are ready. Case/user fingerprints and receipt are unchanged.
+At 11:19:09 UTC actual app managed-identity preflight returns 200 with F2 Paused,
+no active jobs, private scenario write/read verified and unchanged baseline pointer
+SHA-256 `47404dceed5049f3a61044bdeae660e7314f51fcf33de6010adcb38e9fd6442a`.
+
+The six-file package is 332,117 bytes, SHA-256
+`1b5570cb15c999657e308d03a76d787d50e1fff808fd38d490ee65356c1cf757`.
+It contains API/Core DLL/PDB, the matching index and new JS `index-BdBbEK5v.js`.
+CSS, flag/mountain assets, other dependencies, Functions and all persisted data are
+excluded and preserved. Only chat's mode label changes visually.
+
+`recipe.type: azcli`; reuse the existing Sweden Central apps/subscription described below.
+The earlier two-file fix was rolled back; the following is its retained incident record.
+
+---
+
+# SupplyGuard resume and notebook parameter correction - 16 November 2026
+
+Status: API fix rolled back; liveness recovered, authenticated acceptance pending
+
+At 10:48:32 UTC the existing app recovered without another deployment or SQL/network
+change: `/healthz` returns 200 with `status=ok`; anonymous `/api/workspace` correctly
+returns 401. The signed-in workspace has not yet been reverified after recovery.
+The owner's closed browser tabs were not reopened. New scenarios remain disabled;
+the corrected scenario has not run and live conversational chat is still unconnected.
+Earlier startup-failure observations below are retained as the incident timeline,
+not the current liveness result.
+
+## Current execution state
+
+The fresh baseline completed successfully: `sg-78dfb07ba896d7b679f78ce7`,
+SHA-256 `ed116451de0e7d0e8a3779f29c91fc3f24ec41e1522e5de0c8dc11bf071f266a`,
+published 10:23:39 UTC, observations expire 17 November 00:00 UTC. Authenticated
+workspace returned 200 with all 50 medicines and unchanged case/user fingerprints.
+The publication and independent outer cleanup confirmed F2 Paused at 10:25:43 UTC.
+
+The validated API-only fix deployed as `3c05bedb-f707-4024-8ce2-cc722052525f`.
+Site comparison confirmed only API DLL/PDB changed; 92 other files were unchanged.
+The replacement container then failed at `SqlCaseStore.InitializeAsync`:
+SQL login transport reset by peer (TCP Provider error 35). SQL remains Online/S0;
+managed-identity authentication, SQL policy, tiers and networking were not changed.
+This is a demonstrated startup blocker, not evidence that the corrected scenario failed.
+No corrected scenario has been submitted; its one approved attempt remains unused.
+
+At the owner's explicit request, restored only the exact pre-change API DLL/PDB through
+deployment `5cebbbfb-4857-4697-b4a9-2a37ce594998`, completed 10:39:22 UTC.
+At 10:40:37 UTC all 94 site files match the pre-change recovery ZIP byte-for-byte.
+F2 remains Paused and new scenarios remain disabled. At 10:42:37 UTC, authenticated
+workspace had not recovered within the bounded post-rollback wait; platform logs
+confirm the restored container also exited 134 during startup at 10:41:41 UTC.
+Restoring the exact files did not restore application readiness. Further work is SQL
+startup/connectivity recovery, not another Fabric resume or scenario submission.
+The one-line source fix below remains local, not the current deployed backend.
+
+## Scope and current approval
+
+The owner approved one fresh current-dated baseline, bounded diagnostics and at most
+one corrected scenario run, with the existing F2 paused after each workflow. Existing
+Web/Functions are already Running, SQL is Online/S0 and F2 was Paused before execution.
+No new resources, permissions, SQL tiers/authentication changes, case mutations or
+recurring work are authorised. Preserve the deployed Nordic dashboard, flag, mountain
+banner, chatbot, original case receipts and reconciled Fabric foundation.
+The owner separately approved deploying this minimal API endpoint correction before
+using that one corrected run. No retry loop or additional paid attempts are included.
+
+## Demonstrated fault and minimal correction
+
+The retained 27 October Spark driver stdout identifies `ValueError: Invalid run ID.`
+at the notebook's first run-ID guard, before storage reads or result writes. The API
+submitted top-level parameters to the generic item scheduler endpoint; no usable
+`run_id` reached the parameter cell. Use the documented notebook-specific
+`notebooks/{id}/jobs/execute/instances?beta=false` endpoint, with its documented
+top-level parameter list. Preserve the parameter-cell definition, immutable run
+request, domain arithmetic, source freshness and owner/cleanup lifecycle.
+
+Reference:
+https://learn.microsoft.com/rest/api/fabric/notebook/background-jobs/run-on-demand-notebook
+
+## Existing-only delivery recipe
+
+`recipe.type: azcli`; existing subscription
+`837e8181-490b-4b26-88de-1e3a895924e0`, resource group `rg-supplyguard-dev-def4`,
+Sweden Central; existing API app `app-supplyguard-dev-def4`.
+
+1. Complete the unchanged approved baseline refresh once, independently confirm its
+   final pause, and verify current release, case/evidence and user preservation.
+2. Change only the notebook submission endpoint in the existing API. Keep UI,
+   Functions, baseline notebook/generator, SQL and authentication untouched.
+3. Run focused C# regression/build and notebook/model checks; retain the exact live
+   API recovery package and setting fingerprints. Deploy only the rebuilt API assembly
+   and matching symbols in a no-clean ZIP; no frontend/Core/dependency files are uploaded.
+4. Validate through azure-validate, then deploy the API via Entra-authenticated
+   OneDeploy while scenario submissions remain disabled. No Bicep provisioning,
+   Docker, role grants or environment recreation.
+5. Recheck hosted preflight and current billing controls; enable only for the one
+   approved corrected run. Verify actual parameter injection, result integrity,
+   case/latest-pointer preservation and final F2 pause. Disable new runs afterwards.
+   Do not submit a second job if the corrected attempt fails or acknowledgement is uncertain.
+
+## Validation proof
+
+The API Release build passed with zero warnings/errors; all 51 C# and 24 Python tests
+passed. The API runtime/dependency manifests match the deployed versions byte-for-byte.
+The rebuilt Core has the same assembly version and identical method signatures/IL as
+the live original; only source-revision metadata differs. Core is not being uploaded.
+The two-file API DLL/PDB package is 124,693 bytes, SHA-256
+`efd0afc2342ef0b3b2113647671cdbc0c135bb3eccf432beeecc3ffe0bcd7b97`.
+The exact pre-fix API recovery ZIP is 11,001,620 bytes, SHA-256
+`4bec620cadf61a408cd7d76df6491d4b9e53651324dbfb46672189097bee224c`;
+settings are backed up using Windows DPAPI. New scenario runs remain disabled.
+No UI, Core, dependencies, Functions, notebook or resource files are in the package.
+
+### All validation checks pass
+
+- [x] Core CLI/tenant/target check, builds, deterministic tests and dependency compatibility.
+- [x] Existing-only API deployment; Bicep provisioning/validation/what-if not applicable.
+- [x] Docker not applicable; existing code-based App Service.
+- [x] Static role/policy scope unchanged; same Fabric Notebook execution and Blob/ARM
+  actions, no grant or infrastructure configuration change.
+- [x] Isolated scenario/chat HTTP guard regression: 11 scenario and 21 chat assertions
+  passed against Development/Replay on loopback 5246; exact helper process stopped.
+- [x] Existing Azure validation recipe: no infrastructure/container operations apply.
+  CLI identity/target, build, static unchanged roles, recovery and package proofs pass.
+
+### Section 7: Validation Proof - 16 November 2026
+
+Read-only ARM at 09:59 UTC confirmed both existing apps Running, SQL Online/S0,
+Sweden Central F2 Paused. Portal controls observed at 10:00:27 and 10:00:44 UTC
+explicitly show Spark on-demand Off, capacity overage Off, threshold 0 CUhr and disabled
+threshold input. Historical baseline/scenario job lists were terminal before resume.
+Current API liveness is 200; authenticated stale workspace correctly returned 503,
+not a generated fallback. Case evidence versions 4/5 and the original receipt were
+read and fingerprinted before publication. Source raw generator hash remains
+`52184fdfa59be2722f27b217d6005a52e8ef3e98871f1380f21f226325680789`.
+
+The root-cause evidence is retained in
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\resume-20261116\driver-stdout-decoded.log`.
+Historical deployment records below remain historical; they do not prove this fix.
+
+---
+
 # SupplyGuard executive dashboard and Fabric scenario planning
 
 Status: Deployed - scenario acceptance failed; new paid runs disabled

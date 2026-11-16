@@ -1,5 +1,146 @@
 # Azure deployment record
 
+## Live chat and pandemic acceptance - 16 November 2026
+
+The owner selected the existing Azure OpenAI model grounded in verified Fabric serving
+data, separately approved three new open shortage cases, and chose a pandemic stress
+test across all 50 medicines: +50% demand for 30 days, receipts unchanged.
+No new resources, permissions, SQL tiers or authentication/network policies were changed.
+
+| Deployment | Result |
+|---|---|
+| Combined API/Core/chat-label release | `ae6ef4bf-74dc-4a4b-97be-cdf18cbc7643`, status 4, completed 11:27:24 UTC |
+| Initial SQL connection-reset resilience | `cedfaff7-62fb-4a2c-bb6e-a22a6fd72783`, status 4, completed 12:16:37 UTC |
+| Frontend | `index-BdBbEK5v.js`; existing CSS, mountain, flag/layout retained |
+
+The combined package changed exactly API/Core DLL/PDB, index and its JS asset; 89 other
+files were hash-identical. Runtime/dependency manifests and Functions were preserved.
+The startup follow-up changed API DLL/PDB only. Initial SQL opens retry at most three
+times for the observed inner SocketException ConnectionReset, with 5/10-second waits
+and warning logs. No authentication-error retry, false readiness or fallback data.
+The passkey callback 500 was separately diagnosed as Entra `AADSTS135018` and resolved
+with a fresh sign-in, not authentication-policy changes.
+
+All 63 C# tests, 24 frontend/24 Python tests, API/Functions builds and 21 chat/11 scenario
+HTTP guards passed. Existing `gpt-5.4-mini` version `2026-03-17` is Succeeded/
+DataZoneStandard; API identity retains its existing Cognitive Services OpenAI User role.
+Four actual hosted model-backed questions passed: current Paracetamol stock cover,
+delivery follow-up/context, all 156 history weeks, and refusal of an order/email action.
+The model interprets supported questions only; application code calculates all answer
+text, numbers and release/hash citations. One call/question, 30-second budget,
+1,200 completion tokens and no action tools. This is not a conversational Fabric agent.
+
+The explicitly approved new cases were created at 12:13 UTC, all version 1/open,
+zero model calls, no investigation, approval or receipt:
+
+| Medicine | New case ID |
+|---|---|
+| Amoxicillin | `9f9a40ed2b8e4a8b89044dc495dde62a` |
+| Metformin | `5523c463cd34415e90043e62e54b6a6c` |
+| Finasteride | `5c0e7db79bde48bc9c54d07059e10072` |
+
+Pandemic run `5c180c25b6ff45d880064bf615238f02`, Fabric job
+`c71d0657-55c5-4519-bdfe-3dc4da1654ac`, completed at **12:27:39 UTC**.
+The notebook-specific `jobs/execute/instances?beta=false` API correctly injected
+`run_id`. Result SHA-256:
+`0a889679f94ed9ac97b8843984aa3682adf90bc00b3803d52acf111f5ec601f9`.
+Independent monitoring honoured initial Retry-After and confirmed F2 **Paused**
+at 12:29:16 UTC; API run is completed, ownership released. All 50 medicine balance
+arrays/impacts match independent execution of the unchanged deterministic engine:
+182 days and 9,100 daily comparison rows. **45 reach shortfall earlier**; five were
+already at zero.
+
+| Medicine | Baseline first shortfall | Pandemic first shortfall |
+|---|---|---|
+| Paracetamol | 23 February 2027 | 8 December 2026 |
+| Metformin | 15 December 2026 | 21 November 2026 |
+| Finasteride | 29 December 2026 | 25 November 2026 |
+| Insulin glargine | None in 182 days | 14 December 2026 |
+
+These are generated inventory-unit stress comparisons, not clinical or epidemiological
+predictions. Daily timing is approximated from weekly totals. No orders or interventions
+are assumed. The open browser shows the Paracetamol solid/dashed comparison and all
+50 medicine impacts, with a selector for other forecasts.
+
+Before/after simulation: five-case JSON SHA-256
+`89fa6e7fd648d8839218567a42335be0c764c2e9dc4b62de9d88f21dfc2e46c8`,
+user SHA-256 `d13129bd70b471fcdeaa31d2e8b9e29994a87d4b5454a1ac3160d7b07599db15`,
+and baseline-pointer SHA-256
+`47404dceed5049f3a61044bdeae660e7314f51fcf33de6010adcb38e9fd6442a` are identical.
+The original v4/v5 cases and receipt remain unchanged. The full baseline is still
+`sg-78dfb07ba896d7b679f78ce7`, SHA-256
+`ed116451de0e7d0e8a3779f29c91fc3f24ec41e1522e5de0c8dc11bf071f266a`.
+No scenario output became baseline or extended its freshness.
+
+At 15:09 UTC authenticated workspace, readiness, chat and scenario configuration
+return 200; SQL remains Online/S0 and independent ARM confirms F2 Paused.
+`Chat__Enabled=true`. The owner explicitly chose to leave `ScenarioRunner__Enabled=true`
+for manually confirmed paid runs; no automatic job/refresh was added. Source and billing
+attestation expire at **17 November 00:00 UTC**, not 24 hours after publishing/executing.
+
+The private serving result was verified through the API and independently recomputed.
+A direct OneLake validation-manifest read while Paused returned capacity-unavailable;
+no additional resume was made merely to re-read it. There is no separate post-pause
+direct Delta/manifest audit. Evidence/recovery:
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\resume-20261116`.
+Earlier failure/rollback notes below are retained as the incident timeline, not current
+availability. No claim of production/clinical assurance follows from these checks.
+
+## Fresh publication and API recovery - 16 November 2026
+
+The owner approved one fresh dataset, bounded diagnostics and at most one corrected
+scenario, then separately approved the minimal notebook-submission API fix.
+Existing Web/Functions were already Running, SQL Online/S0 and F2 Paused at initial
+inspection. No new resources, permissions, SQL tiers or authentication changes.
+
+Current portal observations explicitly verified Spark on-demand Off at 10:00:27 UTC
+and overage Off/0 CUhr at 10:00:44 UTC. A single unchanged pilot/full publication
+completed, preserving raw source hash
+`52184fdfa59be2722f27b217d6005a52e8ef3e98871f1380f21f226325680789`.
+Full release `sg-78dfb07ba896d7b679f78ce7`, SHA-256
+`ed116451de0e7d0e8a3779f29c91fc3f24ec41e1522e5de0c8dc11bf071f266a`,
+published 10:23:39 UTC, is 1,111,919 bytes and 1,542,484 rows across 14 tables.
+Authenticated workspace confirmed 50 medicines, 156 history/26 forecast weeks,
+unchanged case/user fingerprints and receipt. Inner/outer cleanup independently
+confirmed F2 Paused at 10:25:43 UTC. Expiry is **17 November 00:00 UTC**.
+
+Retained Spark driver stdout identified the 27 October fault: `ValueError: Invalid run ID.`
+before the first storage read. Prepared the owner-approved one-line change to use the
+documented notebook-specific `jobs/execute/instances?beta=false` parameter API.
+All 51 C# and 24 Python checks, API Release build and isolated 11 scenario/21 chat
+HTTP assertions passed. The full 50-medicine local generator/engine comparison
+conserved unselected controls and exact 30-day receipt disruption.
+
+API-only deployment `3c05bedb-f707-4024-8ce2-cc722052525f` completed at 10:26:21 UTC.
+Only `SupplyGuard.Api.dll` and its matching PDB changed; all 92 other files were
+byte-identical. However the replacement app container failed while opening SQL:
+`SqlCaseStore.InitializeAsync`, TCP Provider error 35, connection reset by peer during
+login. A single scoped restart was attempted without settings or infrastructure changes.
+The Azure CLI diagnostic extension was unavailable; read-only Kudu log streaming
+captured the actual exception instead. No fallback data or false readiness was returned.
+
+The owner then explicitly approved restoring today's exact pre-change API files.
+Rollback `5cebbbfb-4857-4697-b4a9-2a37ce594998` completed at 10:39:22 UTC.
+All **94 site files** match the immediate pre-change backup at 10:40:37 UTC.
+This is not an older UI/Fabric foundation redeployment. The refreshed serving dataset,
+SQL cases and original receipt were not rolled back. At 10:42:37 UTC the bounded
+authenticated workspace recovery check had not recovered, and platform logs confirm
+the restored container also exited 134 during startup at 10:41:41 UTC. Deployment
+acceptance/file equality did not restore application readiness. The remaining blocker
+is app/SQL startup recovery; no SQL/network/authentication change was attempted.
+New scenarios remain disabled, F2 Paused, and the corrected scenario attempt has not run.
+
+**Recovery update, 10:48:32 UTC:** `/healthz` now returns HTTP 200 / `status=ok`;
+anonymous `/api/workspace` correctly returns HTTP 401. No further deployment or
+SQL/network/authentication change was made. This supersedes the earlier liveness
+failure, but is not signed-in workspace or scenario acceptance. The owner closed the
+browser tabs; they were not reopened during this status check.
+
+Evidence:
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\resume-20261116`.
+Publication record:
+`C:\Users\sagoudie\.copilot\repos\copilot-worktrees\supplyguard-copilot\samgoudie-verbose-sniffle\.artifacts\fabric\run-20261116T100323436.json`.
+
 ## Executive dashboard and scenario rollout - 27 October 2026
 
 The owner approved deployment to the existing apps, one dedicated scenario notebook,

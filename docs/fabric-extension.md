@@ -1,5 +1,21 @@
 # Fabric analytical data
 
+## Latest baseline publication - 16 November 2026
+
+Release `sg-78dfb07ba896d7b679f78ce7` contains 1,542,484 records across 14 tables for
+50 medicines, 156 history/26 forecast weeks. Private serving payload: 1,111,919 bytes,
+SHA-256 `ed116451de0e7d0e8a3779f29c91fc3f24ec41e1522e5de0c8dc11bf071f266a`,
+published at 10:23:39 UTC. The original generator raw-source hash remains
+`52184fdfa59be2722f27b217d6005a52e8ef3e98871f1380f21f226325680789`.
+Observed **16 November 00:00 UTC**, expires **17 November 00:00 UTC**.
+The unchanged pilot/full workflow and independent cleanup confirmed F2 Paused.
+
+The separate pandemic what-if run completed successfully without changing this pointer
+or cases. Read-only chat now interprets questions with the existing Azure OpenAI model
+and calculates facts from the verified serving copy. Neither scenario results nor chat
+promote hypothetical output or extend baseline freshness. No recurring refresh exists.
+The following dated publications are historical, not the current pointer.
+
 ## Latest baseline publication - 27 October 2026
 
 The owner approved one fresh current-dated publication and restarting the existing

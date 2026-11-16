@@ -2,16 +2,31 @@
 
 ## Implementation and deployment boundary
 
+**16 November acceptance:** The corrected notebook-specific parameter API successfully
+ran the owner's all-50-medicine pandemic stress test: +50% demand for 30 days, receipts
+unchanged. Run `5c180c25b6ff45d880064bf615238f02` completed; all 50 balance arrays and
+impacts match independent calculation. F2 is Paused and ownership released. The baseline
+pointer, five-case/user fingerprints and original receipt are unchanged by this run.
+The owner separately approved three new open cases, without investigation or approval.
+Read-only live chat now uses the existing Azure OpenAI model for question interpretation
+and application-calculated facts from the verified Fabric release, not a conversational
+Fabric data agent.
+
+Run remains enabled for explicitly confirmed manual runs at the owner's request.
+Current baseline/billing attestation expire **17 November 00:00 UTC**; no recurring
+work was created. See the [current acceptance record](azure-deployment.md#live-chat-and-pandemic-acceptance---16-november-2026).
+
 The dashboard, simulations page, API and existing Function-host extension were deployed
 on 27 October 2026 under the owner's explicit approval. The dedicated notebook and scoped
 permissions are present, and hosted managed-identity/private-storage preflight passed.
-The single paid acceptance job failed inside Spark with
-`System_Cancelled_Session_Statements_Failed`; its underlying cell error is not yet known.
-F2 was paused automatically, the run is terminal with capacity ownership released, and
-**new submissions are disabled**. No successful hosted result or Delta publication is
-claimed. History remains connected. See the [deployment record](azure-deployment.md#executive-dashboard-and-scenario-rollout---27-october-2026).
+The original 27 October paid acceptance job failed inside Spark with
+`System_Cancelled_Session_Statements_Failed`; its underlying cell error was identified
+on 16 November as described above.
+F2 was paused automatically and that failed run remains in history. This historical
+failure is superseded by the verified 16 November completion above, not deleted or
+relabeled as success. See the [historical record](azure-deployment.md#executive-dashboard-and-scenario-rollout---27-october-2026).
 
-The operational release, case/user fingerprints and original receipt are unchanged.
+The simulation does not modify the operational release, case/user fingerprints or receipt.
 The Nordic shell, flag, mountain banner and chatbot are retained. Source was reconciled
 to main through PR #1; later operational records are a separate follow-up.
 
@@ -24,6 +39,13 @@ Stale/incomplete information cannot produce an all-clear. Detailed medicine stoc
 searchable and collapsed below the priority worklist.
 
 ## Two different meanings of simulation
+
+The parameterised submission uses the notebook-specific
+`notebooks/{id}/jobs/execute/instances?beta=false` API with a top-level `Text`
+parameter named `run_id`. The generic item scheduler accepted the earlier request
+without injecting the value into the notebook; retained Spark stdout identified
+`ValueError: Invalid run ID.` at the first guard. A job being accepted is therefore
+not proof that notebook parameters or a comparison succeeded.
 
 The former **Completed simulations** count was the number of case-action receipts:
 a reviewer approved a proposal and explicitly recorded a simulated action. These records
@@ -124,9 +146,9 @@ non-terminal/cleanup states before enabling this in the hosted app.
 ## Hosted connection gates and current acceptance state
 
 New runs are disabled by default. Local Replay never claims it ran Fabric.
-An unconfigured deployment reports **Fabric scenario runner not connected**; the current
-hosted deployment instead reports **New scenario runs are disabled**, with history
-available. Neither state fabricates a successful result.
+An unconfigured deployment reports **Fabric scenario runner not connected**; disabling
+new submissions keeps history/cleanup available. The current connected deployment permits
+owner-confirmed manual runs, subject to current baseline and billing verification.
 
 Before enabling, separately approve and validate:
 
@@ -158,11 +180,13 @@ Before enabling, separately approve and validate:
 The 27 October hosted test exercised API/Function dispatch, managed-identity submission,
 idempotent retry, changed-input rejection and failure cleanup to confirmed F2 Paused.
 The notebook's three cells, parameter tag and engine/wrapper source were independently
-read back and matched the approved source. Successful output remains unverified because
-the only Spark job failed. After pausing, detailed execution/Livy diagnostics returned
-`CapacityNotActive`; do not guess the underlying cell failure. Any further paid diagnostic
-window or corrected retry requires fresh owner approval. No automatic schedule, capacity
-increase or new compute service is included.
+read back and matched the approved source. Retained stdout later established the missing
+`run_id`; the 16 November notebook-specific API correction passed the successful all-50
+pandemic acceptance. All 182-day numerical curves and impacts match independent engine
+execution, with baseline/cases preserved and final F2 pause independently verified.
+Direct OneLake manifest access while Paused returned capacity-unavailable; no extra resume
+was made just to read it. There is no separate post-pause Delta audit. No automatic
+schedule, capacity increase or new compute service is included.
 
 ## Local checks
 
@@ -193,6 +217,7 @@ Fabric compute. Fixtures are not evidence of hosted Fabric execution.
 ## Official references
 
 - [Fabric notebook execution and managed identities](https://learn.microsoft.com/fabric/data-engineering/notebook-public-api)
+- [Notebook-specific parameterised execution](https://learn.microsoft.com/rest/api/fabric/notebook/background-jobs/run-on-demand-notebook)
 - [Fabric on-demand job submission and retry timing](https://learn.microsoft.com/rest/api/fabric/core/job-scheduler/run-on-demand-item-job)
 - [Durable Functions orchestrations](https://learn.microsoft.com/azure/azure-functions/durable/durable-functions-overview)
 - [Fabric pause/resume and billing implications](https://learn.microsoft.com/fabric/enterprise/pause-resume)

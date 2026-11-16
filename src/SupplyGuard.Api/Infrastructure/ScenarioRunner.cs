@@ -285,7 +285,7 @@ public sealed class ScenarioRunner(IConfiguration config, IOperationalDataSource
         var requestBlob = Container.GetBlobClient($"{Prefix}{run.Id}/request.json");
         await requestBlob.UploadAsync(BinaryData.FromObjectAsJson(run.Parameters, ScenarioRun.Json),
             new BlobUploadOptions { Conditions = new BlobRequestConditions { IfNoneMatch = ETag.All } }, ct);
-        using var response = await FabricAsync(HttpMethod.Post, $"items/{Notebook}/jobs/RunNotebook/instances",
+        using var response = await FabricAsync(HttpMethod.Post, $"notebooks/{Notebook}/jobs/execute/instances?beta=false",
             new { parameters = new[] { new { name = "run_id", value = run.Id, type = "Text" } } }, ct);
         var location = response.Headers.Location ?? throw new InvalidDataException("Fabric omitted the submitted job location.");
         if (!Guid.TryParse(location.Segments.Last().TrimEnd('/'), out var job)) throw new InvalidDataException("Invalid Fabric job ID.");

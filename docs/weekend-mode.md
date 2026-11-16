@@ -1,5 +1,75 @@
 # SupplyGuard reversible pause and resume
 
+## Current acceptance checkpoint - 16 November 2026
+
+At 15:09 UTC authenticated workspace/readiness, verified-data live chat and scenario
+configuration return 200. SQL is Online/S0 and F2 is independently Paused. Do not use
+the earlier incident notes below as the current application-availability result.
+
+Baseline `sg-78dfb07ba896d7b679f78ce7` was published at 10:23:39 UTC; observations
+expire **17 November 00:00 UTC**. The owner-approved pandemic run
+`5c180c25b6ff45d880064bf615238f02`, job `c71d0657-55c5-4519-bdfe-3dc4da1654ac`,
+completed at 12:27:39 UTC. Independent monitoring confirms F2 Paused at 12:29:16 UTC.
+The result covers all 50 medicines/182 days, +50% demand for days 1-30 with unchanged
+receipts; 45 medicines reach shortfall earlier and five were already at zero.
+All result curves match independent execution of the unchanged deterministic engine.
+
+Run remains enabled for manually confirmed paid scenarios at the owner's explicit
+request. Billing attestation expires at 17 November 00:00 UTC; it is not automatic
+billing-switch discovery. Completed history remains readable after baseline expiry.
+No automatic publication or scenario schedule exists. A subsequent day requires fresh
+billing-control checks and an approved current-dated baseline, not just starting the apps.
+
+Live chat uses the existing model, managed identity and verified private serving copy,
+and does not require active F2. It interprets bounded supply questions; application code
+calculates all facts/citations. There is no direct conversational Fabric-agent connection.
+It refuses stale source/model errors instead of substituting Replay.
+
+The owner separately approved three new version-1/open cases: Amoxicillin, Metformin,
+Finasteride. They remain uninvestigated/unapproved with zero model calls. The original
+case versions/receipt are intact. The pandemic run did not change any of the five cases
+or the baseline pointer. No SQL tier, identity, network or authentication change.
+
+Evidence and exact recovery packages:
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\resume-20261116`.
+See [deployment acceptance](azure-deployment.md#live-chat-and-pandemic-acceptance---16-november-2026).
+
+## Resume and recovery - 16 November 2026
+
+The owner approved a fresh baseline, bounded diagnostics and at most one corrected
+scenario. Existing Web/Functions were already Running, SQL Online/S0 and F2 Paused.
+Current portal checks explicitly confirmed Spark on-demand and capacity overage Off.
+The unchanged pilot/full publication completed with release
+`sg-78dfb07ba896d7b679f78ce7`, SHA-256
+`ed116451de0e7d0e8a3779f29c91fc3f24ec41e1522e5de0c8dc11bf071f266a`,
+published at 10:23:39 UTC. It expires **17 November 00:00 UTC**. Authenticated
+workspace returned 200 with 50 medicines and unchanged case/user fingerprints and
+receipt. F2 was confirmed Paused by both the publication and independent outer cleanup.
+
+Retained Spark stdout identified the original scenario failure at the first
+`run_id` guard. The owner approved a minimal notebook-specific API endpoint correction.
+Its DLL/PDB-only deployment preserved all other files, but the app replacement
+container failed opening SQL with TCP Provider error 35 / connection reset by peer.
+A scoped app restart was attempted without modifying SQL, networking or authentication.
+The owner then approved restoring the exact immediate pre-change API files.
+Rollback completed at 10:39:22 UTC; all **94 site files** matched today's backup at
+10:40:37 UTC. At 10:42:37 UTC, the bounded authenticated recovery check had not
+recovered; platform logs confirm the restored container also failed startup. Do not
+claim readiness from the successful rollback upload or ARM Running state.
+
+New scenario runs remain disabled, F2 Paused, and the corrected scenario attempt has
+not been used. Do not start it before authenticated workspace/preflight recover.
+Do not treat the fresh baseline as a successful what-if result or deploy an older
+UI/Fabric reader. The one-line source correction remains local, not live.
+
+At 10:48:32 UTC, app liveness recovered (HTTP 200); anonymous workspace correctly
+returns 401. Signed-in workspace acceptance still needs verification. No additional
+deployment, SQL/network/authentication change or browser-tab reopening was performed.
+
+See the [current deployment/recovery record](azure-deployment.md#fresh-publication-and-api-recovery---16-november-2026).
+Evidence:
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\resume-20261116`.
+
 ## Scenario rollout checkpoint - 27 October 2026
 
 The owner stopped for the night after the one approved hosted acceptance attempt.

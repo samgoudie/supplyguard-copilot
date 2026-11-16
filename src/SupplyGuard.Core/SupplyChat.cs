@@ -28,7 +28,9 @@ public static class SupplyChat
         new("Challenge the assumptions", "Which assumptions or missing data make this forecast uncertain?", true)
     ];
 
-    public static string? Validate(ChatRequest request)
+    public static string? Validate(ChatRequest request) => Validate(request, null);
+
+    public static string? Validate(ChatRequest request, IReadOnlyCollection<string>? knownMedicineIds)
     {
         if (request.Messages is not { Count: > 0 and <= MaxMessages })
             return $"Provide between 1 and {MaxMessages} conversation messages.";
@@ -42,7 +44,8 @@ public static class SupplyChat
             if (string.IsNullOrWhiteSpace(turn.Content) || turn.Content.Length > MaxMessageLength)
                 return $"Each message must contain between 1 and {MaxMessageLength} characters.";
         }
-        if (!MedicineCatalog.IsValid(request.MedicineId))
+        if (knownMedicineIds is null ? !MedicineCatalog.IsValid(request.MedicineId) :
+            request.MedicineId is not null && !knownMedicineIds.Contains(request.MedicineId))
             return "Choose a medicine from the synthetic catalogue.";
         return null;
     }

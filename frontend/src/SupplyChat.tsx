@@ -136,7 +136,8 @@ export default function SupplyChat({ medicines, selectedMedicineId }: {
           {exchanges.map((exchange, index) => <div className="chat-exchange" key={index}>
             <div className="chat-message chat-user"><strong>You</strong><p>{exchange.question}</p></div>
             <article className="chat-message chat-answer">
-              <strong>SupplyGuard <span>{exchange.result.supported ? 'Local Replay' : 'Needs clarification'}</span></strong>
+              <strong>SupplyGuard <span>{!exchange.result.supported ? 'Needs clarification'
+                : exchange.result.mode === 'replay' ? 'Local Replay' : 'AI + verified Fabric data'}</span></strong>
               <p>{exchange.result.answer}</p>
               {exchange.result.sources.length > 0 && <details className="chat-sources">
                 <summary>Sources and synthetic snapshot reference</summary>
