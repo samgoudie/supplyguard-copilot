@@ -29,13 +29,21 @@ public sealed class ScenarioRunner(IConfiguration config, IOperationalDataSource
         gateway.AbsolutePath.TrimEnd('/') == "/api/workflows" &&
         config["Workflow:ApiBaseUrl"]?.TrimEnd('/') == "https://app-supplyguard-dev-def4.azurewebsites.net" &&
         !string.IsNullOrWhiteSpace(config["Workflow:FunctionAudience"]);
-    public bool BillingVerified => DateTimeOffset.TryParse(config["ScenarioRunner:BillingVerifiedUntil"], out var until)
-        && until > DateTimeOffset.UtcNow && until <= DateTimeOffset.UtcNow.AddHours(24);
-    public object Configuration => new { available = config.GetValue<bool>("ScenarioRunner:Enabled") && Connected && BillingVerified, historyAvailable = Connected,
+    private bool StandingApproved => config["ScenarioRunner:CostPolicy"] switch
+    {
+        "StandingF2Only" => true,
+        null or "" or "DailyOperatorCheck" => false,
+        _ => throw new InvalidOperationException("ScenarioRunner:CostPolicy is not supported.")
+    };
+    public bool ExecutionAuthorised => ScenarioLifecycle.ExecutionAuthorised(StandingApproved,
+        config["ScenarioRunner:BillingVerifiedUntil"], DateTimeOffset.UtcNow);
+    public object Configuration => new { available = config.GetValue<bool>("ScenarioRunner:Enabled") && Connected && ExecutionAuthorised, historyAvailable = Connected,
         notice = !Connected ? "Fabric scenario runner not connected. No scenario compute or local fallback is used."
             : !config.GetValue<bool>("ScenarioRunner:Enabled") ? "New scenario runs are disabled. Existing run history and cleanup remain available."
-            : !BillingVerified ? "A current operator check of Spark on-demand billing and capacity overage Off is required before paid runs."
+            : !ExecutionAuthorised ? "A current operator check of Spark on-demand billing and capacity overage Off is required before paid runs."
+            : StandingApproved ? "Standing approval for this existing F2 only; billing switches are not automatically rechecked. Each run needs paid-compute consent. No automatic scaling. Already-active capacity is left running."
             : "Runs use paid Fabric compute. Baseline data and cases are not changed. Capacity is paused after owned work finishes.",
+        costPolicy = StandingApproved ? "standingF2Only" : "dailyOperatorCheck",
         engineVersion = "1.0.0", maxDurationDays = 90, horizonDays = 182 };
     private string Notebook => Guid.Parse(config["ScenarioRunner:NotebookId"]!).ToString();
 
@@ -73,7 +81,7 @@ public sealed class ScenarioRunner(IConfiguration config, IOperationalDataSource
 
     public async Task<ScenarioRun> CreateAsync(ScenarioParameters parameters, string owner, CancellationToken ct)
     {
-        if (!config.GetValue<bool>("ScenarioRunner:Enabled") || !Connected || !BillingVerified) throw new InvalidOperationException("Fabric scenario execution is not enabled, configured and billing-verified.");
+        if (!config.GetValue<bool>("ScenarioRunner:Enabled") || !Connected || !ExecutionAuthorised) throw new InvalidOperationException("Fabric scenario execution is not enabled, configured and cost-authorised.");
         var existing = await ReadAsync(parameters.RunId, ct);
         if (existing is not null)
         {
@@ -162,9 +170,27 @@ public sealed class ScenarioRunner(IConfiguration config, IOperationalDataSource
             var previous = await ReadObjectAsync<Dictionary<string, string>>("simulations/capacity-owner.json", 1024, ct);
             if (previous.TryGetValue("runId", out var previousId) && previousId != id)
             {
-                var previousRun = await ReadAsync(previousId, ct)
-                    ?? throw new InvalidDataException("Capacity owner has no run record. Operator reconciliation is required.");
-                if (!previousRun.Terminal)
+                var kind = previous.GetValueOrDefault("operationKind", "scenario");
+                bool blocked;
+                if (kind == "baseline-refresh")
+                {
+                    ValidateId(previousId);
+                    var refresh = await ReadObjectAsync<RefreshOwnership>($"refreshes/runs/{previousId}/state.json", 8192, ct);
+                    blocked = refresh.Status switch
+                    {
+                        "completed" or "failed" or "cancelled" or "skipped" => false,
+                        "running" => true,
+                        _ => throw new InvalidDataException("Unknown refresh-owner state; operator reconciliation is required.")
+                    };
+                }
+                else if (kind == "scenario")
+                {
+                    var previousRun = await ReadAsync(previousId, ct)
+                        ?? throw new InvalidDataException("Capacity owner has no run record. Operator reconciliation is required.");
+                    blocked = !previousRun.Terminal;
+                }
+                else throw new InvalidDataException("Unknown capacity operation; operator reconciliation is required.");
+                if (blocked)
                 {
                     await lease.ReleaseAsync(cancellationToken: ct);
                     return "queued";
@@ -182,8 +208,9 @@ public sealed class ScenarioRunner(IConfiguration config, IOperationalDataSource
             run = await ReadAsync(id, ct) ?? throw new InvalidDataException("Run disappeared.");
             var cancel = await Container.GetBlobClient($"{Prefix}{id}/cancel").ExistsAsync(ct);
             run = run with { CancelRequested = run.CancelRequested || cancel.Value ||
-                (run.JobId is null && (!BillingVerified || !config.GetValue<bool>("ScenarioRunner:Enabled"))) };
-            try { run = await ScenarioLifecycle.AdvanceAsync(run, this, value => SaveAsync(value, ct), DateTimeOffset.UtcNow, ct); }
+                (run.JobId is null && (!ExecutionAuthorised || !config.GetValue<bool>("ScenarioRunner:Enabled"))) };
+            try { run = await ScenarioLifecycle.AdvanceAsync(run, this, value => SaveAsync(value, ct), DateTimeOffset.UtcNow, ct,
+                allowActiveCapacity: StandingApproved); }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
                 logger.LogError(ex, "Scenario advance failed for {RunId}", id);
@@ -231,6 +258,7 @@ public sealed class ScenarioRunner(IConfiguration config, IOperationalDataSource
     }
     private Task SaveAsync(ScenarioRun run, CancellationToken ct) => Container.GetBlobClient($"{Prefix}{run.Id}/state.json")
         .UploadAsync(BinaryData.FromObjectAsJson(run, ScenarioRun.Json), overwrite: true, cancellationToken: ct);
+    private sealed record RefreshOwnership(string Status);
     public async Task RecoverDispatchAsync(CancellationToken ct)
     {
         if (!Connected) return;
@@ -261,24 +289,41 @@ public sealed class ScenarioRunner(IConfiguration config, IOperationalDataSource
     public async Task PauseAsync(CancellationToken ct) { using var response = await ArmAsync(HttpMethod.Post, "/suspend", ct); }
     public async Task<bool> HasActiveJobsAsync(string? exceptJob, CancellationToken ct)
     {
-        using var notebooks = await FabricAsync(HttpMethod.Get, "notebooks", null, ct);
-        var list = await notebooks.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: ct);
-        foreach (var notebook in list.GetProperty("value").EnumerateArray())
+        foreach (var notebook in await ReadFabricPagesAsync("notebooks", ct))
         {
             var notebookId = notebook.GetProperty("id").GetGuid();
-            using var jobs = await FabricAsync(HttpMethod.Get, $"items/{notebookId}/jobs/instances", null, ct);
-            var entries = await jobs.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: ct);
-            if (entries.GetProperty("value").EnumerateArray().Any(j =>
-                j.GetProperty("id").GetString() != exceptJob &&
-                j.GetProperty("status").GetString() is "NotStarted" or "InProgress")) return true;
-            if (entries.TryGetProperty("continuationToken", out var continuation) &&
-                continuation.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(continuation.GetString()))
-                throw new InvalidOperationException("Cannot prove capacity is idle from a paginated job response.");
+            var entries = await ReadFabricPagesAsync($"items/{notebookId}/jobs/instances", ct);
+            foreach (var job in entries)
+            {
+                var status = job.GetProperty("status").GetString();
+                if (status is not ("NotStarted" or "InProgress" or "Completed" or "Failed" or "Cancelled" or "Canceled" or "Deduped"))
+                    throw new InvalidDataException("Unknown Fabric job state; idleness is not proven.");
+                if (job.GetProperty("id").GetString() != exceptJob && status is "NotStarted" or "InProgress") return true;
+            }
         }
-        if (list.TryGetProperty("continuationToken", out var more) &&
-            more.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(more.GetString()))
-            throw new InvalidOperationException("Cannot prove capacity is idle from a paginated notebook response.");
         return false;
+    }
+    private async Task<IReadOnlyList<JsonElement>> ReadFabricPagesAsync(string path, CancellationToken ct)
+    {
+        var values = new List<JsonElement>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        string? token = null;
+        for (var page = 0; page < 100; page++)
+        {
+            var target = token is null ? path : $"{path}?continuationToken={Uri.EscapeDataString(token)}";
+            using var response = await FabricAsync(HttpMethod.Get, target, null, ct);
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>(cancellationToken: ct);
+            foreach (var value in body.GetProperty("value").EnumerateArray()) values.Add(value.Clone());
+            if (body.TryGetProperty("continuationToken", out var next) && next.ValueKind is not JsonValueKind.Null)
+            {
+                if (next.ValueKind != JsonValueKind.String) throw new InvalidDataException("Fabric returned an invalid pagination token.");
+                token = next.GetString();
+            }
+            else token = null;
+            if (string.IsNullOrEmpty(token)) return values;
+            if (!seen.Add(token)) throw new InvalidDataException("Fabric pagination repeated a token; idleness is not proven.");
+        }
+        throw new InvalidDataException("Fabric pagination exceeded its bounded scan; idleness is not proven.");
     }
     public async Task<ScenarioSubmission> SubmitAsync(ScenarioRun run, CancellationToken ct)
     {

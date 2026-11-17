@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 from dataclasses import asdict, dataclass
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from hashlib import sha256
 import json
 import math
@@ -10,7 +10,7 @@ import random
 import re
 
 
-GENERATOR_VERSION = "1.0.0"
+GENERATOR_VERSION = "2.1.0"
 REGIONS = ("Northern Norway", "Central Norway", "Western Norway", "Eastern Norway", "Southern Norway")
 BASE_PRODUCTS = (
     ("MED-1042", "Amoxicillin", "500 mg", "capsule", "oral", 40),
@@ -77,9 +77,14 @@ class Config:
     suppliers: int = 5
     days: int = 1095
     seed: int = 246494
+    snapshot_at: str | None = None
 
     def __post_init__(self):
         date.fromisoformat(self.as_of)
+        if self.snapshot_at is not None:
+            snapshot = datetime.fromisoformat(self.snapshot_at.replace("Z", "+00:00"))
+            if snapshot.tzinfo is None or snapshot.utcoffset() != timedelta(0) or snapshot.date().isoformat() != self.as_of:
+                raise ValueError("Snapshot time must be UTC and match the generated observation day.")
         if not re.fullmatch("[0-9a-f]{64}", self.source_hash):
             raise ValueError("A SHA-256 generator source hash is required.")
         if not (1 <= self.products <= 50 and 1 <= self.sites <= 10 and 1 <= self.suppliers <= 5):
@@ -89,8 +94,18 @@ class Config:
 
     @property
     def release_id(self):
-        value = {"config": asdict(self), "generator": GENERATOR_VERSION}
+        value = {"config": self.as_dict(), "generator": GENERATOR_VERSION}
         return "sg-" + sha256(canonical(value)).hexdigest()[:24]
+
+    def as_dict(self):
+        value = asdict(self)
+        if self.snapshot_at is None:
+            value.pop("snapshot_at")
+        return value
+
+    @property
+    def snapshot_time(self):
+        return self.snapshot_at or f"{self.as_of}T00:00:00Z"
 
 
 def canonical(value):
@@ -125,7 +140,32 @@ def _observed_lead_days(totals):
     return math.ceil(totals[0]/totals[1]) if totals[1] else 0
 
 
-def outlook(history, on_hand, daily_demand, receipt_factor, as_of):
+def prospective_signals(product_index, on_hand, history, as_of):
+    values = [week["demand"] for week in history]
+    timestamp = lambda day: f"{day}T00:00:00Z"
+    if product_index < 35:
+        return []
+    if product_index < 45:
+        daily = sum(_prediction(values, len(values), w) for w in range(1, 9))/56
+        start = max(1, min(42, round(49-on_hand/max(1.0, daily))))
+        kind, description, multiplier = ("manufacturer-notice",
+            "Synthetic manufacturer notice: replenishment stops during a planned production interruption.", 1.0)
+    elif product_index < 48:
+        start = 1
+        kind, description, multiplier = ("supply-and-demand-notice",
+            "Synthetic supplier disruption and demand alert: replenishment stops and demand doubles.", 2.0)
+    else:
+        start = -45
+        kind, description, multiplier = ("ongoing-shortage",
+            "Synthetic supplier notification: the existing supply interruption remains unresolved.", 1.0)
+    return [dict(id=f"signal-{product_index}", kind=kind, summary=description,
+                 knownAt=timestamp(as_of-timedelta(days=1)),
+                 effectiveFrom=timestamp(as_of+timedelta(days=start)),
+                 effectiveUntil=timestamp(as_of+timedelta(days=182)),
+                 receiptFactor=0.0, demandMultiplier=multiplier)]
+
+
+def outlook(history, on_hand, daily_demand, receipt_factor, as_of, signals=None):
     values = [x["demand"] for x in history]
     backtests = []
     for horizon in (6, 8):
@@ -146,17 +186,29 @@ def outlook(history, on_hand, daily_demand, receipt_factor, as_of):
     stock = low_stock = high_stock = float(on_hand)
     forecast = []
     for week in range(1, 27):
-        demand = round(_prediction(values, len(values), week), 2)
-        spread = max(demand*0.12, 1.96*scale*math.sqrt(week))
+        base_demand = _prediction(values, len(values), week)
+        demand_factor = receipt_fraction = 0.0
+        for day in range((week-1)*7+1, week*7+1):
+            current = as_of+timedelta(days=day)
+            active = [s for s in signals or []
+                      if date.fromisoformat(s["knownAt"][:10]) <= as_of
+                      and date.fromisoformat(s["effectiveFrom"][:10]) <= current
+                      <= date.fromisoformat(s["effectiveUntil"][:10])]
+            demand_factor += math.prod(s["demandMultiplier"] for s in active)/7
+            receipt_fraction += math.prod(s["receiptFactor"] for s in active)/7
+        demand = round(base_demand*demand_factor, 2)
+        spread = max(demand*0.12, 1.96*scale*math.sqrt(week)*demand_factor)
         low, high = round(max(0.0, demand-spread), 2), round(demand+spread, 2)
-        receipts = round(daily_demand*7*receipt_factor)
+        receipts = (round(daily_demand*7*receipt_factor) if signals is None
+                    else round(base_demand*1.03*receipt_fraction))
         stock += receipts-demand
         low_stock += receipts-high
         high_stock += receipts-low
         forecast.append(dict(week=week, weekEnding=f"{as_of+timedelta(days=7*week)}T00:00:00Z",
                              demand=demand, demandLow=low, demandHigh=high, plannedReceipts=receipts,
                              netStock=round(stock, 2), stockLow=round(low_stock, 2), stockHigh=round(high_stock, 2)))
-    return dict(method="Seasonal historical demand baseline + conditional reorder-policy stock balance",
+    return dict(method="Seasonal demand + dated known-signal supply balance" if signals is not None
+                else "Seasonal historical demand baseline + conditional reorder-policy stock balance",
                 asOf=f"{as_of}T00:00:00Z", history=history, forecast=forecast, backtests=backtests,
                 weeklyTrend=round(values[-1]-values[-2], 2),
                 limitations="Generated scenario history, not business inventory or clinical validation. "
@@ -179,7 +231,8 @@ def generate(config):
                  for i in range(config.suppliers)]
     tables = {name: [] for name in ("inventory_daily", "demand_daily", "supplier_daily",
                                      "orders", "receipts", "scenario_events", "weekly_demand",
-                                     "forecast_weekly", "forecast_evaluation", "risk_by_site", "supplier_performance")}
+                                     "forecast_weekly", "forecast_evaluation", "risk_by_site", "supplier_performance",
+                                     "supply_signals", "planned_receipts")}
     tables.update(products=products, sites=sites, suppliers=suppliers)
     medicines = []
     for pi, product in enumerate(products):
@@ -200,9 +253,11 @@ def generate(config):
             day = first+timedelta(days=day_index)
             observed_at = f"{day}T23:59:00Z"
             # Ground-truth interruption labels are kept out of the forecasting inputs.
-            interrupted = pi % 11 == 0 and day >= as_of-timedelta(days=45)
-            delayed = pi % 11 == 3 and day >= as_of-timedelta(days=14)
-            if day == max(first, as_of-timedelta(days=45)) and pi % 11 == 0:
+            interrupted = (pi >= 48 and day >= as_of-timedelta(days=45) or
+                           pi % 11 == 0 and as_of-timedelta(days=80) <= day < as_of-timedelta(days=50))
+            delayed = pi % 11 == 3 and as_of-timedelta(days=100) <= day < as_of-timedelta(days=86)
+            if (day == max(first, as_of-timedelta(days=80)) and pi % 11 == 0 or
+                    day == max(first, as_of-timedelta(days=45)) and pi >= 48):
                 tables["scenario_events"].append(dict(medicine_id=mid, event_date=str(day),
                     event_type="generated-supplier-interruption", restricted_training_label=True))
             received = [0]*config.sites
@@ -308,6 +363,7 @@ def generate(config):
             totals[1] += receipt["units"]
         daily_rates = []
         regional = defaultdict(int)
+        site_inputs = []
         for ti, site in enumerate(sites):
             weekly = defaultdict(lambda: [0, 0])
             for day, requested, received, fulfilled in histories[ti]:
@@ -328,21 +384,14 @@ def generate(config):
             daily_rates.append(rate)
             cover = round(stock[ti]/max(0.0001, rate), 2)
             tables["risk_by_site"].append(dict(medicine_id=mid, site_id=site["site_id"], region=site["region"],
-                as_of=config.as_of, on_hand=stock[ti], daily_demand=rate, days_cover=cover,
+                as_of=config.snapshot_at or config.as_of, on_hand=stock[ti], daily_demand=rate, days_cover=cover,
                 risk="critical" if cover <= 3 else "warning" if cover <= 7 else "normal",
                 unmet_last_28_days=sum(requested-fulfilled for _, requested, _, fulfilled in histories[ti][-28:])))
-            regional[site["region"]] += max(0, math.ceil(rate*7-stock[ti]))
             weekly_history = [dict(weekEnding=f"{d}T00:00:00Z", demand=v[0],
                                    receivedUnits=v[1],
                                    supplierLeadDays=_observed_lead_days(observed_leads[(site["site_id"], d)]))
                               for d, v in complete]
-            site_outlook = outlook(weekly_history, stock[ti], rate, receipt_factor, as_of)
-            for row in site_outlook["forecast"]:
-                tables["forecast_weekly"].append(dict(medicine_id=mid, site_id=site["site_id"],
-                    forecast_origin=config.as_of, week=row["week"], week_ending=row["weekEnding"][:10],
-                    demand_units=row["demand"], demand_low=row["demandLow"], demand_high=row["demandHigh"],
-                    planned_receipts=row["plannedReceipts"], net_stock=row["netStock"],
-                    stock_low=row["stockLow"], stock_high=row["stockHigh"]))
+            site_inputs.append((site, stock[ti], rate, weekly_history))
         history = [dict(weekEnding=f"{d}T00:00:00Z", demand=v[0], receivedUnits=v[1],
                         supplierLeadDays=_observed_lead_days(aggregate_leads[d]))
                    for d, v in sorted(aggregate.items())]
@@ -350,15 +399,46 @@ def generate(config):
                         (("code", "medicine_id"), ("name", "name"), ("strength", "strength"),
                          ("formulation", "formulation"), ("route", "route"))}
         rate = round(sum(daily_rates), 4)
-        medicine_outlook = outlook(history, sum(stock), rate, receipt_factor, as_of)
+        signals = prospective_signals(pi, sum(stock), history, as_of)
+        medicine_outlook = outlook(history, sum(stock), rate, receipt_factor, as_of, signals)
+        medicine_outlook["asOf"] = config.snapshot_time
+        if config.snapshot_at is not None:
+            snapshot = datetime.fromisoformat(config.snapshot_at.replace("Z", "+00:00"))
+            for week in medicine_outlook["forecast"]:
+                week["weekEnding"] = (snapshot+timedelta(days=7*week["week"])).isoformat().replace("+00:00", "Z")
+            for candidate in candidates:
+                candidate["observedAt"] = config.snapshot_time
+        for site, site_stock, site_rate, weekly_history in site_inputs:
+            site_outlook = outlook(weekly_history, site_stock, site_rate, receipt_factor, as_of, signals)
+            regional[site["region"]] += max(0, math.ceil(-min(w["netStock"] for w in site_outlook["forecast"][:8])))
+            for row in site_outlook["forecast"]:
+                tables["forecast_weekly"].append(dict(medicine_id=mid, site_id=site["site_id"],
+                    forecast_origin=config.as_of, week=row["week"], week_ending=row["weekEnding"][:10],
+                    demand_units=row["demand"], demand_low=row["demandLow"], demand_high=row["demandHigh"],
+                    planned_receipts=row["plannedReceipts"], net_stock=row["netStock"],
+                    stock_low=row["stockLow"], stock_high=row["stockHigh"]))
+        planned = [dict(id=f"{mid}-plan-{w['week']}", expectedAt=w["weekEnding"],
+                        units=w["plannedReceipts"], status="assumed", knownAt=f"{as_of}T00:00:00Z")
+                   for w in medicine_outlook["forecast"] if w["plannedReceipts"] > 0]
+        for signal in signals:
+            tables["supply_signals"].append(dict(medicine_id=mid, signal_id=signal["id"], kind=signal["kind"],
+                summary=signal["summary"], known_at=signal["knownAt"], effective_from=signal["effectiveFrom"],
+                effective_until=signal["effectiveUntil"], receipt_factor=signal["receiptFactor"],
+                demand_multiplier=signal["demandMultiplier"]))
+        for receipt in planned:
+            tables["planned_receipts"].append(dict(medicine_id=mid, receipt_id=receipt["id"],
+                expected_at=receipt["expectedAt"], units=receipt["units"],
+                status=receipt["status"], known_at=receipt["knownAt"]))
         for evaluation in medicine_outlook["backtests"]:
             tables["forecast_evaluation"].append(dict(medicine_id=mid,
                 horizon_weeks=evaluation["horizonWeeks"], origins=evaluation["origins"],
                 model_wape=evaluation["modelWape"], baseline_wape=evaluation["baselineWape"]))
         medicines.append(dict(id=mid, product=product_info, unit=product["unit"],
             stock=dict(onHand=sum(stock), dailyDemand=rate, daysCover=math.ceil(sum(stock)/rate),
-                       observedAt=f"{as_of}T00:00:00Z"),
+                       observedAt=config.snapshot_time),
             outlook=medicine_outlook,
+            planning=dict(signals=signals, receipts=planned, mitigationLeadDays=28,
+                          mitigationLeadTimeBasis="Illustrative 28-day allowance for sourcing and authorised review; not a supplier commitment."),
             suppliers=candidates, regionalDemand=[dict(region=r, demand=v, allocated=0) for r, v in regional.items()]))
         for supplier in suppliers:
             orders = [o for o in product_orders if o["supplier_id"] == supplier["supplier_id"]]
@@ -370,9 +450,9 @@ def generate(config):
     for rows in tables.values():
         for row in rows:
             row["release_id"] = release_id
-    result = dict(schemaVersion=1, releaseId=config.release_id, generatorVersion=GENERATOR_VERSION,
-                  sourceHash=config.source_hash, config=asdict(config), sourceKind="fabric-scenario",
-                  asOf=f"{as_of}T00:00:00Z", medicines=medicines,
+    result = dict(schemaVersion=2, releaseId=config.release_id, generatorVersion=GENERATOR_VERSION,
+                  sourceHash=config.source_hash, config=config.as_dict(), sourceKind="fabric-scenario",
+                  asOf=config.snapshot_time, medicines=medicines,
                   rowCounts={k: len(v) for k, v in tables.items()})
     validate(tables, result, config)
     return tables, result
@@ -424,3 +504,21 @@ def validate(tables, serving, config):
         raise ValueError("Incomplete 26-week forecast coverage.")
     if len(serving["medicines"]) != config.products or len({p["medicine_id"] for p in tables["products"]}) != config.products:
         raise ValueError("Product catalogue is incomplete or duplicated.")
+    if serving["schemaVersion"] != 2 or len(tables) != 16:
+        raise ValueError("Prospective publication schema is incomplete.")
+    for medicine in serving["medicines"]:
+        planning = medicine["planning"]
+        if any(s["knownAt"] > serving["asOf"] or s["effectiveUntil"] < s["effectiveFrom"]
+               for s in planning["signals"]):
+            raise ValueError("Forecast signal was not known at the observation origin.")
+        balance = medicine["stock"]["onHand"]
+        for week in medicine["outlook"]["forecast"]:
+            balance += week["plannedReceipts"]-week["demand"]
+            if abs(balance-week["netStock"]) > 0.15:
+                raise ValueError("Forecast supply conservation failed.")
+            receipts = sum(r["units"] for r in planning["receipts"] if r["expectedAt"] == week["weekEnding"])
+            if receipts != week["plannedReceipts"]:
+                raise ValueError("Dated receipt evidence does not reconcile to the forecast.")
+        recorded = [r for r in tables["planned_receipts"] if r["medicine_id"] == medicine["id"]]
+        if sum(r["units"] for r in recorded) != sum(r["units"] for r in planning["receipts"]):
+            raise ValueError("Serving receipt plan does not reconcile to the raw planning rows.")

@@ -4,15 +4,46 @@
 
 SupplyGuard separates five specialist capabilities from the authority to act: investigate a shortage, inspect evidence, review a version-bound proposal, then explicitly execute a **simulation**. Deterministic code calculates inventory cover, synthetic criticality, compatibility and allocations; the Live adapter supports bounded model tool selection.
 
-**Current status (16 November 2026, 15:09 UTC):** Authenticated dashboard/readiness, verified-data live chat and Fabric scenario planning are working. A +50% demand/30-day pandemic stress test across all 50 medicines completed; all forecast curves matched independent calculation, and F2 is **Paused**. The owner also requested three new open shortage cases; no investigations or approvals were triggered. The original cases/receipt and operational baseline are preserved. Run remains enabled only for manually confirmed paid scenarios; no automatic refresh or run exists. Current observations and billing attestation expire at **17 November 00:00 UTC**. The Nordic design, flag, mountain image and chatbot are retained. See [acceptance evidence](docs/azure-deployment.md#live-chat-and-pandemic-acceptance---16-november-2026). Production compliance has not been established.
+**Prevention-first release (deployed):** The updated generator separates recorded stock from prospective risk: 35 stable medicines, 10 warnings in weeks 6–8, three near-term risks and two existing shortages. The worklist shows stock, projected shortfall, dated source signals and an illustrative review deadline. New dataset-bound cases use the same receipt-aware outlook as the dashboard. Explicit read-only history keeps verified expired observations visible without making them actionable. This is a designed synthetic demo mix, not measured prediction accuracy; see [local preview and release boundaries](#prevention-first-local-preview).
 
-**Latest UI release (27 October 2026):** Red urgent priorities, amber alerts, human review and portfolio coverage now lead the front page; detailed stock is collapsed lower down. `/simulations` separates pandemic/logistics what-if runs from case-action receipts. Existing identity, routes, provenance and release-bound case operations remain. This release extends the API and existing Function host, unlike the earlier frontend-only Nordic rollout. See [deployment and acceptance evidence](docs/azure-deployment.md#executive-dashboard-and-scenario-rollout---27-october-2026).
+**Current status (17 November 2026):** Verified synthetic datasets **do not expire**.
+Dashboard, chat, case assessment and manually consented simulations keep using the
+selected snapshot regardless of its age, with its original dates visible.
+Refreshes are **manual only**; no recurring schedule is enabled. Integrity,
+source/version binding, real-time approval deadlines and paid-run consent remain.
+The deployed app is https://app-supplyguard-dev-def4.azurewebsites.net/.
+Current release `sg-a7f878db29368ed6475f3907` was generated at 18:31:17 UTC and
+published at 18:40:48 UTC. Its forecasts are relative to that snapshot, not today's
+real medicine availability. Existing cases/results remain source-pinned.
+F2 stays Active for delegated chat under the owner's existing instruction.
+See [deployment evidence](docs/azure-deployment.md#non-expiring-snapshots-and-manual-refresh---17-november-2026).
 
-**Fabric foundation (deployed and connected):** The approved Sweden Central F2, dedicated workspace, Lakehouse, generation notebook and private Blob endpoint are operational. The 16 November release contains 1,542,484 records across 14 Delta tables: 50 products, 10 fictional sites, five fictional suppliers and 1,095 daily observations. The approximately 1.1 MB serving copy is published to existing private Azure storage. F2 was paused after publication; a healthy website reads that copy without running Fabric compute. See [data, costs and boundaries](docs/fabric-extension.md). The [original target diagram](docs/architecture/supplyguard-fabric-target.png) includes future reporting/pipeline capabilities and is not the current deployment inventory.
+**Earlier chat checkpoint (17 November 2026, 16:17 UTC):** Production Fabric chat was enabled
+and a real delegated-user answer matches the current dataset: Amoxicillin has
+6,324 units / 402.4287 units per day, approximately 15.7 days without deliveries.
+The repair refreshed stale SQL endpoint metadata and removed an unsupported
+wrapper from the same eight-table agent source map. A two-file API diagnostic
+release preserves all response checks and logs counts/categories, not chat content.
+F2 is **Active**, explicitly left running until the owner requests pause, with
+ongoing base capacity charges. Cases, receipts, saved simulations, News and the
+Nordic UI are unchanged. No schedule or automatic data refresh exists.
+Observations still expire at **18 November 00:00 UTC**; active capacity does not
+extend freshness. See [chat recovery evidence](docs/azure-deployment.md#fabric-chat-recovery---17-november-2026).
 
-**Operational boundary:** These are generated operations, not connected business feeds or a validated product master. The owner accepted Sweden Central compute/OneLake with a Central US tenant-home metadata boundary for generated data only. Spark on-demand billing and capacity overage were verified off before publication. Power BI reports/licences and conversational Fabric data-agent integration have not been provisioned.
+**Earlier deployment checkpoint (17 November 2026, 13:17 UTC):** The owner-approved prevention app/Functions release and one paid pilot/full publication are complete at https://app-supplyguard-dev-def4.azurewebsites.net/. Release `sg-1a83df71f67f7087f60d7462` is live; authenticated workspace/readiness were healthy while F2 was independently **Paused**. All five cases, approvals/receipt and saved pandemic comparison were unchanged. The newer delegated Fabric-chat/research path, News and Entra Instance correction were preserved; no live model/News/regulator request was used for that acceptance. The 24-hour observation policy remains: this baseline expires at **18 November 00:00 UTC**, with explicit verified read-only history then available. No recurring refresh or new scenario was added. See [deployment and acceptance evidence](docs/azure-deployment.md). Production compliance has not been established.
 
-**Refresh required:** Publication is manual; no recurring job exists. The current baseline observations are dated 16 November 00:00 UTC and expire at 17 November 00:00 UTC. After 24 hours, workspace/new-case/evidence-refresh reads fail explicitly rather than silently substituting application snapshots. Separate what-if results cannot refresh or replace baseline observations. See the [manual refresh procedure](docs/fabric-extension.md#manual-refresh-and-freshness).
+**Earlier UI release (27 October 2026):** Red urgent priorities, amber alerts, human review and portfolio coverage introduced the executive front page; detailed stock remains collapsed lower down. `/simulations` separates pandemic/logistics what-if runs from case-action receipts. Existing identity, routes, provenance and release-bound case operations remain. That release extended the API and existing Function host, unlike the earlier frontend-only Nordic rollout. See [deployment and acceptance evidence](docs/azure-deployment.md#executive-dashboard-and-scenario-rollout---27-october-2026).
+
+**Fabric foundation (deployed and connected):** The approved Sweden Central F2, dedicated workspace, Lakehouse, generation notebook and private Blob endpoint are operational. The current 17 November release contains 1,543,868 records across 16 Delta tables: 50 products, 10 fictional sites, five fictional suppliers and 1,095 daily observations, plus dated supply signals and planned receipts. The 1,246,637-byte serving copy is published to existing private Azure storage. A healthy website reads that copy without running Fabric compute; F2 is currently Active separately for chat. See [data, costs and boundaries](docs/fabric-extension.md). The [original target diagram](docs/architecture/supplyguard-fabric-target.png) includes future reporting/pipeline capabilities and is not the current deployment inventory.
+
+**Operational boundary:** These are generated operations, not connected business feeds or a validated product master. The owner accepted Sweden Central compute/OneLake with a Central US tenant-home metadata boundary for generated data only. Spark on-demand billing and capacity overage were verified off before publication. Power BI reports/licences are not provisioned. The separately published read-only Fabric data agent uses delegated access and active capacity; a healthy paused-capacity dashboard does not establish chat availability.
+
+**Manual refresh, no age lockout:** No daily renewal is needed for this synthetic
+demo. A refresh generates a new immutable snapshot; it never restamps old stock.
+Separate what-if results cannot refresh or replace baseline observations.
+Explicit read-only history remains available by choice, and corrupt/unavailable
+sources still fail rather than falling back. See the
+[manual refresh procedure](docs/fabric-extension.md#manual-refresh-and-freshness).
 
 ![Six-component Azure reference architecture](docs/architecture/supplyguard-architecture.png)
 
@@ -30,6 +61,63 @@ dotnet run --no-build --configuration Release --project C:\src\supplyguard-copil
 ```
 
 Open **http://localhost:5080**. The compiled React frontend is served by the API at the same origin. Local Replay uses a visibly labelled local development identity; it must not be exposed as a shared authenticated service. No Azure credentials or model access are needed.
+
+### Prevention-first local preview
+
+After building, generate a full synthetic fixture and select the explicitly local
+provider. These commands do not resume capacity, upload data or use model inference:
+
+```powershell
+python C:\src\supplyguard-copilot\fabric\local_fixture.py --output-dir C:\SupplyGuardLocal\planning-fixture
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+$env:Workflow__Profile = 'Replay'
+$env:DataSource__Provider = 'LocalFixture'
+$env:Replay__FabricFixturePath = 'C:\SupplyGuardLocal\planning-fixture'
+$env:Replay__DataPath = 'C:\SupplyGuardLocal\planning-fixture\ledger.json'
+$env:Replay__EvidencePath = 'C:\SupplyGuardLocal\planning-fixture\evidence'
+$env:Replay__SourcePath = 'C:\SupplyGuardLocal\planning-fixture\sources'
+$env:ScenarioRunner__Enabled = 'false'
+$env:News__Enabled = 'false'
+dotnet run --no-build --no-launch-profile --configuration Release --project C:\src\supplyguard-copilot\src\SupplyGuard.Api\SupplyGuard.Api.csproj --urls http://127.0.0.1:5262
+```
+
+The local fixture is labelled as such, never as a Fabric execution. It uses the same
+integrity/chronology/conservation reader and source-pinned case projection. Its
+synthetic manifest exercises the private-read/write flag in the contract; that flag
+is not evidence of a cloud connectivity check. Only Development+Replay can select
+this provider. Local chat is deterministic and uses these 50 medicines, not the
+separate six-medicine legacy catalogue.
+
+The generator's version-2 publication has two additional tables, `supply_signals`
+and `planned_receipts`, alongside the existing 14. Signals have separate known-at
+and effective dates; a future-unknown signal cannot influence a forecast.
+Receipts in this demo are explicitly **assumed**, not invented supplier confirmations.
+On-hand stock is treated as available in this increment; reserved/quarantined stock,
+expiry adjustments and clinical interchangeability still need domain-reviewed data.
+The cohort mix demonstrates the intended journeys, not measured predictive accuracy.
+
+The current endpoint, `GET /api/workspace`, still rejects stale observations.
+`GET /api/workspace/history` is an explicit authenticated, read-only path: it preserves
+the original dates and requires valid identity, hash, dimensions and conservation.
+The UI never automatically substitutes that response for a failed current-data read.
+Historical mode disables case changes, current-grounded chat and new paid runs.
+Server-side case mutations still require current verified data; stale case facts
+must be refreshed/reassessed before investigation, approval or a new simulated action.
+Existing cases/receipts are not migrated. New case sources fingerprint the full
+published outlook; a null shortfall date means no shortfall in that horizon.
+
+**Release gate:** never publish a version-2 baseline to an incompatible version-1
+reader. The 17 November release reconciled the newer live delegated Fabric-chat/research
+implementation, preserved the approved authentication settings, deployed compatible
+API/Core/Functions/frontend consumers and verified version-1 compatibility before
+the separately approved version-2 publication. That one-shot approval is consumed.
+Future publications still require current-source validation and explicit paid-run
+approval. No recurring schedule or additional operational autonomy was introduced.
+
+Clinical criticality policy, therapeutic alternatives, fair-allocation policy,
+secure supplier integrations, validated reporting adapters and real shortage
+detection/false-alert metrics remain subsequent work; this increment does not claim
+those business outcomes are achieved.
 
 Local Replay exposes six generated medicine examples; the hosted Fabric provider supplies 50. Azure architecture, model details and agent/tool telemetry are kept out of the employee work surface. Assessments use the selected product's source; selecting a stock row alone does not create a case. Product definitions, identifiers, stock, demand and supplier values are generated and do not represent verified real availability.
 
@@ -62,24 +150,62 @@ The dashboard includes an **Ask SupplyGuard** panel with six clickable starter q
 
 In **Development + Replay only**, the backend performs bounded, rule-based queries over the same generated catalogue and forecast as the dashboard. This is not general natural-language understanding, a language-model answer or a Fabric connection. Unsupported questions, location filters, supplier comparisons and what-if scenarios request clarification instead of inventing an answer. Snapshot reference times describe generated observations, not actual operational updates. Chat cannot change cases, approve proposals, send messages or execute purchases.
 
-The owner selected **existing Azure OpenAI grounded in verified Fabric serving data**
-for hosted live chat on 16 November. This is not a conversational Fabric data agent:
-the model interprets supported questions, then application code calculates stock cover,
-deliveries, forecast risks, history and assumptions and constructs release/hash citations.
-It has no action tools or model-generated numerical answer. Stale source, invalid model
-interpretation or provider failure returns an explicit error, never a Replay answer.
-`Chat__Enabled` gates the hosted path; deployment/acceptance is recorded separately below.
-Local Replay behaviour is unchanged.
+Hosted live chat preserves the newer **published read-only Fabric data agent** over
+Model Context Protocol (MCP), using the signed-in user's delegated access. Requests
+are pinned to the current verified release; the agent's answer is an interpretation,
+not an independently validated inventory calculation. It has no application action
+tools. `Chat__Enabled` and the configured agent gate this path. Active Fabric capacity
+and delegated consent are required; with F2 paused, chat may be unavailable or require
+sign-in. No Azure OpenAI or Replay fallback is substituted. Local Replay behaviour
+is unchanged. The earlier 16 November Azure OpenAI chat adapter is not the current
+hosted conversational path.
+
+After a baseline publication, verify the SQL analytics endpoint exposes that exact
+release before accepting chat. Today's private serving copy was current while SQL
+metadata still exposed older releases. The supported
+[SQL endpoint metadata refresh](https://learn.microsoft.com/fabric/data-engineering/sql-analytics-endpoint-metadata-sync)
+resolved this without regenerating data. An HTTP-successful MCP connection alone
+does not establish that a real question succeeds or reads the correct release.
 
 The backend exposes authenticated `GET /api/chat` availability/prompts and `POST /api/chat`
-questions, with same-origin JSON checks, bounded bodies/conversations, a single model
-call per question and a 30-second server budget. Conversation state stays in the mounted
+questions, with same-origin JSON checks and bounded bodies/conversations. Hosted
+availability discovery has a 25-second budget and a question has a 150-second budget;
+the application invokes one discovered question tool, not a guarantee of one internal
+model call. Conversation state stays in the mounted
 browser component, not the approval ledger or browser storage. Changing workspace views
 does not erase the conversation. No real patient/personal data should be entered.
-See [Azure OpenAI chat completions](https://learn.microsoft.com/azure/ai-services/openai/reference#chat-completions)
+See [Fabric pause/resume](https://learn.microsoft.com/fabric/enterprise/pause-resume)
 and the [dated deployment record](docs/azure-deployment.md).
 
 Local HTTP checks: `C:\src\supplyguard-copilot\scripts\Test-Chat.ps1 -BaseUri http://127.0.0.1:5192` against a separately started, isolated Development + Replay instance on that port. The script rejects non-local targets and verifies that chat leaves case state unchanged.
+
+### Public-news briefings
+
+The **News** page (`/news`) has compact topic/date controls and a browser-only
+headline/publisher filter above a scrollable list. It uses Microsoft Web IQ News
+Search and the existing Azure OpenAI model for paraphrased, cited briefings.
+Each item has publisher navigation, a source-update date, optional relevance detail
+and its matching provider thumbnail where available. Missing/broken images are
+labelled, never replaced with stock or generated photos.
+
+Retrieval is manually requested and metered, not continuous monitoring. All-topics
+uses five fixed public queries followed by at most one model summary; no stock,
+case, patient or private-chat context is sent. The local filter makes no provider
+request. `lastUpdatedAt` is an update date, not guaranteed publication time;
+undated results are excluded, never dated from crawl time. News cannot change
+cases, forecasts, approvals or the operational dataset.
+
+Hosted configuration requires `News__Enabled=true`, a connected `News__AppId`
+and an approved binding of the existing API managed identity. Development stays
+disconnected, without fabricated stories or a paid fallback. Retrieved article
+content is transient within a request: no shared raw cache, archive or evaluation
+corpus. The final briefing remains in that user's mounted view only. Images load
+directly without a referrer; publisher licensing obligations and the service's
+separate privacy/usage terms remain the owner's responsibility.
+
+See [News Search](https://learn.microsoft.com/web-iq/reference/news-search),
+[authentication](https://learn.microsoft.com/web-iq/get-started/authentication)
+and the [dated operational record](docs/azure-deployment.md).
 
 ### Executive priorities and Fabric what-if runs
 

@@ -9,7 +9,7 @@ export interface SupplyCase {
   updatedAt: string;
   stock: { onHand: number; dailyDemand: number; daysCover: number; observedAt: string };
   specialists: { name: string; status: string; summary: string | null }[];
-  forecast: { daysUntilStockout: number; risk: string; method: string } | null;
+  forecast: { daysUntilStockout: number | null; risk: string; method: string } | null;
   criticality: { score: number; level: string; factors: string[] } | null;
   candidates: { id: string; supplier: string; productCode: string; strength: string; formulation: string; route: string; availableUnits: number; leadDays: number; observedAt: string; eligible: boolean; reason: string }[];
   allocation: { region: string; demand: number; allocated: number }[];
@@ -36,6 +36,12 @@ export interface MedicineAvailability {
     weeklyTrend: number;
     limitations: string;
   };
+  planning?: {
+    signals: { id: string; kind: string; summary: string; knownAt: string; effectiveFrom: string; effectiveUntil: string; receiptFactor: number; demandMultiplier: number }[];
+    receipts: { id: string; expectedAt: string; units: number; status: 'confirmed' | 'assumed'; knownAt: string }[];
+    mitigationLeadDays: number;
+    mitigationLeadTimeBasis: string;
+  } | null;
 }
 
 export interface Workspace {
@@ -45,6 +51,7 @@ export interface Workspace {
   medicines: MedicineAvailability[];
   scenarios: { id: string; name: string; description: string }[];
   readiness: { name: string; status: string; detail: string }[];
+  readOnly?: boolean;
   dataSource?: {
     provider: string; sourceKind: string; label: string; releaseId: string | null; sha256: string | null;
     observedAt: string | null; publishedAt: string | null; health: string; detail: string;
@@ -58,15 +65,16 @@ export interface ChatTurn {
 
 export interface ChatConfiguration {
   available: boolean;
-  mode: 'replay' | 'azureOpenAi' | 'notConnected';
+  mode: 'replay' | 'azureOpenAi' | 'fabric' | 'notConnected';
   notice: string;
+  loginRequired?: boolean;
   maxMessages: number;
   maxMessageLength: number;
   prompts: { label: string; question: string; requiresMedicine: boolean }[];
 }
 
 export interface ChatAnswer {
-  mode: 'replay' | 'azureOpenAi';
+  mode: 'replay' | 'azureOpenAi' | 'fabric';
   supported: boolean;
   answer: string;
   medicineId: string | null;
@@ -80,8 +88,36 @@ export interface ScenarioParameters {
   demandIncreasePercent: number; receiptReductionPercent: number; recovery: 'lost' | 'catch-up';
   computeConsent: boolean;
 }
+export interface ResearchAnswer {
+  query: string; publisher: string; retrievedAt: string; totalMatches: number;
+  articles: { title: string; summary: string; url: string; publishedAt: string }[];
+}
+export interface NewsConfiguration {
+  available: boolean;
+  notice: string;
+  topics: { id: string; label: string }[];
+}
+export interface NewsBriefing {
+  retrievedAt: string;
+  topic: string;
+  days: number;
+  items: {
+    id: string;
+    heading: string;
+    summary: string;
+    relevance: string;
+    topic: string;
+    source: { publisher: string; url: string; navigationUrl: string; clickPingUrl: string | null; updatedAt: string; thumbnailUrl: string | null };
+  }[];
+  undatedExcluded: number;
+  olderExcluded: number;
+  otherExcluded: number;
+  notice: string;
+}
+
 export interface ScenarioConfiguration {
   available: boolean; historyAvailable: boolean; notice: string; engineVersion: string;
+  costPolicy?: 'standingF2Only' | 'dailyOperatorCheck';
   maxDurationDays: number; horizonDays: number;
 }
 export interface ScenarioRun {

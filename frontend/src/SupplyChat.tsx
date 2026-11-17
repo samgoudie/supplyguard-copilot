@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { askSupplyChat, getChatConfiguration } from './api';
 import type { ChatAnswer, ChatConfiguration, ChatTurn, MedicineAvailability } from './contracts';
+import SupplyResearch from './SupplyResearch';
 import './supply-chat.css';
 
 interface Exchange {
@@ -14,6 +15,7 @@ export default function SupplyChat({ medicines, selectedMedicineId }: {
 }) {
   const id = useId();
   const [open, setOpen] = useState(false);
+  const [tool, setTool] = useState<'data' | 'research'>('data');
   const [configuration, setConfiguration] = useState<ChatConfiguration | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [draft, setDraft] = useState('');
@@ -80,7 +82,7 @@ export default function SupplyChat({ medicines, selectedMedicineId }: {
     messages.push({ role: 'user', content: question });
     const active = new AbortController();
     controller.current = active;
-    const timeout = setTimeout(() => active.abort('timeout'), 45000);
+    const timeout = setTimeout(() => active.abort('timeout'), 165000);
     setPending(question);
     setDraft('');
     setError(null);
@@ -114,10 +116,16 @@ export default function SupplyChat({ medicines, selectedMedicineId }: {
       }}>
       <header className="chat-heading">
         <div><span className="eyebrow">SUPPLY-CHAIN QUESTIONS</span><h2 id={`${id}-title`}>Ask SupplyGuard</h2></div>
-        <div><button className="button secondary" type="button" disabled={busy} onClick={reset}>New chat</button>
+        <div><button className="button secondary" type="button" disabled={busy || tool !== 'data'} onClick={reset}>New chat</button>
           <button className="chat-close" type="button" aria-label="Close supply-chain chat" onClick={close}>X</button></div>
       </header>
+      <div className="chat-tools" role="group" aria-label="SupplyGuard read-only tools">
+        <button type="button" aria-pressed={tool === 'data'} disabled={busy} onClick={() => setTool('data')}>Ask the data</button>
+        <button type="button" aria-pressed={tool === 'research'} disabled={busy} onClick={() => setTool('research')}>Research alerts</button>
+      </div>
+      {tool === 'research' ? <SupplyResearch medicines={medicines} selectedMedicineId={selectedMedicineId} /> : <>
       <div className="chat-notice" role="status">{configuration?.notice ?? 'Checking chat availability...'}</div>
+      {configuration?.loginRequired && <a className="chat-notice" href="/auth/login?fabric=true">Sign in to authorise Fabric access</a>}
       <div className="chat-context"><strong>Medicine context: {contextName}</strong>
         <span>Read-only. No orders, case changes, approvals or messages.</span>
         {exchanges.length > 0 && contextId !== selectedMedicineId &&
@@ -137,10 +145,10 @@ export default function SupplyChat({ medicines, selectedMedicineId }: {
             <div className="chat-message chat-user"><strong>You</strong><p>{exchange.question}</p></div>
             <article className="chat-message chat-answer">
               <strong>SupplyGuard <span>{!exchange.result.supported ? 'Needs clarification'
-                : exchange.result.mode === 'replay' ? 'Local Replay' : 'AI + verified Fabric data'}</span></strong>
+                : exchange.result.mode === 'fabric' ? 'Fabric data agent' : exchange.result.mode === 'replay' ? 'Local Replay' : 'AI + verified Fabric data'}</span></strong>
               <p>{exchange.result.answer}</p>
               {exchange.result.sources.length > 0 && <details className="chat-sources">
-                <summary>Sources and synthetic snapshot reference</summary>
+                <summary>{exchange.result.mode === 'fabric' ? 'Fabric connection and dataset context' : 'Sources and synthetic snapshot reference'}</summary>
                 <p>Reference: {new Date(exchange.result.dataAsOf).toLocaleString('en-GB')}. Generated synthetic data, not evidence of a recent operational update.</p>
                 <ul>{exchange.result.sources.map(source => <li key={source.id}><strong>{source.label}</strong><p>{source.detail}</p></li>)}</ul>
               </details>}
@@ -148,7 +156,7 @@ export default function SupplyChat({ medicines, selectedMedicineId }: {
           </div>)}
           {pending && <div className="chat-message chat-user"><strong>You</strong><p>{pending}</p></div>}
         </div>
-        {busy && <p className="chat-status" role="status">Checking the synthetic data...</p>}
+        {busy && <p className="chat-status" role="status">{configuration?.mode === 'fabric' ? 'Asking the read-only Fabric data agent...' : 'Checking the synthetic data...'}</p>}
         {error && <div className="chat-error" role="alert">{error}
           {!configuration && <button className="button secondary" type="button" onClick={() => {
             setError(null);
@@ -169,6 +177,7 @@ export default function SupplyChat({ medicines, selectedMedicineId }: {
             : <button className="button primary" type="submit" disabled={!canAsk || !draft.trim()}>Ask question</button>}
         </div>
       </form>
+      </>}
     </section>}
   </>;
 }

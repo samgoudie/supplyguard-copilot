@@ -17,6 +17,19 @@ function Assert-Throws([scriptblock]$Action, [string]$Message) {
 function Start-Sleep { param($Seconds) }
 function Save-State { }
 function Get-Token { throw 'Offline tests must never acquire a token.' }
+$script:AutomaticRefresh = $true
+$fullDefinition = New-NotebookDefinition 'full' '11111111-1111-1111-1111-111111111111' '22222222-2222-2222-2222-222222222222'
+$pilotDefinition = New-NotebookDefinition 'pilot' '11111111-1111-1111-1111-111111111111' '22222222-2222-2222-2222-222222222222'
+$fullCode = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($fullDefinition.parts[0].payload)) | ConvertFrom-Json
+$pilotCode = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($pilotDefinition.parts[0].payload)) | ConvertFrom-Json
+Assert (($fullCode.cells[0].source -join '') -match 'automatic_refresh = True') 'A scheduled full notebook uses runtime-generated snapshot times'
+Assert (($pilotCode.cells[0].source -join '') -match 'automatic_refresh = False') 'A pilot can never promote an automatic operational release'
+$script:AutomaticRefresh = $false
+$hash = 'a' * 64
+Assert-Throws { Assert-CurrentPublicationPlan "Status: Ready for Validation`n---`nStatus: Validated`nPublication source hash: $hash" $hash } 'current publication phase'
+Assert-Throws { Assert-CurrentPublicationPlan "Status: Validated`nPublication source hash: $('b' * 64)" $hash } 'source hash'
+Assert-CurrentPublicationPlan "Status: Validated`nPublication source hash: $hash" $hash
+Write-Host 'PASS: Publication approval is current-phase and exact-source-bound; historical approval cannot publish the new schema'
 $script:calls = [Collections.Generic.List[string]]::new()
 function Invoke-Fabric {
     param($Method, $Path, $Body)
@@ -74,5 +87,15 @@ $proof = Run-Notebook $workspace $notebook 'pilot'
 Assert ($proof.runMode -eq 'pilot') 'Both documented root and actual notebook-specific exit-value shapes are supported'
 $script:jobLocation = 'https://untrusted.invalid/jobs/instances/not-a-guid'
 Assert-Throws { Run-Notebook $workspace $notebook 'pilot' } 'valid job ID'
+$script:cancelled = $false
+$script:respond = {
+    param($Method, $Path, $Body)
+    if ($Path.EndsWith('/cancel')) { $script:cancelled = $true; return @{status=202} }
+    if ($Method -eq 'POST') { return @{headers=@{Location=@("https://untrusted.invalid/jobs/instances/$jobId"); 'Retry-After'=@('0')}} }
+    return @{data=@{status=$(if ($script:cancelled) { 'Cancelled' } else { 'InProgress' })}}
+}
+$script:calls.Clear()
+Assert-Throws { Run-Notebook $workspace $notebook 'pilot' 6>$null } 'its scoped job is now Cancelled'
+Assert ($script:cancelled -and @($script:calls | Where-Object { $_ -eq "POST workspaces/$workspace/items/$notebook/jobs/instances/$jobId/cancel" }).Count -eq 1) 'A timed-out publication cancels only its owned notebook job without stopping shared chat capacity'
 Assert-Throws { Send-Request 'GET' 'https://untrusted.invalid/' $null 'https://api.fabric.microsoft.com' } 'Unexpected authenticated request target'
 Write-Host 'All offline Fabric orchestration checks passed.'

@@ -20,7 +20,9 @@ public sealed class CaseInvestigator(ICaseStore store, IConfiguration configurat
             : null;
         var specialists = new[]
         {
-            new SpecialistInfo("Prediction", "completed", $"{output.Forecast.DaysUntilStockout} days; {output.Forecast.Risk} risk."),
+            new SpecialistInfo("Prediction", "completed", output.Forecast.DaysUntilStockout is { } days
+                ? $"Projected shortfall: {days} days; {output.Forecast.Method}."
+                : $"No shortfall in the published horizon; {output.Forecast.Method}."),
             new SpecialistInfo("Criticality", "completed", $"{output.Criticality.Level} ({output.Criticality.Score}/100)."),
             new SpecialistInfo("Sourcing", "completed", $"{output.Candidates.Count(c => c.Eligible)} eligible supplier(s); source calls are bounded."),
             new SpecialistInfo("Allocation", "completed", $"{output.Allocation.Sum(a => a.Allocated)} units allocated without exceeding supply."),

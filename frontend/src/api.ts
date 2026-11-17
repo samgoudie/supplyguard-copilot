@@ -1,4 +1,4 @@
-import type { ChatAnswer, ChatConfiguration, ChatTurn, SupplyCase, Workspace, ScenarioConfiguration, ScenarioParameters, ScenarioRun, ScenarioResult } from './contracts';
+import type { ChatAnswer, ChatConfiguration, ChatTurn, ResearchAnswer, SupplyCase, Workspace, ScenarioConfiguration, ScenarioParameters, ScenarioRun, ScenarioResult, NewsBriefing, NewsConfiguration } from './contracts';
 
 async function request<T>(path: string, body?: object, signal?: AbortSignal): Promise<T> {
   const response = await fetch(path, {
@@ -20,13 +20,18 @@ async function request<T>(path: string, body?: object, signal?: AbortSignal): Pr
   return response.json() as Promise<T>;
 }
 
-export const getWorkspace = () => request<Workspace>('/api/workspace');
+export const getWorkspace = (historical = false) => request<Workspace>(historical ? '/api/workspace/history' : '/api/workspace');
+export const getNewsConfiguration = (signal?: AbortSignal) => request<NewsConfiguration>('/api/news/configuration', undefined, signal);
+export const createNewsBriefing = (input: { topic: string; days: number }, signal?: AbortSignal) =>
+  request<NewsBriefing>('/api/news/briefings', input, signal);
 export const getScenarioConfiguration = (signal?: AbortSignal) => request<ScenarioConfiguration>('/api/scenario-runs/configuration', undefined, signal);
 export const getScenarioRuns = (signal?: AbortSignal) => request<ScenarioRun[]>('/api/scenario-runs', undefined, signal);
 export const startScenarioRun = (parameters: ScenarioParameters) => request<ScenarioRun>('/api/scenario-runs', parameters);
 export const cancelScenarioRun = (id: string) => request<{ status: string }>(`/api/scenario-runs/${encodeURIComponent(id)}/cancel`, {});
 export const getScenarioResult = (id: string, signal?: AbortSignal) => request<ScenarioResult>(`/api/scenario-runs/${encodeURIComponent(id)}/result`, undefined, signal);
 export const getChatConfiguration = (signal?: AbortSignal) => request<ChatConfiguration>('/api/chat', undefined, signal);
+export const researchMedicine = (medicineId: string, signal: AbortSignal) =>
+  request<ResearchAnswer>(`/api/research?medicineId=${encodeURIComponent(medicineId)}`, undefined, signal);
 export const askSupplyChat = (messages: ChatTurn[], medicineId: string | null, signal: AbortSignal) =>
   request<ChatAnswer>('/api/chat', { messages, medicineId }, signal);
 export const createCase = (scenario: string, medicineId?: string, datasetReleaseId?: string | null) =>

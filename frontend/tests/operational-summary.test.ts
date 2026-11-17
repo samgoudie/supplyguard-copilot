@@ -54,6 +54,62 @@ test('normal portfolio reports one warning per medicine and the earliest shortfa
   assert.equal(result.pendingCases.length, 0);
 });
 
+test('prevention distinguishes stock available with a future warning from an existing shortage and unknown coverage', () => {
+  const future = medicine('MED-1', 7);
+  const empty = medicine('MED-2', 1);
+  empty.stock.onHand = 0;
+  const unknown = medicine('MED-3', null);
+  unknown.outlook.forecast = [];
+  const stable = medicine('MED-4', null);
+  const result = buildOperationalSummary({ medicines: [future, empty, unknown, stable], cases: [] }, now);
+  assert.equal(result.existingShortages, 1);
+  assert.equal(result.prospectiveWarnings, 1);
+  assert.equal(result.earlyWarnings, 1);
+  assert.equal(result.unknownForecasts, 1);
+  assert.equal(result.preventionRows.find(r => r.medicineId === future.id)?.stock, 160);
+  assert.equal(result.preventionRows.find(r => r.medicineId === stable.id)?.state, 'stable');
+  assert.equal(result.preventionRows.find(r => r.medicineId === unknown.id)?.state, 'unknown');
+});
+
+test('review deadlines are source-relative and only known receipt/notice evidence is displayed', () => {
+  const item = medicine('MED-1', 7);
+  const asOf = item.outlook.asOf;
+  item.planning = {
+    mitigationLeadDays: 28, mitigationLeadTimeBasis: 'Illustrative allowance.',
+    signals: [
+      { id: 'hidden', kind: 'notice', summary: 'Not known at the origin', knownAt: new Date(now + 86400000).toISOString(),
+        effectiveFrom: asOf, effectiveUntil: new Date(now + 90 * 86400000).toISOString(), receiptFactor: 0, demandMultiplier: 1 },
+      { id: 'known', kind: 'notice', summary: 'Known manufacturer notice', knownAt: asOf,
+        effectiveFrom: asOf, effectiveUntil: new Date(now + 90 * 86400000).toISOString(), receiptFactor: 0, demandMultiplier: 1 },
+    ],
+    receipts: [
+      { id: 'confirmed', expectedAt: new Date(now + 7 * 86400000).toISOString(), units: 70, status: 'confirmed', knownAt: asOf },
+      { id: 'assumed', expectedAt: new Date(now + 14 * 86400000).toISOString(), units: 50, status: 'assumed', knownAt: asOf },
+      { id: 'unknown', expectedAt: new Date(now + 7 * 86400000).toISOString(), units: 999, status: 'confirmed', knownAt: new Date(now + 86400000).toISOString() },
+    ],
+  };
+  const [row] = buildOperationalSummary({ medicines: [item], cases: [] }, now).preventionRows;
+  assert.equal(row.decisionBy, new Date(now + 21 * 86400000).toISOString());
+  assert.equal(row.driver, 'Known manufacturer notice');
+  assert.equal(row.confirmedReceipts, 70);
+  assert.equal(row.assumedReceipts, 50);
+  assert.equal(row.decisionUrgent, false);
+  const urgent = medicine('MED-2', 2);
+  urgent.planning = item.planning;
+  assert.equal(buildOperationalSummary({ medicines: [urgent], cases: [] }, now).preventionRows[0].decisionUrgent, true);
+});
+
+test('missing forecast evidence never hides a recorded zero-stock shortage', () => {
+  const item = medicine();
+  item.stock.onHand = 0;
+  item.outlook.forecast = [];
+  const result = buildOperationalSummary({ medicines: [item], cases: [] }, now);
+  assert.equal(result.existingShortages, 1);
+  assert.equal(result.unknownForecasts, 1);
+  assert.equal(result.preventionRows[0].state, 'shortage');
+  assert.equal(result.preventionRows[0].forecastComplete, false);
+});
+
 test('eight-week warning threshold is inclusive; week nine remains a later outlook', () => {
   const result = buildOperationalSummary({ medicines: [medicine('MED-1', 8), medicine('MED-2', 9)], cases: [] }, now);
   assert.equal(result.warningCount, 1);

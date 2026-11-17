@@ -4,14 +4,20 @@ namespace SupplyGuard.Core;
 
 public sealed record WorkspaceResponse(UserInfo User, RuntimeInfo Runtime, IReadOnlyList<SupplyCase> Cases,
     IReadOnlyList<MedicineAvailabilityInfo> Medicines, IReadOnlyList<ScenarioInfo> Scenarios, IReadOnlyList<ReadinessItem> Readiness,
-    DataSourceInfo? DataSource = null);
+    DataSourceInfo? DataSource = null, bool ReadOnly = false);
 public sealed record UserInfo(string Name, string Email);
 public sealed record RuntimeInfo(string Profile, string Model, string Deployment, string ModelVersion, string Geography, string Workflow);
 public sealed record ScenarioInfo(string Id, string Name, string Description);
 public sealed record ReadinessItem(string Name, string Status, string Detail);
 public sealed record ProductInfo(string Code, string Name, string Strength, string Formulation, string Route);
 public sealed record StockInfo(int OnHand, decimal DailyDemand, int DaysCover, DateTimeOffset ObservedAt);
-public sealed record MedicineAvailabilityInfo(string Id, ProductInfo Product, StockInfo Stock, SupplyOutlook Outlook);
+public sealed record MedicineAvailabilityInfo(string Id, ProductInfo Product, StockInfo Stock, SupplyOutlook Outlook,
+    SupplyPlanningInfo? Planning = null);
+public sealed record SupplySignalInfo(string Id, string Kind, string Summary, DateTimeOffset KnownAt,
+    DateTimeOffset EffectiveFrom, DateTimeOffset EffectiveUntil, decimal ReceiptFactor, decimal DemandMultiplier);
+public sealed record SupplyReceiptInfo(string Id, DateTimeOffset ExpectedAt, int Units, string Status, DateTimeOffset KnownAt);
+public sealed record SupplyPlanningInfo(IReadOnlyList<SupplySignalInfo> Signals, IReadOnlyList<SupplyReceiptInfo> Receipts,
+    int MitigationLeadDays, string MitigationLeadTimeBasis);
 public sealed record DemandHistoryWeek(DateTimeOffset WeekEnding, decimal Demand, int ReceivedUnits, int SupplierLeadDays);
 public sealed record SupplyForecastWeek(int Week, DateTimeOffset WeekEnding, decimal Demand, decimal DemandLow,
     decimal DemandHigh, int PlannedReceipts, decimal NetStock, decimal StockLow, decimal StockHigh);
@@ -20,7 +26,7 @@ public sealed record SupplyOutlook(string Method, DateTimeOffset AsOf, IReadOnly
     IReadOnlyList<SupplyForecastWeek> Forecast, IReadOnlyList<ForecastBacktest> Backtests,
     decimal WeeklyTrend, string Limitations);
 public sealed record SpecialistInfo(string Name, string Status, string Summary);
-public sealed record ForecastInfo(int DaysUntilStockout, string Risk, string Method);
+public sealed record ForecastInfo(int? DaysUntilStockout, string Risk, string Method);
 public sealed record CriticalityInfo(int Score, string Level, IReadOnlyList<string> Factors);
 public sealed record CandidateInfo(string Id, string Supplier, string ProductCode, string Strength, string Formulation,
     string Route, int AvailableUnits, int LeadDays, DateTimeOffset ObservedAt, bool Eligible, string Reason);
@@ -53,7 +59,8 @@ public sealed record WorkflowCompletion(int Version, string SourceHash, AgentOut
 
 public sealed record SourceRelease(string Scenario, string ReleaseId, string Hash, DateTimeOffset PublishedAt,
     ProductInfo Product, StockInfo Stock, IReadOnlyList<CandidateInfo> Suppliers, IReadOnlyList<AllocationInfo> RegionalDemand,
-    IReadOnlyList<EvidenceInfo> Evidence);
+    IReadOnlyList<EvidenceInfo> Evidence,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SupplyOutlook? Outlook = null);
 public sealed record SourceReleaseStage(string ReleaseId, string Stage, string ValidationStatus, string SourceHash, SourceRelease Release);
 public sealed record SourcePublicationArtifact(string Path, string Sha256);
 public sealed record SourcePublicationManifest(string ReleaseId, string Scenario, string SourceHash,

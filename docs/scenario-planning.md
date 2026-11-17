@@ -2,6 +2,12 @@
 
 ## Implementation and deployment boundary
 
+**Current policy, 17 November:** Verified synthetic snapshots have no age-based
+expiry and refresh is manual only. The bounded MED-1042 acceptance completed
+without changing cases, baseline or prior results. Explicit StandingF2Only cost
+authorisation is active; shared F2 stays on for delegated Fabric chat. See the
+[current release record](azure-deployment.md#non-expiring-snapshots-and-manual-refresh---17-november-2026).
+
 **16 November acceptance:** The corrected notebook-specific parameter API successfully
 ran the owner's all-50-medicine pandemic stress test: +50% demand for 30 days, receipts
 unchanged. Run `5c180c25b6ff45d880064bf615238f02` completed; all 50 balance arrays and
@@ -13,7 +19,7 @@ and application-calculated facts from the verified Fabric release, not a convers
 Fabric data agent.
 
 Run remains enabled for explicitly confirmed manual runs at the owner's request.
-Current baseline/billing attestation expire **17 November 00:00 UTC**; no recurring
+At that earlier checkpoint, baseline/billing attestation expired **17 November 00:00 UTC**; no recurring
 work was created. See the [current acceptance record](azure-deployment.md#live-chat-and-pandemic-acceptance---16-november-2026).
 
 The dashboard, simulations page, API and existing Function-host extension were deployed
@@ -84,9 +90,9 @@ must not be clinically aggregated or substituted between medicines.
 ## Pinned baseline and isolated publications
 
 Each submission pins the verified operational release ID, SHA-256, observation time,
-engine version and exact scenario inputs. The existing operational reader is unchanged:
-missing, corrupt or expired baselines fail, with no Replay fallback. A queued baseline
-that expires cannot start a new notebook job.
+engine version and exact scenario inputs. Missing, corrupt, incomplete or invalidly
+dated baselines fail, with no Replay fallback. Age alone does not expire a verified
+synthetic baseline while queued; the consented run deadline still applies.
 
 The dedicated parameterised scenario notebook reads `run_id` and the stored immutable
 request. It independently verifies baseline payload hash, source kind and approved
@@ -109,9 +115,9 @@ checks reject baseline writes, other runs' paths and traversal. The API validate
 identity, assumptions, dimensions, finite quantities and unchanged controls, then pins a
 result hash. Later reads reject changed result bytes.
 
-Completed runs are historical comparisons even after their baseline expires. They remain
-readable independently of operational workspace availability; a fresh run still requires
-a current baseline.
+Completed runs remain historical, source-pinned comparisons after later publications.
+They are readable independently of workspace availability; a fresh run still requires
+a verified selected baseline and manual paid consent.
 
 ## Async execution, idempotency and capacity ownership
 
@@ -176,6 +182,38 @@ Before enabling, separately approve and validate:
    run plus cancellation/recovery tests. Independently confirm final F2 pause and unchanged
    baseline pointer, case data and auth controls. Do not mark the connection validated merely
    because local tests passed.
+
+### Explicit standing F2-only cost policy
+
+The owner selected **manual dataset refresh only** and no age-based expiry for
+verified synthetic baselines. Old snapshots can be submitted or remain queued
+without a daily data renewal; their original dates and immutable identity remain.
+This does not extend run deadlines, proposal/approval expiry or billing attestation.
+No automatic baseline or scenario schedule is enabled.
+
+`ScenarioRunner__CostPolicy` defaults to `DailyOperatorCheck`, retaining the
+24-hour operator-attestation gate. Only after explicit owner approval, an operator
+may select `StandingF2Only`. This is a standing, revocable authorisation for the
+existing SupplyGuard F2 and bounded jobs, **not** automatic verification of the
+Spark on-demand/overage switches and **not** a hard spending cap. The actual
+billing switches are not enabled or changed by this policy.
+
+Manual paid-compute consent, verified synthetic baseline, medicine/parameter limits,
+one-hour deadline, idempotency, job/result integrity and uncertainty recovery remain.
+An already-active, idle F2 can be borrowed without claiming ownership or pausing
+chat afterwards. A run that resumes a paused capacity still owns cleanup and
+pauses only after its work and other-job checks finish. The API waits behind an
+active baseline refresh using the same private owner record. Unknown owner states,
+malformed/repeated pagination tokens and unknown job statuses fail closed.
+
+The frontend notice identifies which policy is active and whether already-running
+chat capacity will stay on. Unknown policy values are errors, never a permissive
+default. Existing workflow callbacks and managed-identity scope are unchanged.
+To revoke new manual runs, set `ScenarioRunner__Enabled=false`; history, cancellation
+and owned-work cleanup remain available. Disable the separate native baseline
+schedule as well if revoking all standing compute; the scenario flag does not
+silently disable that independently approved refresh schedule.
+See [automatic refresh operations](fabric-extension.md#approved-native-automatic-mode).
 
 The 27 October hosted test exercised API/Function dispatch, managed-identity submission,
 idempotent retry, changed-input rejection and failure cleanup to confirmed F2 Paused.

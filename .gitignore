@@ -14,6 +14,8 @@
 artifacts/
 .artifacts/
 .local/
+/infra/fabric.json
+/infra/main.json
 src/SupplyGuard.Api/wwwroot/assets/
 src/SupplyGuard.Api/wwwroot/index.html
 src/SupplyGuard.Api/wwwroot/architecture.svg

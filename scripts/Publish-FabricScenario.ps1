@@ -7,7 +7,10 @@ param(
     [switch]$Execute,
     [switch]$Resume,
     [switch]$ProvisionOnly,
-    [switch]$CapacityBillingVerified
+    [switch]$CapacityBillingVerified,
+    [switch]$AutomaticRefresh,
+    [switch]$PreserveActiveCapacity,
+    [switch]$ExistingOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -26,9 +29,21 @@ $statePath = Join-Path $outputFolder ("run-"+[DateTime]::UtcNow.ToString('yyyyMM
 $state = [ordered]@{ startedAt=[DateTime]::UtcNow.ToString('o'); asOf=$AsOf; capacityResourceId=$capacityId }
 $tokenCache = @{}
 $capacityMayExist = $false
+$initiallyActive = $false
 
 function Save-State {
     $state | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $statePath -Encoding utf8NoBOM
+}
+
+function Assert-CurrentPublicationPlan([string]$Content, [string]$ExpectedSourceHash) {
+    $current = ($Content -split '(?m)^---[ \t]*\r?$', 2)[0]
+    if ($current -notmatch '(?m)^Status: Validated[ \t]*\r?$') {
+        throw 'The current publication phase must be Validated; historical approvals cannot authorise a new publication.'
+    }
+    $validatedHash = [regex]::Match($current, '(?m)^Publication source hash: ([0-9a-f]{64})[ \t]*\r?$').Groups[1].Value
+    if ($validatedHash -cne $ExpectedSourceHash) {
+        throw 'The current publication plan must validate the exact generator source hash before execution.'
+    }
 }
 
 function Get-Token([string]$Resource) {
@@ -124,6 +139,7 @@ $sourceHash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([T
 $state.sourceHash = $sourceHash
 
 function New-NotebookDefinition([string]$Mode, [string]$WorkspaceId, [string]$LakehouseId) {
+    $automatic = $AutomaticRefresh -and $Mode -eq 'full'
     $parameters = @"
 run_mode = "$Mode"
 as_of = "$AsOf"
@@ -132,6 +148,7 @@ workspace_id = "$WorkspaceId"
 lakehouse_id = "$LakehouseId"
 storage_account = "stsglakedevdef4"
 serving_container = "fabric-serving"
+automatic_refresh = $($automatic.ToString())
 "@
     $cells = @()
     foreach ($code in @($parameters,$source,$wrapper)) {
@@ -163,32 +180,57 @@ function Run-Notebook([string]$WorkspaceId, [string]$NotebookId, [string]$Mode) 
     $url = "${fabricBase}workspaces/$WorkspaceId/items/$NotebookId/jobs/instances/$jobId"
     $state["${Mode}JobId"]=$jobId
     Save-State
+    function Read-NotebookProof {
+        $details = (Invoke-Fabric 'GET' "workspaces/$WorkspaceId/notebooks/$NotebookId/jobs/execute/instances/${jobId}?beta=true").data
+        $exitValue = $details['exitValue']
+        if (!$exitValue -and $details['properties']) { $exitValue = $details.properties['exitValue'] }
+        if (!$exitValue) { throw "Completed $Mode notebook did not return validation evidence." }
+        $proof = $exitValue | ConvertFrom-Json -AsHashtable
+        if ($proof.runMode -ne $Mode -or !$proof.privateReadWriteVerified) { throw 'Notebook validation evidence is incomplete.' }
+        $expected = if ($Mode -eq 'pilot') { 1080 } else { 547500 }
+        if ($proof.rowCounts.inventory_daily -ne $expected -or $proof.rowCounts.demand_daily -ne $expected) {
+            throw 'Notebook did not produce the requested dataset dimensions.'
+        }
+        $state[$Mode]=$proof
+        Save-State
+        return $proof
+    }
     $initialWait = if ($response.headers['Retry-After']) { [int]$response.headers['Retry-After'][0] } else { 30 }
     Start-Sleep -Seconds ([Math]::Max(1,$initialWait))
     for ($i=0; $i -lt 90; $i++) {
         $job = (Invoke-Fabric 'GET' $url).data
         Write-Host "$Mode notebook: $($job.status)"
         if ($job.status -eq 'Completed') {
-            $details = (Invoke-Fabric 'GET' "workspaces/$WorkspaceId/notebooks/$NotebookId/jobs/execute/instances/${jobId}?beta=true").data
-            $exitValue = $details['exitValue']
-            if (!$exitValue -and $details['properties']) { $exitValue = $details.properties['exitValue'] }
-            if (!$exitValue) { throw "Completed $Mode notebook did not return validation evidence." }
-            $proof = $exitValue | ConvertFrom-Json -AsHashtable
-            if ($proof.runMode -ne $Mode -or !$proof.privateReadWriteVerified) { throw 'Notebook validation evidence is incomplete.' }
-            $expected = if ($Mode -eq 'pilot') { 1080 } else { 547500 }
-            if ($proof.rowCounts.inventory_daily -ne $expected -or $proof.rowCounts.demand_daily -ne $expected) {
-                throw 'Notebook did not produce the requested dataset dimensions.'
-            }
-            $state[$Mode]=$proof
-            Save-State
-            return $proof
+            return Read-NotebookProof
         }
         if ($job.status -in @('Failed','Cancelled','Canceled','Deduped')) {
             throw "$Mode notebook failed: $($job | ConvertTo-Json -Depth 10 -Compress)"
         }
         Start-Sleep -Seconds 30
     }
-    throw "$Mode notebook exceeded the bounded 45-minute wait."
+    $state["${Mode}CancellationRequestedAt"]=[DateTime]::UtcNow.ToString('o')
+    Save-State
+    $terminalState = $null
+    try {
+        $null = Invoke-Fabric 'POST' "workspaces/$WorkspaceId/items/$NotebookId/jobs/instances/$jobId/cancel"
+        for ($i=0; $i -lt 60; $i++) {
+            $job = (Invoke-Fabric 'GET' $url).data
+            if ($job.status -in @('Completed','Failed','Cancelled','Canceled','Deduped')) {
+                $terminalState = $job.status
+                break
+            }
+            Start-Sleep -Seconds 5
+        }
+    } catch {
+        $state.uncertainOperation=$true
+        Save-State
+        throw "The owned $Mode notebook exceeded its wait and cancellation is unconfirmed; reconcile job $jobId without resubmitting."
+    }
+    if ($terminalState -eq 'Completed') { return Read-NotebookProof }
+    if ($terminalState) { throw "$Mode notebook exceeded the bounded wait; its scoped job is now $terminalState." }
+    $state.uncertainOperation=$true
+    Save-State
+    throw "The owned $Mode notebook did not confirm cancellation; reconcile job $jobId without resubmitting."
 }
 
 [void][DateTime]::ParseExact($AsOf,'yyyy-MM-dd',[Globalization.CultureInfo]::InvariantCulture)
@@ -200,8 +242,7 @@ if (!$ProvisionOnly -and !$CapacityBillingVerified) {
 }
 
 $plan = Get-Content -LiteralPath (Join-Path $root '.azure\deployment-plan.md') -Raw
-$status = [regex]::Match($plan,'(?s)## Fabric-first scenario dataset[^\n]*\n\s*Status: ([^;\r\n]+)').Groups[1].Value.Trim()
-if ($status -ne 'Validated') { throw 'The current Fabric phase must be Validated before execution.' }
+Assert-CurrentPublicationPlan $plan $sourceHash
 $account = az account show -o json --only-show-errors | ConvertFrom-Json
 if ($LASTEXITCODE -ne 0 -or $account.id -ne $subscription -or $account.tenantId -ne $tenant -or $account.user.name -ne $Administrator) {
     throw 'Azure identity/subscription does not match the approved SupplyGuard context.'
@@ -209,10 +250,16 @@ if ($LASTEXITCODE -ne 0 -or $account.id -ne $subscription -or $account.tenantId 
 
 try {
     $existing = Get-ArmCapacity
+    if ($ExistingOnly -and $existing.status -ne 200) { throw 'Existing capacity is missing; provisioning is not authorised.' }
     if ($existing.status -eq 200 -and !$Resume) { throw 'Capacity already exists. An explicit -Resume is required for a scoped retry.' }
     if ($existing.status -eq 200 -and ($existing.data.sku.name -ne 'F2' -or $existing.data.tags.application -ne 'SupplyGuard')) {
         throw 'Existing capacity does not match the approved resource.'
     }
+    $initiallyActive = $existing.status -eq 200 -and $existing.data.properties.state -eq 'Active'
+    if ($PreserveActiveCapacity -and !$initiallyActive) { throw 'Shared-chat refresh requires the existing F2 to remain Active; do not resume a user-paused capacity.' }
+    $state.initialCapacityState = if ($existing.status -eq 200) { $existing.data.properties.state } else { 'Absent' }
+    $state.preserveActiveCapacity = [bool]$PreserveActiveCapacity
+    $state.automaticRefresh = [bool]$AutomaticRefresh
     $capacityMayExist=$true
     if ($existing.status -eq 404) {
         $null = az deployment group create --subscription $subscription --resource-group $group --mode Incremental `
@@ -251,9 +298,13 @@ try {
         $workspace=$workspace[0]
         if ($workspace.capacityId -ne $capacity.id -or $workspace.description -ne $description) { throw 'Existing workspace does not match the scoped deployment.' }
     } else {
+        if ($ExistingOnly) { throw 'Approved workspace is missing; no new workspace is authorised.' }
         $workspace=(Invoke-Fabric 'POST' 'workspaces' @{displayName=$name; description=$description; capacityId=$capacity.id}).data
     }
     $ws=$workspace.id
+    if ($ExistingOnly -and $ws -ne '20eee20c-3de0-4ff4-9e49-fa97788979cf') {
+        throw 'Workspace identity differs from the approved existing target.'
+    }
     $state.workspaceId=$ws
     Save-State
     if ($ProvisionOnly) {
@@ -268,6 +319,7 @@ try {
     $endpoint=@($endpoints | Where-Object name -eq 'sg-serving-blob')
     if ($endpoint.Count -gt 1) { throw 'Managed endpoint name is ambiguous.' }
     if (!$endpoint.Count) {
+        if ($ExistingOnly) { throw 'Approved private endpoint is missing; no new network connection is authorised.' }
         $endpoint=(Invoke-Fabric 'POST' "workspaces/$ws/managedPrivateEndpoints" @{
             name='sg-serving-blob'; targetPrivateLinkResourceId=$lakeId; targetSubresourceType='blob'; requestMessage=$message
         }).data
@@ -280,6 +332,7 @@ try {
         $current=(Invoke-Fabric 'GET' "workspaces/$ws/managedPrivateEndpoints/$($endpoint.id)").data
         if ($current.provisioningState -eq 'Failed') { throw 'Fabric managed endpoint provisioning failed.' }
         if ($current['connectionState'] -and $current.connectionState.status -eq 'Approved' -and $current.provisioningState -eq 'Succeeded') { $approved=$true; break }
+        if ($ExistingOnly) { throw 'Existing private endpoint is not approved/ready; no permission or network change is authorised.' }
         $connections=(Send-Request 'GET' "https://management.azure.com${lakeId}/privateEndpointConnections?api-version=2023-05-01" $null 'https://management.azure.com/').data.value
         $pending=@($connections | Where-Object {
             $_.properties.privateLinkServiceConnectionState.status -eq 'Pending' -and
@@ -298,17 +351,22 @@ try {
     $lakehouse=@($lakehouses | Where-Object displayName -eq 'SupplyGuardScenario')
     if ($lakehouse.Count -gt 1) { throw 'Lakehouse name is ambiguous.' }
     if (!$lakehouse.Count) {
+        if ($ExistingOnly) { throw 'Approved Lakehouse is missing; no new Lakehouse is authorised.' }
         $lakehouse=Wait-Operation (Invoke-Fabric 'POST' "workspaces/$ws/lakehouses" @{
             displayName='SupplyGuardScenario'; description='Versioned generated operations and executive analytics.'
         })
     } else { $lakehouse=$lakehouse[0] }
     $lh=$lakehouse.id
+    if ($ExistingOnly -and $lh -ne 'f6f6e1ec-2d3a-46a2-a4d7-8d6993ba52d2') {
+        throw 'Lakehouse identity differs from the approved existing target.'
+    }
     $state.lakehouseId=$lh
     Save-State
     $pools=(Invoke-Fabric 'GET' "workspaces/$ws/spark/pools").data.value
     $pool=@($pools | Where-Object name -eq 'SupplyGuardSmall')
     if ($pool.Count -gt 1) { throw 'Spark pool name is ambiguous.' }
     if (!$pool.Count) {
+        if ($ExistingOnly) { throw 'Approved bounded Spark pool is missing; no new compute is authorised.' }
         $pool=(Invoke-Fabric 'POST' "workspaces/$ws/spark/pools" @{
             name='SupplyGuardSmall'; nodeFamily='MemoryOptimized'; nodeSize='Small'
             autoScale=@{enabled=$false; minNodeCount=3; maxNodeCount=3}
@@ -318,22 +376,41 @@ try {
     if ($pool.nodeSize -ne 'Small' -or $pool.autoScale.maxNodeCount -gt 3) {
         throw 'Spark pool exceeds the bounded Small/three-node configuration.'
     }
-    $null = Invoke-Fabric 'PATCH' "workspaces/$ws/spark/settings" @{
-        environment=@{runtimeVersion='1.3'}
-        pool=@{customizeComputeEnabled=$false; defaultPool=@{id=$pool.id}}
-        job=@{sessionTimeoutInMinutes=5}
+    if ($ExistingOnly -and $pool.id -ne '05ea7da9-2b56-4051-948c-4139fcd61c2a') {
+        throw 'Spark pool identity differs from the approved existing target.'
+    }
+    if ($ExistingOnly) {
+        $settings = (Invoke-Fabric 'GET' "workspaces/$ws/spark/settings").data
+        if ($settings.pool.defaultPool.id -ne $pool.id -or $settings.environment.runtimeVersion -ne '1.3' -or
+            $settings.pool.customizeComputeEnabled -ne $false -or $settings.job.sessionTimeoutInMinutes -gt 5) {
+            throw 'Existing Spark settings differ from the approved bounded configuration.'
+        }
+    } else {
+        $null = Invoke-Fabric 'PATCH' "workspaces/$ws/spark/settings" @{
+            environment=@{runtimeVersion='1.3'}
+            pool=@{customizeComputeEnabled=$false; defaultPool=@{id=$pool.id}}
+            job=@{sessionTimeoutInMinutes=5}
+        }
     }
     $notebooks=(Invoke-Fabric 'GET' "workspaces/$ws/notebooks").data.value
     $notebook=@($notebooks | Where-Object displayName -eq 'GenerateSupplyGuardScenario')
     if ($notebook.Count -gt 1) { throw 'Notebook name is ambiguous.' }
     $definition=New-NotebookDefinition 'pilot' $ws $lh
     if (!$notebook.Count) {
+        if ($ExistingOnly) { throw 'Approved baseline notebook is missing; no new notebook is authorised.' }
         $notebook=Wait-Operation (Invoke-Fabric 'POST' "workspaces/$ws/notebooks" @{
             displayName='GenerateSupplyGuardScenario'; description='Reproducible generated data; private publication; no real business records.'
             definition=$definition
         })
     } else {
         $notebook=$notebook[0]
+        if ($ExistingOnly -and $notebook.id -ne '104326f7-54e8-4bd5-8e79-f8cc78375884') {
+            throw 'Baseline notebook identity differs from the approved existing target.'
+        }
+        $schedules = (Invoke-Fabric 'GET' "workspaces/$ws/items/$($notebook.id)/jobs/RunNotebook/schedules").data
+        if ($schedules['continuationToken'] -or @($schedules.value | Where-Object enabled).Count) {
+            throw 'Disable the existing refresh schedule in an approved maintenance window before replacing its notebook.'
+        }
         $null=Wait-Operation (Invoke-Fabric 'POST' "workspaces/$ws/notebooks/$($notebook.id)/updateDefinition" @{definition=$definition}) -NoResult
     }
     $nb=$notebook.id
@@ -346,13 +423,19 @@ try {
     Save-State
 }
 catch {
-    $state.status='Failed'
+    $state.status=if ($state['uncertainOperation']) { 'ReconciliationRequired' } else { 'Failed' }
     $state.error=$_.Exception.Message
     Save-State
     throw
 }
 finally {
-    if ($capacityMayExist) { Pause-Capacity }
+    if ($capacityMayExist) {
+        if ($PreserveActiveCapacity -and $initiallyActive) {
+            $state.capacityState = (Get-ArmCapacity).data.properties.state
+            if ($state.capacityState -ne 'Active') { throw 'Shared F2 state changed during refresh; operator review is required.' }
+            Write-Host 'Pre-existing active F2 preserved for chat; no pause or scale was requested.'
+        } else { Pause-Capacity }
+    }
     $state.finishedAt=[DateTime]::UtcNow.ToString('o')
     Save-State
     Write-Host "Fabric run evidence: $statePath"

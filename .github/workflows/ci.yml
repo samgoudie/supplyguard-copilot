@@ -54,6 +54,44 @@ jobs:
             & .\scripts\Test-Forecast.ps1 -BaseUri 'http://localhost:5080'
             & .\scripts\Test-Chat.ps1 -BaseUri 'http://localhost:5080'
             & .\scripts\Test-ScenarioPlanning.ps1 -BaseUri 'http://localhost:5080'
+            & .\scripts\Test-News.ps1 -BaseUri 'http://localhost:5080'
           } finally {
             if (-not $process.HasExited) { Stop-Process -Id $process.Id }
+          }
+      - name: Exercise prospective and historical-read boundaries
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $api = Join-Path $PWD 'src\SupplyGuard.Api'
+          $dll = Join-Path $api 'bin\Release\net8.0\SupplyGuard.Api.dll'
+          foreach ($historical in @($false, $true)) {
+            $label = if ($historical) { 'historical' } else { 'current' }
+            $folder = Join-Path $env:RUNNER_TEMP "supplyguard-prevention-$label"
+            $origin = [DateTimeOffset]::UtcNow
+            $asOf = $origin.AddDays($(if ($historical) { -2 } else { 0 })).ToString('yyyy-MM-dd')
+            $fixtureArgs = @('--output-dir', $folder, '--as-of', $asOf)
+            if (-not $historical) { $fixtureArgs += @('--snapshot-at', $origin.ToString('yyyy-MM-ddTHH:mm:ssZ')) }
+            python .\fabric\local_fixture.py @fixtureArgs
+            if ($LASTEXITCODE -ne 0) { throw 'Local planning fixture generation failed.' }
+            $env:ASPNETCORE_ENVIRONMENT = 'Development'
+            $env:ASPNETCORE_URLS = 'http://localhost:5262'
+            $env:Workflow__Profile = 'Replay'
+            $env:DataSource__Provider = 'LocalFixture'
+            $env:Replay__FabricFixturePath = $folder
+            $env:Replay__DataPath = Join-Path $folder 'ledger.json'
+            $env:Replay__EvidencePath = Join-Path $folder 'evidence'
+            $env:Replay__SourcePath = Join-Path $folder 'sources'
+            $process = Start-Process dotnet -ArgumentList "`"$dll`"" -WorkingDirectory $api -PassThru
+            try {
+              $ready = $false
+              for ($attempt = 0; $attempt -lt 30; $attempt++) {
+                if ($process.HasExited) { throw 'Fixture API exited before startup.' }
+                try { $ready = (Invoke-RestMethod 'http://localhost:5262/healthz' -TimeoutSec 2).status -eq 'ok' } catch { Start-Sleep -Seconds 1 }
+                if ($ready) { break }
+              }
+              if (!$ready) { throw 'Local fixture API startup timed out.' }
+              & .\scripts\Test-Prevention.ps1 -BaseUri 'http://localhost:5262' -Historical:$historical -FixtureDirectory $folder
+            } finally {
+              if (-not $process.HasExited) { Stop-Process -Id $process.Id }
+            }
           }

@@ -16,7 +16,7 @@ public sealed record FabricScenarioConfig(
     [property: JsonPropertyName("source_hash")] string SourceHash,
     int Products, int Sites, int Suppliers, int Days, int Seed);
 public sealed record FabricMedicine(string Id, ProductInfo Product, StockInfo Stock, SupplyOutlook Outlook,
-    IReadOnlyList<CandidateInfo> Suppliers, IReadOnlyList<AllocationInfo> RegionalDemand);
+    IReadOnlyList<CandidateInfo> Suppliers, IReadOnlyList<AllocationInfo> RegionalDemand, SupplyPlanningInfo? Planning = null);
 public sealed record FabricServingRelease(int SchemaVersion, string SourceKind, string ReleaseId, string SourceHash,
     DateTimeOffset AsOf, DateTimeOffset PublishedAt, string WorkspaceId, string LakehouseId,
     FabricScenarioConfig Config, IReadOnlyList<FabricMedicine> Medicines, Dictionary<string, long> RowCounts);
@@ -26,12 +26,12 @@ public sealed class FabricScenarioData
     public const string ScenarioId = "fabric-scenario";
     public static readonly ScenarioInfo Scenario = new(ScenarioId, "Published Fabric dataset",
         "Investigate the selected medicine from the verified generated dataset; published facts are not changed.");
-    public static readonly TimeSpan MaximumObservationAge = TimeSpan.FromHours(24);
     public FabricServingManifest Manifest { get; }
     public FabricServingRelease Release { get; }
     public DataSourceInfo Source => new("Fabric", ScenarioId, "Fabric Lakehouse - generated operations",
         Manifest.ReleaseId, Manifest.Sha256, Manifest.AsOf, Manifest.PublishedAt, "current",
-        "Generated operational records, not connected business feeds or clinical guidance. Daily observations expire after 24 hours.");
+        "Generated operational records, not connected business feeds or clinical guidance. " +
+        "This synthetic snapshot has no age-based expiry. Forecasts are relative to its displayed snapshot date, not today's availability.");
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private FabricScenarioData(FabricServingManifest manifest, FabricServingRelease release) =>
@@ -41,7 +41,7 @@ public sealed class FabricScenarioData
     {
         var manifest = JsonSerializer.Deserialize<FabricServingManifest>(content, Json)
             ?? throw new InvalidDataException("Fabric publication manifest is missing.");
-        if (manifest.SchemaVersion != 1 || manifest.SourceKind != ScenarioId || manifest.RunMode != "full" ||
+        if (manifest.SchemaVersion is not (1 or 2) || manifest.SourceKind != ScenarioId || manifest.RunMode != "full" ||
             !manifest.PrivateReadWriteVerified || manifest.ReleaseId is null ||
             !Regex.IsMatch(manifest.ReleaseId, "^sg-[0-9a-f]{24}$", RegexOptions.CultureInvariant) ||
             manifest.BlobName != $"release-{manifest.ReleaseId}.json" || !IsHash(manifest.Sha256) ||
@@ -54,19 +54,26 @@ public sealed class FabricScenarioData
 
     public static FabricScenarioData Parse(FabricServingManifest manifest, byte[] payload, DateTimeOffset now)
     {
+        var data = ParseHistorical(manifest, payload, now);
+        data.EnsureCurrent(now);
+        return data;
+    }
+
+    public static FabricScenarioData ParseHistorical(FabricServingManifest manifest, byte[] payload, DateTimeOffset now)
+    {
         if (payload.Length != manifest.ServingBytes ||
             Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant() != manifest.Sha256)
             throw new InvalidDataException("Fabric serving release length or SHA-256 does not match its manifest.");
         var release = JsonSerializer.Deserialize<FabricServingRelease>(payload, Json)
             ?? throw new InvalidDataException("Fabric serving release is missing.");
-        if (release.SchemaVersion != 1 || release.SourceKind != ScenarioId ||
+        if (release.SchemaVersion != manifest.SchemaVersion || release.SchemaVersion is not (1 or 2) || release.SourceKind != ScenarioId ||
             release.ReleaseId != manifest.ReleaseId || release.SourceHash != manifest.SourceHash ||
             release.AsOf != manifest.AsOf || release.PublishedAt != manifest.PublishedAt ||
             release.WorkspaceId != manifest.WorkspaceId || release.LakehouseId != manifest.LakehouseId ||
             release.Config is not { Products: 50, Sites: 10, Suppliers: 5, Days: 1095 } ||
             release.Config.SourceHash != manifest.SourceHash ||
             release.Config.AsOf != manifest.AsOf.ToString("yyyy-MM-dd") ||
-            release.RowCounts is null || release.RowCounts.Count != 14 ||
+            release.RowCounts is null || release.RowCounts.Count != (release.SchemaVersion == 2 ? 16 : 14) ||
             release.RowCounts.Any(x => x.Value <= 0) ||
             release.RowCounts.Count != manifest.RowCounts.Count ||
             release.RowCounts.Any(x => !manifest.RowCounts.TryGetValue(x.Key, out var count) || count != x.Value) ||
@@ -77,9 +84,13 @@ public sealed class FabricScenarioData
             release.Medicines.Select(x => x.Id).Distinct(StringComparer.Ordinal).Count() != 50)
             throw new InvalidDataException("Fabric serving release is incomplete or disagrees with its publication manifest.");
         foreach (var medicine in release.Medicines)
-            ValidateMedicine(medicine, manifest.AsOf);
+            ValidateMedicine(medicine, manifest.AsOf, release.SchemaVersion);
+        if (release.SchemaVersion == 2 &&
+            (!HasCount("supply_signals", release.Medicines.Sum(m => m.Planning!.Signals.Count)) ||
+             !HasCount("planned_receipts", release.Medicines.Sum(m => m.Planning!.Receipts.Count))))
+            throw new InvalidDataException("Planning evidence does not reconcile to the published tables.");
         var data = new FabricScenarioData(manifest, release);
-        data.EnsureCurrent(now);
+        data.EnsureValidTimestamps(now);
         return data;
 
         bool HasCount(string name, long expected) => release.RowCounts.TryGetValue(name, out var count) && count == expected;
@@ -87,9 +98,25 @@ public sealed class FabricScenarioData
 
     public void EnsureCurrent(DateTimeOffset now)
     {
+        EnsureValidTimestamps(now);
+    }
+
+    public void EnsureValidTimestamps(DateTimeOffset now)
+    {
         if (Manifest.AsOf > now.AddMinutes(5) || Manifest.PublishedAt > now.AddMinutes(5) ||
-            Manifest.PublishedAt < Manifest.AsOf || now - Manifest.AsOf > MaximumObservationAge)
-            throw new InvalidDataException("Fabric observations are stale or have invalid timestamps. Publish a current validated dataset; no application-generated fallback is used.");
+            Manifest.PublishedAt < Manifest.AsOf)
+            throw new InvalidDataException("Fabric publication timestamps are invalid.");
+    }
+
+    public DataSourceInfo HistoricalSource(DateTimeOffset now)
+    {
+        EnsureValidTimestamps(now);
+        return Source with
+        {
+            Health = "historical",
+            Detail = "Explicit read-only historical snapshot. These are observations at the displayed time, not current availability. " +
+                "Case changes, new investigations and paid scenario submissions are blocked. Integrity and identity checks still apply."
+        };
     }
 
     public SourceRelease CreateSource(string medicineId, DateTimeOffset now)
@@ -109,15 +136,15 @@ public sealed class FabricScenarioData
             new EvidenceInfo($"release-{releaseId}", "Published Fabric case source", provenance, "", now),
             new EvidenceInfo($"stock-{releaseId}", "Generated inventory observation", provenance, "", stock.ObservedAt)
         };
-        var hash = SupplyRules.Hash(new { scenario, product, stock, suppliers, demand, evidence });
+        var hash = SyntheticSourceGenerator.Fingerprint(scenario, product, stock, suppliers, demand, evidence, medicine.Outlook);
         return new SourceRelease(scenario, releaseId, hash, now, product, stock, suppliers, demand,
-            evidence.Select(x => x with { Hash = hash }).ToArray());
+            evidence.Select(x => x with { Hash = hash }).ToArray(), medicine.Outlook);
     }
 
     private static bool IsHash(string? value) =>
         value is not null && Regex.IsMatch(value, "^[0-9a-f]{64}$", RegexOptions.CultureInvariant);
 
-    private static void ValidateMedicine(FabricMedicine medicine, DateTimeOffset asOf)
+    private static void ValidateMedicine(FabricMedicine medicine, DateTimeOffset asOf, int schemaVersion)
     {
         if (medicine is null || medicine.Product is null || medicine.Stock is null || medicine.Outlook is null ||
             string.IsNullOrWhiteSpace(medicine.Id) || medicine.Id != medicine.Product.Code ||
@@ -151,6 +178,25 @@ public sealed class FabricScenarioData
                 Math.Abs(balance - week.NetStock) > 0.15m)
                 throw new InvalidDataException("Fabric forecast violates chronology, bounds or inventory conservation.");
             previous = week.WeekEnding;
+        }
+        if (schemaVersion == 2)
+        {
+            var planning = medicine.Planning;
+            if (planning is null || planning.Signals is null || planning.Receipts is null ||
+                planning.Signals.Count > 10 || planning.Receipts.Count > 52 ||
+                planning.Signals.Select(s => s.Id).Distinct().Count() != planning.Signals.Count ||
+                planning.Receipts.Select(r => r.Id).Distinct().Count() != planning.Receipts.Count ||
+                planning.MitigationLeadDays is < 1 or > 90 || string.IsNullOrWhiteSpace(planning.MitigationLeadTimeBasis) ||
+                planning.Signals.Any(s => string.IsNullOrWhiteSpace(s.Id) || string.IsNullOrWhiteSpace(s.Kind) ||
+                    string.IsNullOrWhiteSpace(s.Summary) || s.Summary.Length > 500 || s.KnownAt > asOf ||
+                    s.EffectiveUntil < s.EffectiveFrom || s.ReceiptFactor is < 0 or > 2 || s.DemandMultiplier is <= 0 or > 5) ||
+                planning.Receipts.Any(r => string.IsNullOrWhiteSpace(r.Id) || r.Units <= 0 || r.KnownAt > asOf ||
+                    r.ExpectedAt <= asOf || r.ExpectedAt > asOf.AddDays(182) || r.Status is not ("confirmed" or "assumed")))
+                throw new InvalidDataException("Prospective supply evidence is missing, future-known or invalid.");
+            foreach (var week in medicine.Outlook.Forecast)
+                if (planning.Receipts.Where(r => r.ExpectedAt > week.WeekEnding.AddDays(-7) &&
+                        r.ExpectedAt <= week.WeekEnding).Sum(r => r.Units) != week.PlannedReceipts)
+                    throw new InvalidDataException("Dated receipt evidence does not reconcile to the forecast.");
         }
     }
 }

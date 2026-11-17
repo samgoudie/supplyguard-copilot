@@ -1,0 +1,48 @@
+.prevention-worklist.panel { padding: 0; overflow: hidden; min-width: 0; }
+.prevention-worklist .panel-header { padding: 20px; margin: 0; gap: 16px; }
+.prevention-worklist .panel-header p { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+.prevention-filters { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px 18px; }
+.prevention-filters button { min-height: 44px; padding: 9px 14px; border: 1px solid var(--control-border); border-radius: 6px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.prevention-filters button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); font-weight: 700; }
+.prevention-table-wrap { overflow-x: auto; }
+.prevention-table { width: 100%; border-collapse: collapse; table-layout: auto; font-size: 13px; }
+.prevention-table thead th { background: var(--surface-soft); color: var(--muted); font-size: 12px; text-align: left; }
+.prevention-table th, .prevention-table td { padding: 16px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.prevention-table tbody th { min-width: 155px; text-align: left; border-left: 4px solid transparent; font-size: 14px; text-transform: none; letter-spacing: 0; color: var(--ink); background: transparent; }
+.prevention-table strong, .prevention-table small { display: block; }
+.prevention-table small { font-size: 12px; line-height: 1.6; margin-top: 6px; color: var(--muted); }
+.prevention-table details { min-width: 125px; max-width: 260px; }
+.prevention-table summary { cursor: pointer; min-height: 32px; font-weight: 650; }
+.prevention-table details p { margin: 8px 0; line-height: 1.7; }
+.prevention-table .button { min-height: 44px; white-space: normal; }
+.prevention-shortage th { border-left-color: var(--danger); }
+.prevention-forecast th { border-left-color: var(--amber); }
+.prevention-state { display: inline-block; font-weight: 700; }
+.state-shortage { color: var(--danger); }
+.state-forecast { color: var(--amber); }
+.state-stable { color: var(--accent-hover); }
+.prevention-footnote { padding: 16px 20px; font-size: 12px; color: var(--muted); line-height: 1.7; margin: 0; }
+.historical-banner { border: 1px solid var(--control-border); border-left: 4px solid var(--amber); border-radius: 6px; padding: 16px; background: var(--amber-soft); line-height: 1.7; margin-bottom: 16px; }
+.historical-banner strong { margin-right: 6px; }
+.historical-banner .button { display: inline-flex; margin-left: 12px; min-height: 44px; }
+.prevention-case-followup summary { cursor: pointer; font-weight: 700; min-height: 44px; }
+.prevention-worklist .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.error .button { float: none; margin: 12px 0 0; font-size: 13px; border: 1px solid currentColor; padding: 10px 14px; }
+@media (max-width: 1050px) {
+  .prevention-table thead { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .prevention-table tbody, .prevention-table tr { display: block; }
+  .prevention-table tr { border-bottom: 1px solid var(--border); padding: 12px 16px; }
+  .prevention-table th, .prevention-table td { display: block; padding: 8px 4px; border-bottom: 0; min-width: 0; }
+  .prevention-table td[data-label] { display: grid; grid-template-columns: minmax(110px, .7fr) minmax(0, 1fr); gap: 4px 12px; }
+  .prevention-table td[data-label]::before { content: attr(data-label); color: var(--muted); grid-row: 1 / span 2; }
+  .prevention-table details { max-width: none; min-width: 0; }
+  .prevention-table summary { min-height: 44px; }
+  .prevention-table .button { width: 100%; }
+  .prevention-worklist .panel-header { align-items: start; flex-wrap: wrap; }
+}
+@media (max-width: 500px) {
+  .prevention-worklist .panel-header, .prevention-footnote { padding: 16px; }
+  .prevention-filters { padding-inline: 16px; }
+  .prevention-filters button { flex: 1 1 130px; }
+  .historical-banner .button { margin: 12px 0 0; }
+}

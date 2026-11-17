@@ -37,6 +37,51 @@ public sealed class ScenarioPlanningTests
     }
 
     [Fact]
+    public void StandingCostPolicyMustBeExplicitAndDoesNotRestampExpiredAttestation()
+    {
+        Assert.False(ScenarioLifecycle.ExecutionAuthorised(false, null, Now));
+        Assert.False(ScenarioLifecycle.ExecutionAuthorised(false, Now.AddSeconds(-1).ToString("O"), Now));
+        Assert.False(ScenarioLifecycle.ExecutionAuthorised(false, Now.AddHours(25).ToString("O"), Now));
+        Assert.True(ScenarioLifecycle.ExecutionAuthorised(false, Now.AddHours(12).ToString("O"), Now));
+        Assert.True(ScenarioLifecycle.ExecutionAuthorised(true, null, Now));
+        Assert.True(ScenarioLifecycle.ExecutionAuthorised(true, "expired or invalid", Now));
+    }
+
+    [Fact]
+    public async Task StandingPolicyCanBorrowIdleActiveCapacityWithoutPausingChat()
+    {
+        var compute = new Compute { Capacity = "Active" };
+        Task<ScenarioRun> Borrow(ScenarioRun value) => ScenarioLifecycle.AdvanceAsync(
+            value, compute, _ => Task.CompletedTask, Now, CancellationToken.None, allowActiveCapacity: true);
+        var run = await Borrow(Run());
+        Assert.Equal("running", run.Status);
+        Assert.False(run.OwnsCapacity);
+        Assert.Equal(1, compute.Submissions);
+        compute.Job = "Completed";
+        run = await Borrow(run);
+        Assert.Equal("completed", run.Status);
+        Assert.NotNull(run.ResultSha256);
+        Assert.Equal("Active", compute.Capacity);
+        Assert.Equal(0, compute.Resumes + compute.Pauses);
+    }
+
+    [Fact]
+    public async Task StandingPolicyStillWaitsForOtherJobsAndCleansUpOnlyOwnedCapacity()
+    {
+        var compute = new Compute { Capacity = "Active", ActiveJobs = true };
+        var run = await ScenarioLifecycle.AdvanceAsync(Run(), compute, _ => Task.CompletedTask,
+            Now, CancellationToken.None, allowActiveCapacity: true);
+        Assert.Equal("queued", run.Status);
+        Assert.Equal(0, compute.Submissions + compute.Pauses);
+        compute.ActiveJobs = false;
+        compute.Capacity = "Paused";
+        run = await ScenarioLifecycle.AdvanceAsync(run, compute, _ => Task.CompletedTask,
+            Now, CancellationToken.None, allowActiveCapacity: true);
+        Assert.True(run.OwnsCapacity);
+        Assert.Equal(1, compute.Resumes);
+    }
+
+    [Fact]
     public async Task PaidSubmissionStartsOnceAndCompletesOnlyAfterPause()
     {
         var compute = new Compute();
@@ -89,12 +134,18 @@ public sealed class ScenarioPlanningTests
     }
 
     [Fact]
-    public async Task ExpiredBaselineIsNotSubmitted()
+    public async Task OldSyntheticBaselineCanBeSubmittedWithinTheConsentedRunDeadline()
     {
         var compute = new Compute { Capacity = "Active" };
-        var run = await Advance(Run("resuming", true) with { BaselineObservedAt = Now.AddDays(-1) }, compute);
-        Assert.Equal("failed", run.Outcome);
-        Assert.Equal(0, compute.Submissions);
+        var run = await Advance(Run("resuming", true) with { BaselineObservedAt = Now.AddYears(-1) }, compute);
+        Assert.Equal("running", run.Status);
+        Assert.Equal(1, compute.Submissions);
+        var expired = await Advance(Run("resuming", true) with
+        {
+            BaselineObservedAt = Now.AddYears(-1), Deadline = Now.AddSeconds(-1)
+        }, compute);
+        Assert.Equal("cancelled", expired.Outcome);
+        Assert.Equal(1, compute.Submissions);
     }
 
     [Fact]
@@ -129,12 +180,13 @@ public sealed class ScenarioPlanningTests
     }
 
     [Fact]
-    public async Task QueuedExpiredBaselineNeverResumesPaidCompute()
+    public async Task OldSyntheticBaselineDoesNotExpireWhileQueued()
     {
         var compute = new Compute();
-        var run = await Advance(Run() with { BaselineObservedAt = Now.AddDays(-1) }, compute);
-        Assert.Equal("failed", run.Status);
-        Assert.Equal(0, compute.Resumes + compute.Submissions);
+        var run = await Advance(Run() with { BaselineObservedAt = Now.AddYears(-1) }, compute);
+        Assert.Equal("resuming", run.Status);
+        Assert.Equal(1, compute.Resumes);
+        Assert.Equal(0, compute.Submissions);
     }
 
     [Fact]

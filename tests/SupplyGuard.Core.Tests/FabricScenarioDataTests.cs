@@ -51,13 +51,73 @@ public sealed class FabricScenarioDataTests
     }
 
     [Fact]
-    public void StaleFutureOrBackdatedPublicationCannotBeUsed()
+    public void OldSyntheticSnapshotRemainsUsableWithoutRestampingButFuturePublicationIsRejected()
     {
         var (manifest, payload) = Package();
-        Assert.Throws<InvalidDataException>(() => FabricScenarioData.Parse(manifest, payload, AsOf.AddHours(24).AddSeconds(1)));
+        var old = AsOf.AddYears(2);
+        var snapshot = FabricScenarioData.Parse(manifest, payload, old);
+        var source = snapshot.CreateSource("MED-7000", old);
+        Assert.Equal(AsOf, snapshot.Source.ObservedAt);
+        Assert.Equal(AsOf, source.Stock.ObservedAt);
+        Assert.True(SyntheticSourceGenerator.Verify(source));
         Assert.Throws<InvalidDataException>(() => FabricScenarioData.Parse(manifest, payload, AsOf.AddMinutes(-6)));
-        var data = FabricScenarioData.Parse(manifest, payload, Now);
-        Assert.Throws<InvalidDataException>(() => data.CreateSource("MED-7000", AsOf.AddDays(2)));
+    }
+
+    [Fact]
+    public void IntradaySnapshotAndRepublishedPayloadPreserveOriginalObservationDatesIndefinitely()
+    {
+        var snapshot = AsOf.AddHours(16);
+        var release = PlanningFixture();
+        release = release with
+        {
+            AsOf = snapshot, PublishedAt = snapshot.AddMinutes(30),
+            Medicines = release.Medicines.Select(m => m with
+            {
+                Stock = m.Stock with { ObservedAt = snapshot },
+                Outlook = m.Outlook with { AsOf = snapshot,
+                    Forecast = m.Outlook.Forecast.Select(w => w with { WeekEnding = w.WeekEnding.AddHours(16) }).ToArray() },
+                Planning = m.Planning! with {
+                    Receipts = m.Planning.Receipts.Select(r => r with { ExpectedAt = r.ExpectedAt.AddHours(16) }).ToArray() }
+            }).ToArray()
+        };
+        var (manifest, payload) = Package(release);
+        var nextMorning = AsOf.AddDays(1).AddHours(4);
+        var data = FabricScenarioData.Parse(manifest, payload, nextMorning);
+        Assert.Equal(snapshot, data.Source.ObservedAt);
+        Assert.NotNull(SupplyRules.ProjectForecast(data.CreateSource(data.Release.Medicines[0].Id, nextMorning)));
+        Assert.Equal(snapshot, FabricScenarioData.Parse(manifest, payload, snapshot.AddYears(2)).Source.ObservedAt);
+        var (republished, unchangedStock) = Package(release with { PublishedAt = snapshot.AddHours(23) });
+        Assert.Equal(snapshot,
+            FabricScenarioData.Parse(republished, unchangedStock, snapshot.AddYears(2)).Source.ObservedAt);
+    }
+
+    [Fact]
+    public void OldSyntheticCaseUsesSnapshotSupplierEvidenceButApprovalStillExpiresInRealTime()
+    {
+        var (manifest, payload) = Package();
+        var now = AsOf.AddYears(2);
+        var source = FabricScenarioData.Parse(manifest, payload, now).CreateSource("MED-7000", now);
+        var candidates = SupplyRules.AssessCandidates(source.Product, source.Suppliers,
+            SupplyRules.EvidenceTime(source.Scenario, source.Stock.ObservedAt, now), TimeSpan.FromHours(24));
+        Assert.Contains(candidates, c => c.Eligible);
+        var allocation = SupplyRules.Allocate(source.RegionalDemand.Select(d => (d.Region, d.Demand)).ToArray(),
+            candidates.Where(c => c.Eligible).Sum(c => c.AvailableUnits));
+        var forecast = SupplyRules.ProjectForecast(source);
+        var criticality = SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand.Count);
+        SupplyRules.ValidateOutput(new AgentOutput(forecast, criticality, candidates, allocation,
+            new CommunicationInfo(source.Product.Name, source.Product.Name), "Synthetic snapshot", ["supplier_catalogue"]), source);
+        var proposal = SupplyRules.BuildProposal(3, "Snapshot plan", new
+        {
+            sourceHash = source.Hash, Forecast = forecast, Criticality = criticality, Candidates = candidates, Allocation = allocation
+        }, now, TimeSpan.FromHours(1));
+        var item = new SupplyCase("snapshot-case", "Snapshot case", source.Product, source.Scenario, "approved", 4,
+            now, now, source.Stock, [], forecast, criticality, candidates, allocation, null, proposal,
+            new ApprovalInfo("approved", "reviewer", now, "Reviewed"), null, source.Evidence, [],
+            new MetricsInfo(0, 0, 0, 0, 0), null);
+        Assert.True(SupplyRules.CanExecute(item, 4, proposal.Hash, now.AddMinutes(1)));
+        Assert.False(SupplyRules.CanExecute(item, 4, proposal.Hash, now.AddHours(2)));
+        Assert.False(SupplyRules.StockEvidenceIsUsable(source.Scenario, now.AddMinutes(6), now));
+        Assert.False(SupplyRules.StockEvidenceIsUsable("normal-shortage", AsOf, now));
     }
 
     [Fact]
@@ -103,11 +163,91 @@ public sealed class FabricScenarioDataTests
         Assert.Throws<ArgumentException>(() => SyntheticSourceGenerator.Create(FabricScenarioData.ScenarioId, Now));
     }
 
+    [Fact]
+    public void ExplicitHistoricalMetadataPreservesDatesAndIntegrityWithoutInventingAnExpiry()
+    {
+        var (manifest, payload) = Package();
+        var old = AsOf.AddDays(2);
+        var data = FabricScenarioData.ParseHistorical(manifest, payload, old);
+        Assert.Equal("historical", data.HistoricalSource(old).Health);
+        Assert.Equal(AsOf, data.HistoricalSource(old).ObservedAt);
+        payload[10] ^= 1;
+        Assert.Throws<InvalidDataException>(() => FabricScenarioData.ParseHistorical(manifest, payload, old));
+        var (futureManifest, futurePayload) = Package();
+        Assert.Throws<InvalidDataException>(() => FabricScenarioData.ParseHistorical(futureManifest, futurePayload, AsOf.AddMinutes(-6)));
+        var (backdatedManifest, backdatedPayload) = Package(Fixture() with { PublishedAt = AsOf.AddMinutes(-1) });
+        Assert.Throws<InvalidDataException>(() => FabricScenarioData.ParseHistorical(backdatedManifest, backdatedPayload, old));
+    }
+
+    [Fact]
+    public void NewCasesUseReceiptAwareForecastsAndBindThemToTheirSourceFingerprint()
+    {
+        var release = Fixture();
+        release = release with { Medicines = release.Medicines.Select(m => m with
+        {
+            Stock = new StockInfo(14, 2, 7, AsOf),
+            Outlook = m.Outlook with { Forecast = Enumerable.Range(1, 26).Select(w =>
+                new SupplyForecastWeek(w, AsOf.AddDays(w * 7), 14, 12, 16, 12, 14 - 2 * w, 14 - 4 * w, 14)).ToArray() }
+        }).ToArray() };
+        var (manifest, payload) = Package(release);
+        var source = FabricScenarioData.Parse(manifest, payload, Now).CreateSource("MED-7000", Now);
+        var projection = SupplyRules.ProjectForecast(source);
+        Assert.Equal(49, projection.DaysUntilStockout);
+        Assert.Equal("moderate", projection.Risk);
+        Assert.NotEqual(source.Stock.DaysCover, projection.DaysUntilStockout);
+        Assert.True(SyntheticSourceGenerator.Verify(source));
+        Assert.False(SyntheticSourceGenerator.Verify(source with { Outlook = null }));
+        var (stableManifest, stablePayload) = Package();
+        var stable = FabricScenarioData.Parse(stableManifest, stablePayload, Now).CreateSource("MED-7000", Now);
+        Assert.Null(SupplyRules.ProjectForecast(stable).DaysUntilStockout);
+    }
+
+    [Fact]
+    public void VersionTwoRequiresKnownDatedPlanningEvidenceAndReconciledReceipts()
+    {
+        var release = PlanningFixture();
+        var (manifest, payload) = Package(release);
+        Assert.Equal(2, FabricScenarioData.ParseManifest(JsonSerializer.SerializeToUtf8Bytes(manifest, Json)).SchemaVersion);
+        Assert.NotNull(FabricScenarioData.Parse(manifest, payload, Now).Release.Medicines[0].Planning);
+        foreach (var invalid in new[]
+        {
+            release with { Medicines = release.Medicines.Select(m => m with { Planning = null }).ToArray() },
+            release with { Medicines = release.Medicines.Select(m => m with { Planning = m.Planning! with
+            {
+                Signals = [new("future", "notice", "Not known yet", AsOf.AddDays(1), AsOf.AddDays(7), AsOf.AddDays(21), 0, 1)]
+            } }).ToArray() },
+            release with { Medicines = release.Medicines.Select(m => m with { Planning = m.Planning! with
+            {
+                Receipts = m.Planning.Receipts.Select(r => r with { Units = r.Units + 1 }).ToArray()
+            } }).ToArray() }
+        })
+        {
+            var (badManifest, badPayload) = Package(invalid);
+            Assert.Throws<InvalidDataException>(() => FabricScenarioData.ParseHistorical(badManifest, badPayload, Now));
+        }
+    }
+
+    private static FabricServingRelease PlanningFixture()
+    {
+        var release = Fixture();
+        var counts = new Dictionary<string, long>(release.RowCounts) { ["supply_signals"] = 1, ["planned_receipts"] = 1300 };
+        return release with
+        {
+            SchemaVersion = 2, RowCounts = counts, Medicines = release.Medicines.Select((m, i) => m with
+            {
+                Planning = new SupplyPlanningInfo(i == 0 ? [new("notice", "manufacturer-notice", "Synthetic future notice",
+                    AsOf.AddDays(-1), AsOf.AddDays(28), AsOf.AddDays(56), 1, 1)] : [],
+                    m.Outlook.Forecast.Select(w => new SupplyReceiptInfo($"receipt-{w.Week}", w.WeekEnding, w.PlannedReceipts, "assumed", AsOf)).ToArray(),
+                    28, "Illustrative sourcing allowance, not a commitment.")
+            }).ToArray()
+        };
+    }
+
     private static (FabricServingManifest Manifest, byte[] Payload) Package(FabricServingRelease? release = null)
     {
         release ??= Fixture();
         var payload = JsonSerializer.SerializeToUtf8Bytes(release, Json);
-        return (new FabricServingManifest(1, FabricScenarioData.ScenarioId, release.ReleaseId,
+        return (new FabricServingManifest(release.SchemaVersion, FabricScenarioData.ScenarioId, release.ReleaseId,
             $"release-{release.ReleaseId}.json", Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant(),
             release.AsOf, release.SourceHash, release.PublishedAt, release.WorkspaceId, release.LakehouseId,
             "full", payload.Length, release.RowCounts, true), payload);

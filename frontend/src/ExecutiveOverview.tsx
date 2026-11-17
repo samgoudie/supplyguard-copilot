@@ -1,48 +1,83 @@
 import { useState } from 'react';
-import type { OperationalSummary, SummaryIssue } from './operational-summary';
+import type { OperationalSummary, PreventionRow, SummaryIssue } from './operational-summary';
+import './prevention.css';
 
-type Filter = 'all' | 'critical' | 'warning';
+type Filter = 'future' | 'shortage' | 'unknown' | 'all';
+const date = (value: string) => new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const quantity = (value: number) => value.toLocaleString('en-GB', { maximumFractionDigits: 0 });
 
 export default function ExecutiveOverview({ summary, stale, onIssue, onCases, onSimulations }: {
   summary: OperationalSummary; stale: boolean; onIssue: (issue: SummaryIssue) => void;
   onCases: () => void; onSimulations: () => void;
 }) {
-  const [filter, setFilter] = useState<Filter>('all');
-  const [expanded, setExpanded] = useState(false);
-  const alerts = summary.alerts.filter(alert => filter === 'all' || alert.severity === filter);
-  const complete = summary.hasCompleteForecasts && !stale;
+  const [filter, setFilter] = useState<Filter>('future');
+  const rows = summary.preventionRows.filter(row => filter === 'all' || (filter === 'future'
+    ? row.state === 'forecast' && row.week !== null && row.week <= 8
+    : filter === 'unknown' ? !row.forecastComplete : row.state === filter));
+  const caseIssues = summary.issues.filter(issue => issue.caseId);
+  function review(row: PreventionRow) {
+    onIssue({ id: `planning-${row.medicineId}`, medicineId: row.medicineId,
+      severity: row.state === 'shortage' ? 'critical' : 'warning', title: row.name, detail: row.driver });
+  }
   return <section className="executive-overview" aria-labelledby="operational-summary-title">
-    <div className="executive-title"><div><span className="eyebrow">Operational priorities</span><h2 id="operational-summary-title">What needs attention now</h2></div>
-      <span className={`executive-status ${stale || !summary.medicineCount ? 'status-unknown' : summary.criticalCount ? 'status-critical' : summary.warningCount || !complete ? 'status-warning' : 'status-clear'}`}>
-        {stale ? 'Last-known information' : !summary.medicineCount ? 'No data to assess' : summary.criticalCount ? 'Urgent review needed' : summary.warningCount || !complete ? 'Alerts to review' : 'No issues detected'}
+    <div className="executive-title"><div><span className="eyebrow">From warning to intervention</span>
+      <h2 id="operational-summary-title">Prevent the next shortage</h2></div>
+      <span className={`executive-status ${stale ? 'status-unknown' : summary.existingShortages ? 'status-critical' : 'status-warning'}`}>
+        {stale ? 'Historical signals — not current' : 'Stock and risk are separate measures'}
       </span>
     </div>
     <div className="executive-cards">
-      <button type="button" className="executive-card card-critical" aria-pressed={filter === 'critical'} onClick={() => { setFilter(filter === 'critical' ? 'all' : 'critical'); setExpanded(false); }}>
-        <span className="executive-symbol" aria-hidden="true">!</span><span className="executive-label">Urgent</span><strong>{stale ? '—' : summary.criticalCount}</strong><small>Medicines with no stock or a critical case</small>
+      <button type="button" className="executive-card card-critical" aria-pressed={filter === 'shortage'} onClick={() => setFilter('shortage')}>
+        <span className="executive-label">Shortages at snapshot</span><strong>{stale ? '—' : summary.existingShortages}</strong><small>Medicines with no recorded stock</small>
       </button>
-      <button type="button" className="executive-card card-warning" aria-pressed={filter === 'warning'} onClick={() => { setFilter(filter === 'warning' ? 'all' : 'warning'); setExpanded(false); }}>
-        <span className="executive-symbol" aria-hidden="true">!</span><span className="executive-label">Alerts</span><strong>{stale ? '—' : summary.warningCount}</strong><small>Other medicines with forecast or case warnings</small>
+      <button type="button" className="executive-card card-warning" aria-pressed={filter === 'future'} onClick={() => setFilter('future')}>
+        <span className="executive-label">Future shortfalls ≤8 weeks</span><strong>{stale ? '—' : summary.prospectiveWarnings}</strong><small>{summary.earlyWarnings} warnings in weeks 6–8 with stock at the snapshot</small>
       </button>
       <button type="button" className="executive-card card-review" onClick={onCases}>
-        <span className="executive-symbol" aria-hidden="true">↗</span><span className="executive-label">Human review</span><strong>{stale ? '—' : summary.attentionCases.length}</strong><small>{summary.pendingCases.length} valid proposals awaiting a decision</small>
+        <span className="executive-label">Human review</span><strong>{stale ? '—' : summary.pendingCases.length}</strong><small>Valid proposals awaiting a decision; {summary.attentionCases.length} unresolved cases</small>
       </button>
-      <div className="executive-card card-coverage"><span className="executive-label">Portfolio coverage</span><strong>{summary.medicineCount}</strong><small>{complete ? 'Medicines with a complete 26-week outlook' : 'Coverage incomplete or stale; no all-clear is inferred'}</small></div>
+      <button type="button" className="executive-card card-coverage" aria-pressed={filter === 'unknown'} onClick={() => setFilter('unknown')}>
+        <span className="executive-label">Incomplete forecasts</span><strong>{stale ? '—' : summary.unknownForecasts}</strong><small>{summary.medicineCount} medicines in the recorded portfolio</small>
+      </button>
     </div>
-    <p className="executive-key"><strong>Red:</strong> urgent stock/critical issues. <strong>Amber:</strong> forecast or case alerts. Each medicine is counted once at its highest severity. These are operational signals, not clinical severity.</p>
-    <div className="executive-detail-grid">
-      <section className="panel priority-panel" aria-labelledby="priority-list-title">
-        <div className="panel-header"><h3 id="priority-list-title">{filter === 'critical' ? 'Urgent priorities' : filter === 'warning' ? 'Alerts to review' : 'Priority worklist'}</h3>
-          {filter !== 'all' && <button className="text-link" onClick={() => setFilter('all')}>Show all priorities</button>}
-        </div>
-        {stale && <p className="priority-stale">Source refresh failed. These are last-known signals, not confirmation of current availability. Case-changing actions remain blocked.</p>}
-        {alerts.length === 0 ? <p className="empty">{!complete ? 'A complete, current picture is not available. Review source status before relying on these counts.' : filter === 'all' ? 'No urgent issues or alerts were detected in this snapshot.' : 'No medicines match this priority.'}</p> :
-          <div className="priority-list">{(expanded ? alerts : alerts.slice(0, 6)).map(alert => <button type="button" className={`priority-row priority-${alert.severity}`} key={alert.medicineId} onClick={() => onIssue(alert.primary)}>
-            <span className={`priority-tag status-${alert.severity}`}>{alert.severity === 'critical' ? 'Urgent' : 'Alert'}</span><span><strong>{alert.primary.title}</strong><small>{alert.primary.detail}</small>{alert.issues.length > 1 && <small>{alert.issues.length - 1} related {alert.issues.length === 2 ? 'signal' : 'signals'} retained in this medicine’s evidence.</small>}</span><span aria-hidden="true">→</span>
-          </button>)}</div>}
-        {alerts.length > 6 && <button className="text-link" onClick={() => setExpanded(!expanded)}>{expanded ? 'Show the first 6 priorities' : `Show all ${alerts.length} priority medicines`}</button>}
-      </section>
-      <section className="panel planning-entry" aria-labelledby="planning-entry-title"><span className="eyebrow">Prepare for disruption</span><h3 id="planning-entry-title">What if demand surges or deliveries stop?</h3><p>Explore a pandemic-like demand shock or a month-long logistics outage in a separate Fabric scenario.</p><p>Compare with the pinned baseline. Your operational dataset and existing cases stay unchanged.</p><button className="button primary" onClick={onSimulations}>Open simulations</button><small>Explicit confirmation is required before paid compute starts.</small></section>
-    </div>
+    <p className="executive-key"><strong>Red:</strong> recorded shortages. <strong>Amber:</strong> a future shortfall despite stock at the snapshot.
+      These are conditional supply projections, not clinical severity or calibrated probabilities.</p>
+    <section className="panel prevention-worklist" aria-labelledby="priority-list-title">
+      <div className="panel-header"><div><h3 id="priority-list-title">Early-warning worklist</h3>
+        <p>Review the supply gap while there is still time to respond.</p></div>
+        <button className="button secondary" onClick={onSimulations}>Compare a disruption</button>
+      </div>
+      <div className="prevention-filters" aria-label="Filter warning worklist">
+        {([['future', 'Next 8 weeks'], ['shortage', 'Recorded shortages'], ['unknown', 'Missing evidence'], ['all', `All ${summary.medicineCount} medicines`]] as const).map(([id, label]) =>
+          <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>)}
+      </div>
+      {stale && <p className="priority-stale">Read-only historical projection. Dates are relative to the original snapshot; current availability and safe intervention timing are not confirmed.</p>}
+      {rows.length === 0 ? <p className="empty">{!summary.hasCompleteForecasts || stale
+        ? 'There is no complete current assessment for this selection. Review the source status.'
+        : 'No medicines match this view in the published snapshot. This is not a guarantee of future supply.'}</p>
+        : <div className="prevention-table-wrap"><table className="prevention-table" role="table">
+          <caption className="sr-only">Recorded stock and receipt-aware prospective shortages. Units are medicine-specific, not doses.</caption>
+          <thead><tr><th>Medicine</th><th>Recorded stock</th><th>Projected shortfall</th><th>Supply evidence</th><th>Review by</th><th><span className="sr-only">Review medicine</span></th></tr></thead>
+          <tbody>{rows.map(row => <tr key={row.medicineId} className={`prevention-${row.state}`} role="row">
+            <th scope="row"><strong>{row.name}</strong><small>{row.formulation}</small></th>
+            <td data-label="Recorded stock" role="cell"><strong>{quantity(row.stock)} units</strong><small>{row.daysCover} days excluding deliveries</small></td>
+            <td data-label="Projected shortfall" role="cell"><span className={`prevention-state state-${row.state}`}>{row.state === 'shortage' ? 'Already at zero'
+              : row.state === 'unknown' ? 'Unknown' : row.week === null ? 'None in 26 weeks' : `Week ${row.week}`}</span>
+              {row.shortfallAt && row.state !== 'shortage' && <small>{date(row.shortfallAt)} — week-ending estimate</small>}</td>
+            <td data-label="Supply evidence" role="cell"><details><summary>Why this outlook?</summary><p>{row.driver}</p>
+              <p>{row.confirmedReceipts === null ? 'Receipt commitments are not separately identified.'
+                : `${quantity(row.confirmedReceipts)} confirmed and ${quantity(row.assumedReceipts ?? 0)} assumed units in the first 8 weeks.`}</p></details></td>
+            <td data-label="Review by" role="cell">{row.decisionBy ? <><strong>{row.decisionUrgent ? 'Immediate review' : date(row.decisionBy)}</strong>
+              <small>{row.decisionUrgent ? 'Already inside the sourcing/review allowance at the snapshot' : 'Illustrative sourcing/review allowance'}</small></> : 'Not assessed'}</td>
+            <td role="cell"><button className="button secondary" onClick={() => review(row)} aria-label={`Review forecast for ${row.name}`}>Review forecast</button></td>
+          </tr>)}</tbody>
+        </table></div>}
+      <p className="prevention-footnote">Forecasts include explicitly assumed replenishment, not guaranteed supplier deliveries.
+        Review-by dates are planning prompts, not clinical instructions. National totals can hide local constraints.</p>
+    </section>
+    {caseIssues.length > 0 && <details className="panel prevention-case-followup"><summary>Existing case follow-up ({caseIssues.length} signals)</summary>
+      <div className="priority-list">{caseIssues.map(issue => <button key={issue.id} className={`priority-row priority-${issue.severity}`} onClick={() => onIssue(issue)}>
+        <span><strong>{issue.title}</strong><small>{issue.detail}</small></span><span>Review case</span></button>)}</div>
+    </details>}
   </section>;
 }

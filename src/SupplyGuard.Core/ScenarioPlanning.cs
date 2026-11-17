@@ -87,8 +87,16 @@ public sealed record ScenarioSubmission(string JobId, int RetryAfterSeconds);
 
 public static class ScenarioLifecycle
 {
+    public static bool ExecutionAuthorised(bool standingF2Only, string? verifiedUntil, DateTimeOffset now) =>
+        standingF2Only || DateTimeOffset.TryParse(verifiedUntil, out var until) &&
+        until > now && until <= now.AddHours(24);
+
+    public static Task<ScenarioRun> AdvanceAsync(ScenarioRun run, IScenarioCompute compute,
+        Func<ScenarioRun, Task> save, DateTimeOffset now, CancellationToken ct) =>
+        AdvanceAsync(run, compute, save, now, ct, allowActiveCapacity: false);
+
     public static async Task<ScenarioRun> AdvanceAsync(ScenarioRun run, IScenarioCompute compute,
-        Func<ScenarioRun, Task> save, DateTimeOffset now, CancellationToken ct)
+        Func<ScenarioRun, Task> save, DateTimeOffset now, CancellationToken ct, bool allowActiveCapacity)
     {
         if (run.Terminal) return run;
         var cancel = run.CancelRequested || now >= run.Deadline;
@@ -96,12 +104,11 @@ public static class ScenarioLifecycle
         if (run.Status == "queued")
         {
             if (cancel) return await Persist(run with { Status = "cancelled" });
-            if (now - run.BaselineObservedAt >= TimeSpan.FromHours(24))
-                return await Persist(run with { Status = "failed", Error = "Pinned baseline expired while the run was queued." });
-            if (await compute.CapacityStateAsync(ct) != "Paused") return run;
+            var capacity = await compute.CapacityStateAsync(ct);
+            if (capacity != "Paused" && !(allowActiveCapacity && capacity == "Active")) return run;
             if (await compute.HasActiveJobsAsync(null, ct))
                 return await Persist(run with { Error = "Capacity has other active jobs. Waiting without claiming ownership." });
-            run = await Persist(run with { OwnsCapacity = true, Status = "resuming", Error = null });
+            run = await Persist(run with { OwnsCapacity = capacity == "Paused", Status = "resuming", Error = null });
         }
         if (run.Status == "resuming")
         {
@@ -110,8 +117,6 @@ public static class ScenarioLifecycle
             if (state == "Paused") { await compute.ResumeAsync(ct); return run; }
             if (state != "Active") return run;
             if (cancel) return await Persist(run with { Status = "finalizing", Outcome = "cancelled" });
-            if (now - run.BaselineObservedAt >= TimeSpan.FromHours(24))
-                return await Persist(run with { Status = "finalizing", Outcome = "failed", Error = "Pinned baseline expired before compute started." });
             // Persist intent before the external submission. An uncertain reply must never auto-resubmit.
             run = await Persist(run with { Status = "submitting" });
             var job = await compute.SubmitAsync(run, ct);

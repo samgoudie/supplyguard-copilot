@@ -101,8 +101,8 @@ public sealed class AzureOpenAiSupplyChat(string? endpoint, string? deployment, 
         if (source.Provider != "Fabric" || source.SourceKind != "fabric-scenario" || source.Health != "current" ||
             !Regex.IsMatch(source.ReleaseId ?? "", "^sg-[a-f0-9]{24}$") ||
             !Regex.IsMatch(source.Sha256 ?? "", "^[a-f0-9]{64}$") || source.ObservedAt is null ||
-            source.ObservedAt > now || now - source.ObservedAt >= TimeSpan.FromHours(24))
-            throw new InvalidOperationException("Chat requires a verified current Fabric release; no fallback is used.");
+            source.ObservedAt > now)
+            throw new InvalidOperationException("Chat requires a verified Fabric snapshot; no fallback is used.");
     }
 
     private static ChatAnswer Answer(RoutedQuestion question, IReadOnlyList<MedicineAvailabilityInfo> medicines,

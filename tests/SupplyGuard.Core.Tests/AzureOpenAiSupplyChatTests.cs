@@ -91,12 +91,12 @@ public sealed class AzureOpenAiSupplyChatTests
     }
 
     [Fact]
-    public async Task StaleOrHypotheticalSourceFailsBeforeModelAndNeverFallsBack()
+    public async Task FutureUnverifiedOrHypotheticalSourceFailsBeforeModelAndNeverFallsBack()
     {
         var handler = new ModelHandler("""{"intent":"cover","medicineId":"MED-7000","horizonWeeks":8}""");
         foreach (var source in new[]
         {
-            Source with { ObservedAt = DateTimeOffset.UtcNow.AddHours(-24) },
+            Source with { ObservedAt = DateTimeOffset.UtcNow.AddHours(1) },
             Source with { Provider = "Application" },
             Source with { SourceKind = "fabric-what-if" },
             Source with { Sha256 = null }
@@ -104,6 +104,17 @@ public sealed class AzureOpenAiSupplyChatTests
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
                 Client(handler).ReplyAsync(Question(), [Medicine], source, CancellationToken.None));
         Assert.Equal(0, handler.Calls);
+    }
+
+    [Fact]
+    public async Task OldVerifiedSyntheticSnapshotCanBeUsedWithoutChangingItsReportedDate()
+    {
+        var source = Source with { ObservedAt = AsOf.AddYears(-1), PublishedAt = AsOf.AddYears(-1) };
+        var handler = new ModelHandler("""{"intent":"cover","medicineId":"MED-7000","horizonWeeks":8}""");
+        var answer = await Client(handler).ReplyAsync(Question(), [Medicine], source, CancellationToken.None);
+        Assert.Equal(source.ObservedAt, answer.DataAsOf);
+        Assert.Contains("150 units / 10 units per day = 15 days", answer.Answer);
+        Assert.Equal(1, handler.Calls);
     }
 
     [Fact]

@@ -1,5 +1,5 @@
 import copy
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
 import unittest
@@ -78,8 +78,27 @@ class ScenarioTests(unittest.TestCase):
         self.assertTrue(all(type(row["demandLow"]) is float for row in result["forecast"]))
 
     def test_full_dataset_has_consistent_spark_scalar_schemas(self):
-        tables, _ = generate(Config("2026-10-26", SOURCE_HASH))
-        self.assertEqual(sum(len(rows) for rows in tables.values()), 1542579)
+        tables, serving = generate(Config("2026-10-26", SOURCE_HASH))
+        groups = dict(stable=0, early=0, urgent=0, shortage=0)
+        for medicine in serving["medicines"]:
+            first = next((w["week"] for w in medicine["outlook"]["forecast"] if w["netStock"] <= 0), None)
+            if medicine["stock"]["onHand"] == 0:
+                groups["shortage"] += 1
+            elif first is None:
+                groups["stable"] += 1
+            elif first <= 3:
+                groups["urgent"] += 1
+            else:
+                self.assertIn(first, (6, 7, 8))
+                groups["early"] += 1
+            self.assertTrue(all(s["knownAt"] <= serving["asOf"] for s in medicine["planning"]["signals"]))
+            self.assertTrue(all(r["status"] == "assumed" for r in medicine["planning"]["receipts"]),
+                            "A generated reorder policy must not claim supplier-confirmed deliveries.")
+        self.assertEqual(groups, dict(stable=35, early=10, urgent=3, shortage=2))
+        self.assertEqual(serving["schemaVersion"], 2)
+        self.assertEqual(len(tables["supply_signals"]), 15)
+        self.assertEqual(len(tables["planned_receipts"]),
+                         sum(len(m["planning"]["receipts"]) for m in serving["medicines"]))
         self.assertTrue(any(row["demand_low"] == 0.0 for row in tables["forecast_weekly"]))
         for name, rows in tables.items():
             self.assertTrue(rows, name)
@@ -91,6 +110,18 @@ class ScenarioTests(unittest.TestCase):
                 if row.keys() != schema.keys() or any(type(row[key]) is not kind for key, kind in schema.items()):
                     self.fail(f"Inconsistent Spark scalar schema in {name}.")
 
+    def test_future_unknown_notices_cannot_influence_the_forecast(self):
+        as_of = date(2026, 11, 17)
+        history = [dict(demand=100) for _ in range(26)]
+        signal = dict(knownAt="2026-11-18T00:00:00Z", effectiveFrom="2026-11-18T00:00:00Z",
+                      effectiveUntil="2027-05-01T00:00:00Z", receiptFactor=0.0, demandMultiplier=1.0)
+        baseline = outlook(history, 100, 14, 1, as_of, [])
+        self.assertEqual(outlook(history, 100, 14, 1, as_of, [signal]), baseline)
+        signal["knownAt"] = "2026-11-16T00:00:00Z"
+        forecast = outlook(history, 100, 14, 1, as_of, [signal])
+        self.assertTrue(any(w["netStock"] <= 0 for w in forecast["forecast"]))
+        self.assertEqual(forecast["backtests"], baseline["backtests"])
+
     def test_scope_and_release_identity(self):
         with self.assertRaises(ValueError):
             Config("2026-10-26", SOURCE_HASH, products=51)
@@ -98,6 +129,32 @@ class ScenarioTests(unittest.TestCase):
             Config("2026-10-26", "not-a-source-hash")
         changed = Config("2026-10-26", "a"*64, products=6, sites=2, suppliers=2, days=90)
         self.assertNotEqual(changed.release_id, self.config.release_id)
+
+    def test_intraday_snapshot_is_generated_consistently_and_has_its_own_release(self):
+        config = Config("2026-10-26", SOURCE_HASH, products=6, sites=2, suppliers=2, days=90,
+                        snapshot_at="2026-10-26T16:30:00Z")
+        tables, serving = generate(config)
+        self.assertNotEqual(config.release_id, self.config.release_id)
+        self.assertEqual(serving["asOf"], config.snapshot_at)
+        self.assertEqual(serving["config"]["snapshot_at"], config.snapshot_at)
+        self.assertTrue(all(m["stock"]["observedAt"] == config.snapshot_at and
+                            m["outlook"]["asOf"] == config.snapshot_at for m in serving["medicines"]))
+        origin = datetime.fromisoformat(config.snapshot_at.replace("Z", "+00:00"))
+        for medicine in serving["medicines"]:
+            self.assertTrue(all(s["observedAt"] == config.snapshot_at for s in medicine["suppliers"]))
+            for week in medicine["outlook"]["forecast"]:
+                self.assertEqual(datetime.fromisoformat(week["weekEnding"].replace("Z", "+00:00")),
+                                 origin+timedelta(days=7*week["week"]))
+        self.assertTrue(all(row["as_of"] == config.snapshot_at for row in tables["risk_by_site"]))
+        self.assertEqual([m["stock"]["onHand"] for m in serving["medicines"]],
+                         [m["stock"]["onHand"] for m in self.serving["medicines"]])
+        self.assertNotIn("snapshot_at", self.serving["config"])
+        self.assertEqual(generate(config)[1], serving)
+
+    def test_snapshot_time_cannot_claim_a_different_day_or_unspecified_timezone(self):
+        for value in ("2026-10-27T00:00:00Z", "2026-10-26T12:00:00", "2026-10-26T12:00:00+01:00"):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                Config("2026-10-26", SOURCE_HASH, snapshot_at=value)
 
     def test_history_lead_days_are_derived_from_actual_receipts(self):
         orders = {o["order_id"]: o for o in self.tables["orders"]}

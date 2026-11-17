@@ -1,5 +1,370 @@
 # Azure deployment record
 
+## Non-expiring snapshots and manual refresh - 17 November 2026
+
+The owner replaced the proposed twice-daily schedule with **manual refresh only**
+and explicitly approved non-expiring verified synthetic snapshots in production.
+API deployment `e0c6387b-1796-48b0-9a5d-72d745a55711` completed at 18:55:17 UTC.
+The six-file API/Core/frontend delta has SHA-256
+`7ac9bf7ddb090963c07c3f9a613f067313fb001a5459d9436d0623e87befd314`.
+All six deployed files match and all 103 unrelated files are byte-identical.
+Nordic CSS, dependencies/runtime manifests, Functions and identities are unchanged.
+The subsequent two-file static wording release
+`3b804698-ae34-4a16-97e8-483af98609f8` changes "stock today" to "stock at the
+snapshot"; its asset/index readback matches, with no restart requested.
+Fresh exact recovery ZIP:
+`bcddfe3e27b2a99187a0ab025da77e4c6dd8cad8d2055ae062c8e74218ec86c9`.
+
+Age no longer blocks the synthetic dashboard, chat, case assessment or paid-run
+admission. Original dates stay visible; supplier eligibility is evaluated at the
+snapshot without restamping it. Integrity/future-time checks, source/version
+binding, real-time approval expiry, job deadlines, consent and idempotency remain.
+Local acceptance includes two-year-old data/cases, old-snapshot HTTP/UI journeys
+and corruption/future/approval-expiry rejection. No real feed or clinical assurance
+is implied. Authenticated production responses confirm the no-expiry policy.
+
+The separately approved corrected publication produced release
+`sg-a7f878db29368ed6475f3907`, snapshot **18:31:17 UTC**, published **18:40:48 UTC**,
+SHA-256 `7c3704647790bf9e4c1fce56ba1c3888455f4a054e01f3a06b4c868a66ca3547`.
+Source `4cc03e7d54c613d6ba2b398e2bfcca46448d81a939566f59772f1ee7d15186ae`,
+generator 2.1.0/schema 2, retains the actual 35/10/3/2 portfolio mix.
+Sixteen SQL exact-release counts and all fifty stock/demand aggregates passed
+before atomic promotion. The initial source-105f full job failed closed on the
+metadata status guard; a separately approved diagnostic established recent NotRun
+responses with independently matching SQL data. Neither attempt marker was reset.
+
+Only `ScenarioRunner__CostPolicy=StandingF2Only` was added. All 41 original setting
+values/slot flags, including chat and the expired attestation date, are unchanged.
+Runtime configuration is available with the honest standing-cost notice: switches
+are not automatically rechecked, each run needs consent, no automatic scaling,
+already-active F2 stays on. Same-account delegated sign-in after the restart
+restored read-only MCP discovery without new permissions or another model question.
+
+Approved smoke run `21f22529d41e42689c2e1d9d07ad369e` completed at 19:05:18 UTC:
+MED-1042 only, days 1-7, +10% demand, receipts unchanged. Job
+`32ed2047-d993-40bf-92f2-d81d18b7c051`, result SHA-256
+`05d99ada25505666734bc5f16580bebd8bc05ab116d855fd40877b8ba2327410`.
+All 50 result curves/metrics match independent execution against the actual
+authenticated baseline export; unselected curves are unchanged. It borrowed
+active capacity with `ownsCapacity=false`. The previous two saved runs and all
+five cases/receipts remain pinned; no case was created or reassessed in production.
+
+No refresh schedule exists. F2 remains Active for chat by owner instruction,
+with ongoing base capacity charges. News remains real, separately metered and
+manual; generated stock/demand/forecasts are not connected medicine feeds.
+No new role, network setting, runtime, resource or GitHub push/merge was introduced.
+Evidence:
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\non-expiring-snapshots-20261117`
+and the adjacent `automatic-refresh-20261117` publication/smoke audit.
+Live app: https://app-supplyguard-dev-def4.azurewebsites.net/.
+Reference: [SQL endpoint metadata sync](https://learn.microsoft.com/fabric/data-engineering/sql-analytics-endpoint-metadata-sync).
+
+## Fabric chat recovery - 17 November 2026
+
+The owner approved enabling production chat and leaving the existing F2 running
+until asked to pause, after reviewing approximately GBP 0.29/hour base capacity
+pricing. Initially `Chat__Enabled=false` and F2 Paused were separate blockers.
+Only the flag changed; all other 40 settings and all slot flags were preserved.
+The existing scopes/agent/identity remained unchanged.
+
+A delayed delegated sign-in callback failed with a missing correlation cookie;
+a fresh same-account sign-in succeeded without an authentication-policy change.
+Discovery then succeeded, but the first real question returned an upstream MCP
+tool error. Original disabled chat/F2 Paused were restored before seeking the
+owner's separate code-diagnostic approval.
+
+The owner approved a narrow diagnostic/correction and at most two further questions.
+API deployment `e53bc344-6616-4360-b812-d82e6dbf9957` changes only API DLL/PDB.
+Every other file in the fresh 108-entry site backup is unchanged, as are Core,
+dependency manifests, Functions and the Nordic frontend. The Unslop experiment
+was reverted locally and never deployed. Content-free logs distinguish failed
+tool results from empty/oversized text without weakening response validation.
+The diagnostic question established `ToolError`, one text block, 100 characters:
+Fabric rejected the query; the application's answer-length limit was not the cause.
+
+Read-only inspection found two concrete source-path problems. The private serving
+copy was current, but the SQL analytics endpoint had no current-release rows and
+neither new planning table. The agent's source map also included `schema_grouping`,
+which is not a supported element type in its declared Microsoft JSON schema.
+The owner separately approved metadata refresh and repair of the same eight-table
+mapping, without regenerating data, granting permissions or adding sources.
+
+At 16:13:58 UTC the supported SQL metadata refresh with `recreateTables=false`
+completed: all 16 baseline tables Success; the two unchanged simulation tables
+NotRun, no failures. Independent SQL reads then found ten Amoxicillin site rows
+for `sg-1a83df71f67f7087f60d7462`, 6,324 units and 402.4287 daily demand.
+No inventory, Lakehouse data or serving pointer was changed.
+
+The mapping correction removes only the unsupported wrapper in draft/published
+datasource.json, preserving dbo and every selected table/column object.
+All eight table selections, IDs, instructions, source IDs, publish info and other
+definition parts are unchanged. Both proposed parts pass Microsoft's JSON schema;
+fresh post-update export matches the complete expected definition byte-for-byte.
+The original definition and exact code/settings backups are retained.
+
+The final approved UI question at 16:15:47 UTC returned HTTP 200 in approximately
+35.4 seconds. It cites the current release/date and correctly answers approximately
+15.7 days without receipts, consistent with independent division
+`6324 / 402.4287 = 15.7145849687`. Synthetic-data limitations remain explicit.
+Both additional test questions are consumed; no further paid test is implied.
+At 16:17 UTC workspace/readiness/scenario history are 200 and all case/user/scenario
+hashes still match the pre-release values recorded below. No new case, approval,
+receipt, scenario, News refresh, role, network policy or identity was created.
+
+F2 is independently **Active**, intentionally left running per the owner's request.
+The 24-hour observation policy still expires this baseline at
+**18 November 00:00 UTC**; running F2 does not extend freshness. Future manual
+publications must verify the SQL endpoint has the promoted release before accepting
+chat, not just verify the serving copy. No schedule or automatic publication exists.
+
+Evidence:
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\chat-adapter-20261117`.
+Live app: https://app-supplyguard-dev-def4.azurewebsites.net/.
+References: [SQL endpoint metadata sync](https://learn.microsoft.com/fabric/data-engineering/sql-analytics-endpoint-metadata-sync),
+[Fabric data-agent MCP](https://learn.microsoft.com/fabric/data-science/data-agent-mcp-server),
+[data-agent definition](https://learn.microsoft.com/rest/api/fabric/articles/item-management/definitions/data-agent-definition),
+[pause/resume billing](https://learn.microsoft.com/fabric/enterprise/pause-resume).
+
+## Prevention-first production release - 17 November 2026
+
+The owner approved the local preview, deployment to the existing app, one paid
+pilot/full publication and pausing F2 afterwards, including on failure.
+Newer live delegated Fabric-chat/regulator-research code was reconciled without
+reintroducing its older scenario-submission/SQL-retry regressions. Nordic UI, News,
+the approved Entra cloud Instance and all existing case/scenario state were retained.
+
+Compatible Functions were deployed first, then the seven-file no-clean API/frontend
+delta. API deployment `b56f2e95-3a47-4e31-a122-1ab393005944` completed at 12:39:08 UTC.
+An initial SQL managed-identity authentication startup failure recovered through
+App Service's replacement worker at 12:44:28, with fresh health at 12:44:43.
+No SQL/network/authentication change or repeated restart was used.
+The new history endpoint and version-1 compatibility were verified before publication.
+
+| Publication | Result |
+|---|---|
+| Pilot job | `5a664c1d-b293-44d6-931b-6233394c82b6`, Completed |
+| Full job | `0a70f91b-0a43-495f-843b-b27f2fa48cad`, Completed |
+| Current release / schema | `sg-1a83df71f67f7087f60d7462` / 2 |
+| SHA-256 | `4083ee122d9e19a27409661312133d1ddb7248e48c37866e97e2538a363cf535` |
+| Private serving payload | 1,246,600 bytes; 1,543,868 records across 16 tables |
+| Planning tables | 15 supply signals; 962 planned receipts |
+| Dimensions | 50 medicines, 10 sites, five suppliers; 156 history/26 forecast weeks |
+| Observed / published | 17 November 00:00 UTC / 13:15:14.050901 UTC |
+| Freshness expiry | 18 November 00:00 UTC; explicit read-only history thereafter |
+| F2 Paused | Publisher 13:17:14.827 UTC; independent cleanup 13:17:15.472 UTC |
+
+At 13:17:42 UTC authenticated workspace/readiness were 200 while F2 was independently
+Paused. Actual live counts are 35 stable medicines, 10 positive-stock warnings in
+weeks 6-8, three positive-stock near-term risks and two recorded zero-stock shortages.
+All medicines have complete history/forecast/planning data. Historical JSON is
+explicitly read-only; the current-data path remains strict. The dashboard and selected
+forecast show dated signals, recorded stock, conditional receipts and review deadlines.
+The demo mix is constructed, not measured predictive accuracy.
+
+Case/user/scenario SHA-256 values remain
+`89fa6e7fd648d8839218567a42335be0c764c2e9dc4b62de9d88f21dfc2e46c8`,
+`d13129bd70b471fcdeaa31d2e8b9e29994a87d4b5454a1ac3160d7b07599db15` and
+`baeba8d351db6a038790abd3c03d7efb7879485bef71132d5cebee65c9d281d1`.
+All five versions, original receipt and saved pandemic result/source are unchanged.
+Old evidence is not silently migrated. New paid scenarios remain unavailable because
+the existing billing attestation expired; no extension, new run or schedule was made.
+Delegated Fabric chat remains capacity/consent-dependent, with no silent fallback.
+No live question, regulator search or News refresh was used for this acceptance.
+
+Both hosts are Running, all six Functions are indexed, and SCM basic publishing
+remains false. All 41 API settings and 15 Functions settings, including slot flags,
+were preserved. Seven API files match the release; 100 other files are unchanged.
+Existing managed-identity roles were read back, not expanded.
+No SQL tier/schema, identity, network or infrastructure template change was applied.
+Validation: 82 C# tests, 25 Python tests, 27 frontend tests, Release publishes,
+frontend build and local current/history/Replay/Edge journeys passed.
+
+**Recovery limitation explicitly approved by the owner:** a fresh private Functions
+package could not be downloaded without weakening existing boundaries. The archived
+validated 27 October package, SHA-256
+`e5aa90b45b6c0f311452aab8ee32c531f1fffdb87ac436a740bbea7325c755b4`,
+is the approved recovery copy, not a fresh byte-identical backup.
+The new 132-file Functions ZIP SHA-256 is
+`6b1b30dc5dfbf13d2833496987a837b3062f5419e0238bf23e0e9cd77bf4efb8`.
+Post-deployment private package bytes were not downloaded for a hash audit.
+The exact pre-release API ZIP and DPAPI-encrypted settings are retained.
+Do not roll old incompatible consumers over the schema-2 pointer/new source contracts.
+
+Combined generator/notebook source hash:
+`b0de7e5a136a8b1258c086b40668795969bfbd9d2abf5787675f271a94e53840`.
+Approval is consumed; source remains uncommitted in this worktree, with no GitHub
+push/merge implied or performed. User-authored `usecase.md` is unchanged.
+Evidence:
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\production-prevention-20261117`.
+Live app: https://app-supplyguard-dev-def4.azurewebsites.net/.
+See [Fabric pause/resume](https://learn.microsoft.com/fabric/enterprise/pause-resume)
+and [Functions deployment recovery](https://learn.microsoft.com/azure/azure-functions/functions-rollback-deployments).
+
+## Baseline refresh and dashboard recovery - 17 November 2026
+
+After sign-in recovery below, the dashboard returned 503 because the 16 November
+observations had passed the application's 24-hour freshness limit. This is not a
+Fabric storage expiry. The owner explicitly approved one fresh synthetic dataset
+publication, including the pilot, followed by pausing F2 even on failure. No schedule,
+expiry relaxation, new scenario or application rollout was requested.
+
+Current portal checks at 10:47 UTC confirmed Spark on-demand billing Off and capacity
+overage Off/0 CUhr. Existing F2 was Paused, both notebooks idle, and the private Blob
+endpoint Approved/Succeeded. The unchanged publisher/source hashes matched the
+previous acceptance; 24 Python tests, offline routing/validation-evidence checks and
+the shared read-only Azure CLI/ARM preflight passed. No infrastructure template was
+applied or role added. The existing bounded Small pool was checked after resume.
+
+| Publication | Result |
+|---|---|
+| Pilot job | `d827671c-f497-4c83-90dc-ae0610ae7ea2`, Completed |
+| Full job | `a1a2d448-25e8-4fac-a5ac-6b00f11607c6`, Completed |
+| Current release | `sg-05258de30c4fc3406b534811` |
+| SHA-256 | `d3bda9999b84a1921287708375a5bcb8126081c3ef52eff014d292667ec4be70` |
+| Private serving payload | 1,112,031 bytes; 1,542,701 records across 14 tables |
+| Dimensions | 50 medicines, 10 sites, five suppliers; 156 history/26 forecast weeks |
+| Observed / published | 17 November 00:00 UTC / 11:10:35.589438 UTC |
+| Freshness expiry | 18 November 00:00 UTC, unchanged AsOf-based policy |
+| F2 Paused | Publisher 11:12:23 UTC; independent outer cleanup 11:12:24 UTC |
+
+After pause, authenticated workspace/readiness are both 200 and the open dashboard
+shows its signed-in account, all 50 medicines and no visible error. All five complete
+case-evidence payload hashes match their pre-refresh reads. Full case/user SHA-256
+remain `89fa6e7fd648d8839218567a42335be0c764c2e9dc4b62de9d88f21dfc2e46c8` and
+`d13129bd70b471fcdeaa31d2e8b9e29994a87d4b5454a1ac3160d7b07599db15`.
+Original case versions 4/5, sole receipt and three open/v1 cases are unchanged.
+Saved scenario collection SHA-256 remains
+`baeba8d351db6a038790abd3c03d7efb7879485bef71132d5cebee65c9d281d1`;
+the completed pandemic remains pinned to its original 16 November baseline.
+
+The live build is still `2261393d-6781-4e53-b59b-9c2e2022cb39`; no source package,
+Functions, role, identity, network, SQL tier or additional app setting was changed.
+No model/News request or new scenario ran, and no scenario billing gate was extended.
+Current chat/News connectivity is outside this data-only acceptance. Raw generator/
+notebook source hash stays
+`52184fdfa59be2722f27b217d6005a52e8ef3e98871f1380f21f226325680789`.
+
+Evidence:
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\signin-20261117`.
+See [Fabric pause/resume and billing](https://learn.microsoft.com/fabric/enterprise/pause-resume)
+and [manual freshness behaviour](fabric-extension.md#manual-refresh-and-freshness).
+
+## Sign-in configuration recovery - 17 November 2026
+
+The 10:23 UTC `/signin-oidc` callback failed with HTTP 500 and Microsoft.Identity.Web
+`IDW10503: Cannot determine the cloud Instance`, during authorisation-code token
+acquisition. This is separate from the earlier passkey challenge failure.
+The live configuration had tenant, client and Authority settings, but no Instance.
+The deployed identity library reported `IDWeb.4.16.1.0`.
+
+The owner explicitly approved adding only
+`Authentication__Instance=https://login.microsoftonline.com/` and recycling the web
+app. Existing settings were DPAPI-backed up and compared: all original values and
+slot flags are unchanged, with exactly that one addition. No code/site file was
+deployed. The newer deployment `2261393d-6781-4e53-b59b-9c2e2022cb39`
+(16 November, 18:05 UTC) was preserved rather than replaced with this worktree.
+No tenant/user restriction, secret, identity, role, SQL or network change was made.
+
+The first retry still reached the previous worker. An explicit web-only stop/start
+was followed by a bounded wait; the replacement was healthy at 10:35:55 UTC.
+At **10:36:25 UTC**, logs confirm `AuthenticationScheme: Cookies signed in` and a
+successful `/signin-oidc` HTTP 302 back to the dashboard. The authenticated chat
+configuration endpoint returns 200; the current newer build reports `notConnected`.
+This recovery did not change chat or restore an older frontend.
+
+The remaining workspace/readiness HTTP 503 is the verified reader rejecting stale
+Fabric observations. The 16 November baseline expired at **17 November 00:00 UTC**;
+freshness checks were not weakened and no fallback was used. No publication,
+scenario, model or News request was started. F2 readback is **Paused** at 10:37 UTC.
+A fresh dataset requires separate owner approval for the bounded paid publication.
+
+Recovery metadata and encrypted settings:
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\signin-20261117`.
+See [Microsoft identity web-app configuration](https://learn.microsoft.com/entra/identity-platform/tutorial-web-app-dotnet-prepare-app)
+and [Microsoft.Identity.Web authentication-scheme diagnostics](https://aka.ms/id-web/authSchemes).
+
+## Web IQ News list and live acceptance - 16 November 2026
+
+The owner separately approved one global G3 Web IQ account, reviewed its terms,
+authorised the existing API identity binding, and approved the News page/deployment.
+Account `webiq-supplyguard-dev-def4` was created at 16:32 UTC; its Production
+profile's Entra binding was verified at 16:42. No API key was revealed or copied.
+Web IQ is a separate global service, not an EU-only extension of Azure OpenAI.
+
+The initial bounded request proved five keyless News searches and one successful
+model response, but application presentation validation rejected the generated text.
+The owner approved a formatter fix and one further bounded request. Strict JSON
+Schema now requires all fields and restricts citations to supplied IDs. Concise
+generation targets have bounded presentation headroom, without truncating meaning;
+date, citation, verbatim-copy, token/size and no-cache/no-write controls remain.
+Azure documents `maxLength` as unsupported in the schema subset, so deterministic
+server-side bounds remain necessary.
+
+At the owner's request, the final design is a compact top control bar above a
+keyboard-scrollable illustrated list. Matching thumbnails come only from the cited
+article's optional News metadata. There are no separate paid Image Search calls,
+stock-photo substitutions or server-side image archives. The headline/publisher
+filter stays in the browser and never becomes a public provider query.
+
+| Deployment | Outcome |
+|---|---|
+| Initial API/Core and News settings | `38b6bbc7-ac2b-460b-81d9-cd72178dcc73`, 17:19 UTC |
+| Correct ASP.NET `wwwroot` static paths | `6a2005fa-8b10-45b9-9935-a4939fcdbd0a`, 17:28 UTC |
+| Final formatter, matched thumbnails and compact list | `2e1a8b89-2565-449f-9fdc-1e67361629a4`, 17:49 UTC |
+
+The initial in-place upload left the old worker serving mapped assemblies, producing
+a `BadImageFormatException`. An explicit web recycle cleared that state. Three
+accidentally root-level static files were conditionally removed after hash/ETag
+verification; the correct static root is the existing `wwwroot` child. The final
+deployment stopped the web worker before replacing assemblies. Its cold startup
+failed once at the unchanged SQL login path (TCP provider error 0, "Success"), then
+recovered during a bounded wait at 17:53:46 UTC. No SQL/network/authentication change,
+broader retry policy or false readiness was used.
+
+Final package SHA-256:
+`54cea3503c9a80121674e2527dfd8419cf0ea18c34d4d28918dc71fdd2409a59`.
+All seven target files match: API/Core DLL/PDB plus `wwwroot/index.html`,
+`index-BOw_8qxv.js` and `index-BhQYCeW0.css`. The other 92 files from the immediate
+97-file recovery point are hash-identical; two new hashed assets give 99 final files.
+Only the two initial News settings were added; existing settings, dependencies,
+Functions, identities, roles, basic-publishing restrictions and data remain unchanged.
+
+The second request succeeded at **17:54 UTC**, returning **five cited briefings**.
+All three supplied article thumbnails loaded; two sources had no thumbnail and
+show labelled neutral slots. The actual controls/list, scrolling, source navigation
+and visible error-free state were inspected in the authenticated browser. No raw
+article response or model payload was retained as test/evaluation data. Each of the
+two requests stayed within its separately approved five-search/one-summary budget;
+no additional request or background News refresh was started.
+
+77 C# and 24 frontend tests, API/Functions Release builds, the eight local News HTTP
+guards and synthetic-only responsive/image/scroll/navigation/chat journeys passed.
+At 17:55, workspace/readiness/chat/scenario configuration are 200. Chat remains
+`azureOpenAi`/available; SQL is Online/S0. Five-case and user hashes remain
+`89fa6e7fd648d8839218567a42335be0c764c2e9dc4b62de9d88f21dfc2e46c8` and
+`d13129bd70b471fcdeaa31d2e8b9e29994a87d4b5454a1ac3160d7b07599db15`.
+The verified reader still serves `sg-78dfb07ba896d7b679f78ce7`, SHA-256
+`ed116451de0e7d0e8a3779f29c91fc3f24ec41e1522e5de0c8dc11bf071f266a`,
+observed 16 November 00:00 UTC. Midnight expiry is not extended. A direct client
+pointer read was blocked by the existing storage firewall, which was not changed;
+the current API release/hash comparison is not a fresh direct pointer audit.
+
+News did not resume Fabric. F2 was Paused at 17:50 and Active at 17:55; Azure Activity
+Log identifies a separate owner-account resume at 17:52:25 UTC, correlation
+`353166fd-ec27-4471-afba-396323a8ed93`. No new scenario record exists; the saved
+completed pandemic/earlier failed run have no capacity ownership. The separately
+resumed capacity was left untouched.
+
+Recovery and metadata evidence:
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\news-20261116`.
+App settings are DPAPI-encrypted; no credential is in the source or browser.
+Source changes remain local, with no push/merge to main.
+
+References: [News Search](https://learn.microsoft.com/web-iq/reference/news-search),
+[authentication](https://learn.microsoft.com/web-iq/get-started/authentication),
+[structured outputs](https://learn.microsoft.com/azure/foundry/openai/how-to/structured-outputs),
+[terms](https://www.microsoft.com/en-us/webiq/webiq-legal).
+
 ## Live chat and pandemic acceptance - 16 November 2026
 
 The owner selected the existing Azure OpenAI model grounded in verified Fabric serving

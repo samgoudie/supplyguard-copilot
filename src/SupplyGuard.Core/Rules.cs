@@ -46,6 +46,14 @@ public static class MedicineCatalog
 
 public static class SupplyRules
 {
+    public static bool StockEvidenceIsUsable(string scenario, DateTimeOffset observedAt, DateTimeOffset now) =>
+        observedAt <= now.AddMinutes(5) &&
+        (scenario == FabricScenarioData.ScenarioId || now - observedAt <= TimeSpan.FromHours(24));
+
+    // Supplier evidence in a fixed synthetic scenario is assessed at its recorded snapshot, not restamped.
+    public static DateTimeOffset EvidenceTime(string scenario, DateTimeOffset observedAt, DateTimeOffset now) =>
+        scenario == FabricScenarioData.ScenarioId ? observedAt : now;
+
     public static IReadOnlyList<AllocationInfo> Allocate(IReadOnlyList<(string Region, int Demand)> demand, int available)
     {
         ArgumentNullException.ThrowIfNull(demand);
@@ -82,6 +90,30 @@ public static class SupplyRules
         string.Equals(product.Formulation, candidate.Formulation, StringComparison.OrdinalIgnoreCase) &&
         string.Equals(product.Route, candidate.Route, StringComparison.OrdinalIgnoreCase);
 
+    public static ForecastInfo ProjectForecast(SourceRelease source)
+    {
+        if (source.Outlook is null)
+        {
+            var cover = (int)Math.Ceiling(source.Stock.OnHand / source.Stock.DailyDemand);
+            return new(cover, cover <= 3 ? "high" : cover <= 7 ? "moderate" : "low", "Deterministic inventory balance");
+        }
+        var weeks = source.Outlook.Forecast;
+        if (source.Outlook.AsOf != source.Stock.ObservedAt || weeks is null || weeks.Count != 26)
+            throw new InvalidDataException("A complete source-bound 26-week outlook is required.");
+        decimal balance = source.Stock.OnHand;
+        for (var i = 0; i < weeks.Count; i++)
+        {
+            var week = weeks[i];
+            balance += week.PlannedReceipts - week.Demand;
+            if (week.Week != i + 1 || week.WeekEnding != source.Outlook.AsOf.AddDays(7 * (i + 1)) ||
+                week.Demand < 0 || week.PlannedReceipts < 0 || Math.Abs(balance - week.NetStock) > 0.15m)
+                throw new InvalidDataException("The case outlook violates chronology or supply conservation.");
+        }
+        int? days = source.Stock.OnHand == 0 ? 0 : weeks.FirstOrDefault(w => w.NetStock <= 0)?.Week * 7;
+        return new(days, days <= 21 ? "high" : days <= 56 ? "moderate" : "low",
+            "Published receipt-aware 26-week balance; dates are week-ending estimates");
+    }
+
     public static CriticalityInfo ScoreCriticality(int daysCover, int essentiality, int affectedRegions)
     {
         var factors = new List<string>();
@@ -107,6 +139,7 @@ public static class SupplyRules
     public static bool CanExecute(SupplyCase item, int expectedVersion, string proposalHash, DateTimeOffset now)
     {
         if (item.Version != expectedVersion || item.Status != "approved" || item.Approval?.Status != "approved" ||
+            !StockEvidenceIsUsable(item.Scenario, item.Stock.ObservedAt, now) ||
             item.Proposal is not { } proposal || proposal.Version > item.Version ||
             proposal.Hash != proposalHash || proposal.ExpiresAt <= now || item.Receipt is not null || item.Evidence.Count == 0)
             return false;
@@ -116,7 +149,8 @@ public static class SupplyRules
         var expected = BuildProposal(proposal.Version, proposal.Summary, facts,
             proposal.ExpiresAt.AddHours(-4), TimeSpan.FromHours(4));
         if (expected.Hash != proposal.Hash ||
-            item.Candidates.Any(c => c.Eligible && c.ObservedAt < now.AddHours(-24)) ||
+            item.Candidates.Any(c => c.Eligible &&
+                c.ObservedAt < EvidenceTime(item.Scenario, item.Stock.ObservedAt, now).AddHours(-24)) ||
             item.Allocation.Any(a => a.Allocated < 0 || a.Allocated > a.Demand) ||
             item.Allocation.Sum(a => a.Allocated) > item.Candidates.Where(c => c.Eligible).Sum(c => c.AvailableUnits))
             return false;
@@ -132,23 +166,22 @@ public static class SupplyRules
             output.Summary is null || output.ToolsUsed is null ||
             output.Candidates.Any(candidate => candidate is null) || output.Allocation.Any(allocation => allocation is null))
             throw new InvalidDataException("Model response omitted required fields.");
-        var expectedDays = (int)Math.Ceiling(source.Stock.OnHand / source.Stock.DailyDemand);
+        var expectedForecast = ProjectForecast(source);
         var expectedCriticality = ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand.Count);
-        var expectedRisk = expectedDays <= 3 ? "high" : expectedDays <= 7 ? "moderate" : "low";
-        if (output.Forecast.DaysUntilStockout != expectedDays ||
-            output.Forecast.Risk != expectedRisk || output.Forecast.Method != "Deterministic inventory balance" ||
+        var evidenceTime = EvidenceTime(source.Scenario, source.Stock.ObservedAt, DateTimeOffset.UtcNow);
+        if (output.Forecast != expectedForecast ||
             output.Criticality.Score != expectedCriticality.Score ||
             output.Criticality.Level != expectedCriticality.Level ||
             !output.Criticality.Factors.SequenceEqual(expectedCriticality.Factors))
             throw new InvalidDataException("Model output does not comply with explicit numeric rules.");
         if (output.Allocation.Any(a => a.Demand < 0 || a.Allocated < 0 || a.Allocated > a.Demand) ||
             output.Allocation.Sum(a => a.Allocated) > source.Suppliers.Where(s => s.AvailableUnits > 0 &&
-                Compatible(source.Product, s) && s.ObservedAt >= DateTimeOffset.UtcNow.AddHours(-24)).Sum(s => s.AvailableUnits) ||
+                Compatible(source.Product, s) && s.ObservedAt >= evidenceTime.AddHours(-24)).Sum(s => s.AvailableUnits) ||
             output.Allocation.Count != source.RegionalDemand.Count ||
             output.Allocation.Select(a => a.Region).Distinct(StringComparer.Ordinal).Count() != source.RegionalDemand.Count ||
             output.Allocation.Any(a => !source.RegionalDemand.Any(d => d.Region == a.Region && d.Demand == a.Demand)))
             throw new InvalidDataException("Model allocation violates stock conservation.");
-        var assessed = AssessCandidates(source.Product, source.Suppliers, DateTimeOffset.UtcNow, TimeSpan.FromHours(24));
+        var assessed = AssessCandidates(source.Product, source.Suppliers, evidenceTime, TimeSpan.FromHours(24));
         if (output.Candidates.Count != assessed.Count || output.Candidates.Select(c => c.Id).Distinct().Count() != assessed.Count ||
             output.Candidates.Any(c => !assessed.Any(s => c == s)))
             throw new InvalidDataException("Model output changed supplier evidence or eligibility.");
@@ -201,13 +234,15 @@ public static class SyntheticSourceGenerator
     public static bool Verify(SourceRelease release)
     {
         var evidence = release.Evidence.Select(item => item with { Hash = "" }).ToArray();
-        var payload = new
-        {
-            scenario = release.Scenario, product = release.Product, stock = release.Stock,
-            suppliers = release.Suppliers, demand = release.RegionalDemand, evidence
-        };
-        var expected = SupplyRules.Hash(payload);
+        var expected = Fingerprint(release.Scenario, release.Product, release.Stock,
+            release.Suppliers, release.RegionalDemand, evidence, release.Outlook);
         return expected == release.Hash && release.Evidence.Count > 0 &&
                release.Evidence.All(item => item.Hash == release.Hash);
     }
+
+    public static string Fingerprint(string scenario, ProductInfo product, StockInfo stock,
+        IReadOnlyList<CandidateInfo> suppliers, IReadOnlyList<AllocationInfo> demand,
+        IReadOnlyList<EvidenceInfo> evidence, SupplyOutlook? outlook) =>
+        outlook is null ? SupplyRules.Hash(new { scenario, product, stock, suppliers, demand, evidence })
+            : SupplyRules.Hash(new { scenario, product, stock, suppliers, demand, evidence, outlook });
 }

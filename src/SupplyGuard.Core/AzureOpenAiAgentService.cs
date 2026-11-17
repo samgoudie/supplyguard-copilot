@@ -38,7 +38,7 @@ public sealed class AzureOpenAiAgentService(IConfiguration configuration, HttpCl
         var watch = Stopwatch.StartNew();
         var messages = new List<object>
         {
-            new { role = "system", content = "You are a supply continuity analyst. Only report facts returned by supplier tools. Never infer stock, make purchases, or claim clinical outcomes. Select suppliers using the tools and exclude stale/incompatible stock. Do not include reasoning or chain-of-thought. Return exactly one JSON object with fields: forecast {daysUntilStockout:number,risk:'low'|'moderate'|'high',method:string}; criticality {score:number,level:string,factors:string[]}; candidates [{id,supplier,productCode,strength,formulation,route,availableUnits,leadDays,observedAt,eligible,reason}]; allocation [{region,demand,allocated}]; communication {english,norwegian}; summary:string; toolsUsed:string[]. Copy all stock/source facts exactly. Forecast daysUntilStockout must equal ceiling(onHand/dailyDemand), risk is high<=3 days, moderate<=7, else low, method is 'Deterministic inventory balance'. Criticality uses essentiality 4 and synthetic rules: base 40, +30 if cover<=3, else +20 if cover<=7, +5 per affected region, cap 100; levels critical>=80, high>=55, moderate>=30, else low. Allocation must conserve eligible units and regional demands." },
+            new { role = "system", content = "You are a supply continuity analyst. Only report facts returned by supplier tools. Never infer stock, make purchases, or claim clinical outcomes. Select suppliers using the tools and exclude stale/incompatible stock. Do not include reasoning or chain-of-thought. Return exactly one JSON object with fields: forecast {daysUntilStockout:number|null,risk:'low'|'moderate'|'high',method:string}; criticality {score:number,level:string,factors:string[]}; candidates [{id,supplier,productCode,strength,formulation,route,availableUnits,leadDays,observedAt,eligible,reason}]; allocation [{region,demand,allocated}]; communication {english,norwegian}; summary:string; toolsUsed:string[]. Copy forecast, criticality and all stock/source facts exactly from supplier_catalogue. A null forecast daysUntilStockout means no shortfall in the published horizon, never zero or an invented date. Stock cover excludes receipts and must not be substituted for the receipt-aware forecast. Allocation must conserve eligible units and regional demands." },
             new { role = "user", content = JsonSerializer.Serialize(new { product = source.Product, stock = source.Stock, regions = source.RegionalDemand, instructions = "Call supplier_catalogue, supplier_list, and supplier_read for each selected supplier. Use results to determine eligibility. Each communication draft must contain the exact product.name string without translating it, including in Norwegian Bokmål. Each draft must be nonempty and at most 2000 characters; summary at most 1000 characters. Use only source-grounded facts. toolsUsed contains only supplier_catalogue, supplier_list or supplier_read." }, _json) }
         };
         var executedTools = new HashSet<string>(StringComparer.Ordinal);
@@ -125,15 +125,14 @@ public sealed class AzureOpenAiAgentService(IConfiguration configuration, HttpCl
 
     private static object CatalogueFacts(SourceRelease source)
     {
-        var days = (int)Math.Ceiling(source.Stock.OnHand / source.Stock.DailyDemand);
         var candidates = SupplyRules.AssessCandidates(source.Product, source.Suppliers,
-            DateTimeOffset.UtcNow, TimeSpan.FromHours(24));
+            SupplyRules.EvidenceTime(source.Scenario, source.Stock.ObservedAt, DateTimeOffset.UtcNow), TimeSpan.FromHours(24));
         return new
         {
             releaseId = source.ReleaseId, releaseHash = source.Hash, publishedAt = source.PublishedAt,
             source = "Synthetic catalogue",
             instructions = "Copy forecast, criticality, candidates and allocation exactly. These are deterministic policy results; draft only the communication and summary.",
-            forecast = new ForecastInfo(days, days <= 3 ? "high" : days <= 7 ? "moderate" : "low", "Deterministic inventory balance"),
+            forecast = SupplyRules.ProjectForecast(source),
             criticality = SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand.Count),
             candidates,
             allocation = SupplyRules.Allocate(source.RegionalDemand.Select(x => (x.Region, x.Demand)).ToArray(),

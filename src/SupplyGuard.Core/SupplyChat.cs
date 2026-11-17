@@ -50,24 +50,26 @@ public static class SupplyChat
         return null;
     }
 
-    public static ChatAnswer Reply(ChatRequest request)
+    public static ChatAnswer Reply(ChatRequest request) => Reply(request, MedicineCatalog.Snapshot());
+
+    public static ChatAnswer Reply(ChatRequest request, IReadOnlyList<MedicineAvailabilityInfo> data)
     {
-        if (Validate(request) is { } error) throw new ArgumentException(error, nameof(request));
-        var data = MedicineCatalog.Snapshot();
+        if (data.Count == 0) throw new InvalidDataException("A verified medicine snapshot is required for local chat.");
+        if (Validate(request, data.Select(m => m.Id).ToArray()) is { } error) throw new ArgumentException(error, nameof(request));
         var questions = request.Messages!.Where(turn => turn!.Role == "user")
             .Select(turn => turn!.Content!).ToArray();
         var latest = questions[^1];
-        var mentioned = FindMedicines(latest);
+        var mentioned = FindMedicines(latest, data);
         if (mentioned.Length > 1)
             return Unsupported("Local Replay cannot compare named medicines in one question. Ask about one medicine, " +
                 "or use the portfolio shortage prompt.", null);
         var medicineId = mentioned.SingleOrDefault()?.Id ??
-            questions.Reverse().Select(FindMedicines).FirstOrDefault(matches => matches.Length == 1)?[0].Id ??
+            questions.Reverse().Select(text => FindMedicines(text, data)).FirstOrDefault(matches => matches.Length == 1)?[0].Id ??
             request.MedicineId;
-        var question = Normalise(latest);
+        var question = Normalise(latest, data);
         var intent = Intent(question);
         if (Matches(question, @"^(and |what about |how about )?(this medicine|in \d+ weeks|\d+ weeks)$"))
-            intent = questions.SkipLast(1).Reverse().Select(text => Intent(Normalise(text)))
+            intent = questions.SkipLast(1).Reverse().Select(text => Intent(Normalise(text, data)))
                 .FirstOrDefault(value => value is not null);
         if (intent is null)
             return Unsupported("Local Replay only recognises the starter-question topics and simple follow-ups. " +
@@ -122,7 +124,7 @@ public static class SupplyChat
                     $"(week ending {Date(history[0].WeekEnding)}) to {Number(history[^1].Demand)} units " +
                     $"(week ending {Date(history[^1].WeekEnding)}). " +
                     $"The fitted weekly-demand trend is {Number(medicine.Outlook.WeeklyTrend)} additional units per week. " +
-                    "These 26 generated observations do not establish annual seasonality or explain a real supplier's behaviour.";
+                    $"These {history.Count} generated observations do not establish clinical validation or explain a real supplier's behaviour.";
                 sourceKinds = ["history"];
                 break;
             case "drivers":
@@ -132,8 +134,11 @@ public static class SupplyChat
                 text = $"Each week's projected balance is previous balance + planned receipts - fitted demand. " +
                     $"Week 1: {Number(medicine.Stock.OnHand)} + {Number(first.PlannedReceipts)} - {Number(first.Demand)} " +
                     $"= {Number(first.NetStock)} units.\n" +
-                    $"The scenario scripts no receipts in weeks {string.Join(", ", gaps)}. " +
-                    "That interruption is supplied by the synthetic scenario, not discovered by AI. " +
+                    (medicine.Planning is { } planning
+                        ? string.Join(" ", planning.Signals.Where(s => s.KnownAt <= medicine.Outlook.AsOf).Select(s => s.Summary)) + " " +
+                            "Replenishment is explicitly assumed unless identified as confirmed. "
+                        : $"The scenario scripts no receipts in weeks {string.Join(", ", gaps)}. " +
+                          "That interruption is supplied by the synthetic scenario, not discovered by AI. ") +
                     (shortage is null ? "No weekly shortfall is projected in 26 weeks. "
                         : $"The first projected weekly shortfall is in week {shortage.Week}. ") +
                     "An actual supplier failure or root cause cannot be established from these synthetic inputs.";
@@ -157,17 +162,17 @@ public static class SupplyChat
     private static ChatSource Source(MedicineAvailabilityInfo item, string kind) => new(
         $"{item.Id}/{kind}", $"{item.Product.Name}: {kind}",
         kind == "stock" ? "Same generated stock snapshot as the dashboard; no live inventory feed."
-            : kind == "history" ? "26 generated weekly demand/receipt/lead-time observations; not operational records."
+            : kind == "history" ? $"{item.Outlook.History.Count} generated weekly demand/receipt/lead-time observations; not operational records."
                 : "Same 26-week fitted-demand forecast as the dashboard; planned receipts and interruptions are synthetic.",
         item.Stock.ObservedAt);
 
-    private static MedicineCatalog.Entry[] FindMedicines(string text) => MedicineCatalog.All
+    private static MedicineAvailabilityInfo[] FindMedicines(string text, IReadOnlyList<MedicineAvailabilityInfo> data) => data
         .Where(item => Regex.IsMatch(text, $@"\b({Regex.Escape(item.Product.Name)}|{Regex.Escape(item.Id)})\b",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)).ToArray();
 
-    private static string Normalise(string text)
+    private static string Normalise(string text, IReadOnlyList<MedicineAvailabilityInfo> data)
     {
-        foreach (var medicine in FindMedicines(text))
+        foreach (var medicine in FindMedicines(text, data))
             text = Regex.Replace(text, $@"\b({Regex.Escape(medicine.Product.Name)}|{Regex.Escape(medicine.Id)})\b",
                 "this medicine", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking);
         text = Regex.Replace(text.ToLowerInvariant(), @"[^\p{L}\p{N}\s]", "");

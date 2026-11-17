@@ -8,18 +8,30 @@ using SupplyGuard.Core;
 namespace SupplyGuard.Api.Infrastructure;
 
 public sealed record OperationalSnapshot(IReadOnlyList<MedicineAvailabilityInfo> Medicines,
-    IReadOnlyList<ScenarioInfo> Scenarios, DataSourceInfo Source, FabricScenarioData? Dataset = null)
+    IReadOnlyList<ScenarioInfo> Scenarios, DataSourceInfo Source, FabricScenarioData? Dataset = null, bool ReadOnly = false)
 {
-    public bool MatchesRelease(string? expected) => Dataset is null || expected == Source.ReleaseId;
+    public bool MatchesRelease(string? expected) => !ReadOnly && (Dataset is null || expected == Source.ReleaseId);
 
-    public SourceRelease CreateSource(string scenario, string medicineId, DateTimeOffset now) =>
-        Dataset is not null ? Dataset.CreateSource(medicineId, now)
+    public SourceRelease CreateSource(string scenario, string medicineId, DateTimeOffset now)
+    {
+        if (ReadOnly) throw new InvalidOperationException("Historical snapshots cannot create actionable case evidence.");
+        return Dataset is not null ? Dataset.CreateSource(medicineId, now)
             : SyntheticSourceGenerator.Create(scenario, now, medicineId);
+    }
+
+    public static OperationalSnapshot FromDataset(FabricScenarioData data, bool historical, DateTimeOffset now)
+    {
+        if (!historical) data.EnsureCurrent(now);
+        return new(data.Release.Medicines.Select(x => new MedicineAvailabilityInfo(
+                x.Id, x.Product, x.Stock, x.Outlook, x.Planning)).ToArray(),
+            [FabricScenarioData.Scenario], historical ? data.HistoricalSource(now) : data.Source, data, historical);
+    }
 }
 
 public interface IOperationalDataSource
 {
     Task<OperationalSnapshot> LoadAsync(CancellationToken ct);
+    Task<OperationalSnapshot> LoadHistoricalAsync(CancellationToken ct);
 }
 
 public sealed class ApplicationScenarioDataSource : IOperationalDataSource
@@ -29,6 +41,15 @@ public sealed class ApplicationScenarioDataSource : IOperationalDataSource
         new DataSourceInfo("Application", "application-scenario", "Generated application snapshots",
             null, null, null, null, "scenario",
             "Generated scenarios, not connected business feeds or clinical guidance.")));
+
+    public async Task<OperationalSnapshot> LoadHistoricalAsync(CancellationToken ct)
+    {
+        var snapshot = await LoadAsync(ct);
+        return snapshot with { ReadOnly = true, Source = snapshot.Source with
+        {
+            Health = "historical", Detail = "Explicit read-only local snapshot, not current operational availability."
+        } };
+    }
 }
 
 public sealed class FabricOperationalDataSource : IOperationalDataSource
@@ -57,7 +78,10 @@ public sealed class FabricOperationalDataSource : IOperationalDataSource
             .GetBlobContainerClient("fabric-serving");
     }
 
-    public async Task<OperationalSnapshot> LoadAsync(CancellationToken ct)
+    public Task<OperationalSnapshot> LoadAsync(CancellationToken ct) => LoadVerifiedAsync(false, ct);
+    public Task<OperationalSnapshot> LoadHistoricalAsync(CancellationToken ct) => LoadVerifiedAsync(true, ct);
+
+    private async Task<OperationalSnapshot> LoadVerifiedAsync(bool historical, CancellationToken ct)
     {
         await _gate.WaitAsync(ct);
         try
@@ -70,14 +94,12 @@ public sealed class FabricOperationalDataSource : IOperationalDataSource
                 if (manifest.WorkspaceId != _workspaceId || manifest.LakehouseId != _lakehouseId)
                     throw new InvalidDataException("Fabric release belongs to a different workspace or Lakehouse.");
                 var payload = await ReadBoundedAsync(manifest.BlobName, manifest.ServingBytes, ct);
-                _cached = FabricScenarioData.Parse(manifest, payload, DateTimeOffset.UtcNow);
+                _cached = FabricScenarioData.ParseHistorical(manifest, payload, DateTimeOffset.UtcNow);
                 _pointerHash = pointerHash;
             }
-            _cached.EnsureCurrent(DateTimeOffset.UtcNow);
-            return new OperationalSnapshot(_cached.Release.Medicines.Select(x =>
-                new MedicineAvailabilityInfo(x.Id, x.Product, x.Stock, x.Outlook)).ToArray(),
-                [FabricScenarioData.Scenario], _cached.Source, _cached);
+            return OperationalSnapshot.FromDataset(_cached, historical, DateTimeOffset.UtcNow);
         }
+
         finally { _gate.Release(); }
     }
 
@@ -101,4 +123,34 @@ public sealed class FabricOperationalDataSource : IOperationalDataSource
     private static string RequiredGuid(IConfiguration configuration, string key) =>
         Guid.TryParse(configuration[key], out var value) ? value.ToString()
             : throw new InvalidOperationException($"{key} must identify the approved Fabric resource.");
+}
+
+public sealed class ReplayFabricDataSource(IConfiguration configuration) : IOperationalDataSource
+{
+    public Task<OperationalSnapshot> LoadAsync(CancellationToken ct) => LoadVerifiedAsync(false, ct);
+    public Task<OperationalSnapshot> LoadHistoricalAsync(CancellationToken ct) => LoadVerifiedAsync(true, ct);
+
+    private async Task<OperationalSnapshot> LoadVerifiedAsync(bool historical, CancellationToken ct)
+    {
+        var folder = configuration["Replay:FabricFixturePath"]
+            ?? throw new InvalidOperationException("An explicit local verified-fixture directory is required.");
+        var pointer = await ReadAsync(Path.Combine(folder, "latest.json"), 65_536, ct);
+        var manifest = FabricScenarioData.ParseManifest(pointer);
+        var payload = await ReadAsync(Path.Combine(folder, manifest.BlobName), manifest.ServingBytes, ct);
+        var data = FabricScenarioData.ParseHistorical(manifest, payload, DateTimeOffset.UtcNow);
+        var snapshot = OperationalSnapshot.FromDataset(data, historical, DateTimeOffset.UtcNow);
+        return snapshot with { Source = snapshot.Source with
+        {
+            Provider = "LocalFixture", Label = "Verified local synthetic fixture",
+            Detail = "Local-only generated fixture, not a Fabric execution or live stock feed. " + snapshot.Source.Detail
+        } };
+    }
+
+    private static async Task<byte[]> ReadAsync(string path, int limit, CancellationToken ct)
+    {
+        if (new FileInfo(path).Length > limit) throw new InvalidDataException("Local fixture exceeds its bounded length.");
+        var bytes = await File.ReadAllBytesAsync(path, ct);
+        if (bytes.Length > limit) throw new InvalidDataException("Local fixture changed beyond its bounded length.");
+        return bytes;
+    }
 }

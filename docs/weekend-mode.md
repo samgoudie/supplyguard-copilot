@@ -1,6 +1,96 @@
 # SupplyGuard reversible pause and resume
 
-## Current acceptance checkpoint - 16 November 2026
+## Current acceptance checkpoint - non-expiring snapshots, 17 November 2026
+
+The verified synthetic dataset does not expire. Refreshes are **manual only**;
+the proposed native schedule was never enabled. Current release
+`sg-a7f878db29368ed6475f3907` retains its actual 18:31:17 UTC snapshot date and
+18:40:48 publication time. No daily freshness renewal is needed.
+Pausing F2 does not make the private serving copy expire or prevent website access;
+it does make delegated Fabric chat unavailable until capacity is resumed.
+
+`StandingF2Only` replaces daily billing attestation only by explicit owner opt-in.
+It is revocable, not automatic switch verification or a spending cap. Existing
+per-run paid consent, source pinning, owned cleanup and job deadlines remain.
+The one approved seven-day/+10%-demand MED-1042 simulation completed, matched
+independent calculation and left shared active F2 running without claiming it.
+All original cases and saved results are unchanged.
+
+F2 remains Active for chat until the owner requests pause, with ongoing capacity
+billing. No refresh task will automatically resume it. A manually confirmed
+scenario can still resume paused capacity, own that work and pause it afterwards.
+To revoke new scenarios use `ScenarioRunner__Enabled=false`; history/cancellation/
+cleanup remain available. No email/Teams notification or background News refresh
+is configured. See [current deployment evidence](azure-deployment.md#non-expiring-snapshots-and-manual-refresh---17-november-2026).
+
+## Earlier acceptance checkpoint - 17 November 2026, 16:17 UTC
+
+At 16:17 UTC the owner-approved Fabric chat repair is verified and F2 is **Active**,
+explicitly left running until the owner asks for pause. Base capacity billing
+continues. `Chat__Enabled=true`; no other setting/slot flag changed.
+A real delegated chat answer matches today's release and independent SQL stock
+calculation. No cases, approvals, receipts or saved simulations changed.
+
+Stale SQL endpoint metadata was refreshed without recreating tables or regenerating
+data. The agent's malformed source-map wrapper was removed while preserving the
+same eight selected tables and instructions. The only API code change is
+content-free response-failure diagnostics. No permissions, networks, identities or
+fallback provider changed. See [chat recovery](azure-deployment.md#fabric-chat-recovery---17-november-2026).
+
+No automatic schedule exists. Observations still expire at **18 November 00:00 UTC**;
+leaving capacity active does not refresh data. Later manual publications must verify
+matching SQL/serving releases before accepting chat. Pausing F2 again makes the
+Fabric agent unavailable but does not stop the website or News.
+
+## Earlier acceptance checkpoint - 17 November 2026, 13:17 UTC
+
+The owner-approved prevention app/Functions release and one paid pilot/full
+publication completed. Current schema-2 release `sg-1a83df71f67f7087f60d7462`,
+SHA-256 `4083ee122d9e19a27409661312133d1ddb7248e48c37866e97e2538a363cf535`,
+was published at 13:15:14 UTC. Its AsOf remains 17 November 00:00 UTC:
+current-data freshness expires at **18 November 00:00 UTC**.
+
+F2 was Paused at 13:17:14.827 UTC, independently confirmed at 13:17:15.472 UTC
+and by a separate ARM readback. Authenticated workspace/readiness return 200 while
+paused. Both hosts are Running and all six Functions indexed.
+The live 50-medicine mix is 35 stable, 10 positive-stock warnings in weeks 6-8,
+three positive-stock near-term risks and two existing shortages.
+
+The explicit read-only historical path remains usable after freshness expiry if
+integrity checks pass; it does not authorise case changes or paid runs. There is
+no automatic fallback, recurring refresh or freshness extension. All five cases,
+original receipt and saved pandemic source/result are unchanged. Old case evidence
+must be explicitly refreshed/reassessed rather than silently migrated.
+
+Delegated Fabric chat/research, News and the authentication fix are preserved.
+No live model/regulator/News request was made for this acceptance. Fabric chat
+still needs active capacity and delegated consent; do not resume capacity just to
+make the paused-dashboard result look like a chat acceptance. New scenarios remain
+blocked by the expired billing attestation. No role, SQL or network change was made.
+The owner-approved archived Functions recovery limitation is recorded in the
+[production release record](azure-deployment.md#prevention-first-production-release---17-november-2026).
+No GitHub push/merge or schedule was performed.
+
+## Earlier acceptance checkpoint - 17 November 2026, 11:12 UTC
+
+Sign-in was recovered with the separately approved missing Entra Instance setting.
+The owner then approved one current-dated pilot/full synthetic publication and pause
+afterwards, including on failure. Current release `sg-05258de30c4fc3406b534811`,
+SHA-256 `d3bda9999b84a1921287708375a5bcb8126081c3ef52eff014d292667ec4be70`,
+was published at 11:10:35 UTC. Its AsOf is 17 November 00:00 UTC, so the existing
+freshness policy expires it at **18 November 00:00 UTC**.
+
+The publisher confirmed F2 Paused at 11:12:23 UTC; outer cleanup independently
+confirmed it at 11:12:24 UTC. Workspace/readiness return 200 while paused and the
+dashboard shows the signed-in user without an error. All five cases, original
+receipt and saved pandemic comparison are unchanged. No source was migrated.
+
+No application deployment, role/network/SQL change, model/News request, new scenario
+or schedule was made. The newer deployed build is preserved; chat/News availability
+is not asserted by this data recovery. Scenario billing attestation was not extended.
+See [current publication and boundaries](fabric-extension.md#latest-baseline-publication---17-november-2026).
+
+## Historical acceptance checkpoint - 16 November 2026
 
 At 15:09 UTC authenticated workspace/readiness, verified-data live chat and scenario
 configuration return 200. SQL is Online/S0 and F2 is independently Paused. Do not use

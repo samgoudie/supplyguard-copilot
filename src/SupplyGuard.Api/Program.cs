@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Identity.Web;
+using Microsoft.Identity.Client;
 using Microsoft.AspNetCore.HttpOverrides;
 using SupplyGuard.Api.Infrastructure;
 using SupplyGuard.Core;
@@ -39,7 +40,7 @@ else
 {
     if (builder.Environment.IsDevelopment() || !string.Equals(profile, "Live", StringComparison.Ordinal))
         throw new InvalidOperationException("Only Development+Replay and non-Development+Live profiles are supported. Azure cannot use Replay.");
-    foreach (var name in new[] { "ConnectionStrings:SupplyGuard", "Authentication:TenantId",
+    foreach (var name in new[] { "ConnectionStrings:SupplyGuard", "Authentication:Instance", "Authentication:TenantId",
                  "Authentication:ClientId", "Authentication:ClientSecret", "Authentication:Audience",
                  "Authentication:AllowedUserObjectId", "AzureOpenAI:Endpoint", "AzureOpenAI:Deployment", "AzureOpenAI:ModelVersion",
                  "Lake:ServiceUri", "Lake:FileSystem", "Blob:ServiceUri", "Workflow:FunctionUrl", "Workflow:FunctionAudience", "Workflow:ApiBaseUrl",
@@ -76,7 +77,9 @@ else
         options.DefaultSignInScheme = CookieAuthenticationDefaults.AuthenticationScheme;
         options.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
     });
-    authentication.AddMicrosoftIdentityWebApp(builder.Configuration.GetSection("Authentication"));
+    authentication.AddMicrosoftIdentityWebApp(builder.Configuration.GetSection("Authentication"))
+        .EnableTokenAcquisitionToCallDownstreamApi()
+        .AddInMemoryTokenCaches();
     builder.Services.Configure<OpenIdConnectOptions>(OpenIdConnectDefaults.AuthenticationScheme, options =>
     {
         options.ResponseType = "code";
@@ -114,10 +117,24 @@ if (builder.Environment.IsDevelopment() && profile == "Replay")
 if (!(builder.Environment.IsDevelopment() && profile == "Replay"))
     builder.Services.AddHostedService<OutboxDispatcher>();
 builder.Services.AddHttpClient();
-builder.Services.AddSingleton(services => new AzureOpenAiSupplyChat(
-    builder.Configuration["AzureOpenAI:Endpoint"], builder.Configuration["AzureOpenAI:Deployment"],
-    services.GetRequiredService<IHttpClientFactory>().CreateClient(), new Azure.Identity.DefaultAzureCredential(),
-    builder.Configuration["AzureOpenAI:ApiVersion"] ?? "2024-10-21"));
+builder.Services.AddHttpClient("PublicNews")
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHttpClient("fabric-chat", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(155);
+    client.MaxResponseContentBufferSize = 1_048_576;
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddScoped<FabricChat>();
+builder.Services.AddHttpClient<MedicineResearch>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(20);
+    client.MaxResponseContentBufferSize = 1_048_576;
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("SupplyGuard/1.0");
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddSingleton(services => new SupplyNewsService(
+    builder.Configuration["News:AppId"], builder.Configuration["AzureOpenAI:Endpoint"],
+    builder.Configuration["AzureOpenAI:Deployment"], services.GetRequiredService<IHttpClientFactory>().CreateClient("PublicNews"),
+    new Azure.Identity.DefaultAzureCredential(), builder.Configuration["AzureOpenAI:ApiVersion"] ?? "2024-10-21"));
 builder.Services.AddSingleton<ScenarioRunner>();
 builder.Services.AddHostedService<ScenarioDispatcher>();
 switch (builder.Configuration["DataSource:Provider"])
@@ -127,6 +144,9 @@ switch (builder.Configuration["DataSource:Provider"])
         break;
     case "Fabric":
         builder.Services.AddSingleton<IOperationalDataSource, FabricOperationalDataSource>();
+        break;
+    case "LocalFixture" when builder.Environment.IsDevelopment() && profile == "Replay":
+        builder.Services.AddSingleton<IOperationalDataSource, ReplayFabricDataSource>();
         break;
     default:
         throw new InvalidOperationException("DataSource:Provider must be Application or Fabric; no fallback is permitted.");
@@ -160,7 +180,8 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 app.Use(async (context, next) =>
 {
-    if ((context.Request.Path == "/api/chat" || context.Request.Path.StartsWithSegments("/api/scenario-runs")) &&
+    if ((context.Request.Path == "/api/chat" || context.Request.Path.StartsWithSegments("/api/scenario-runs") ||
+        context.Request.Path.StartsWithSegments("/api/news")) &&
         HttpMethods.IsPost(context.Request.Method))
     {
         var bodyLimit = context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>();
@@ -250,11 +271,29 @@ app.MapGet("/readyz", async (ICaseStore store, IEvidenceStore evidence, ISourceR
     }
 }).RequireAuthorization();
 
-app.MapGet("/api/workspace", async (HttpContext http, ICaseStore store, IConfiguration config,
-    IOperationalDataSource operationalData, CancellationToken ct) =>
+app.Use(async (http, next) =>
 {
+    if (HttpMethods.IsPost(http.Request.Method) && http.Request.Path.StartsWithSegments("/api/cases") &&
+        http.User.Identity?.IsAuthenticated == true && ValidMutation(http))
+    {
+        try { await http.RequestServices.GetRequiredService<IOperationalDataSource>().LoadAsync(http.RequestAborted); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            app.Logger.LogWarning(ex, "Case mutation blocked because current verified observations are unavailable.");
+            await Results.Problem("Case changes require current verified observations. Historical snapshots are read-only.",
+                statusCode: StatusCodes.Status503ServiceUnavailable).ExecuteAsync(http);
+            return;
+        }
+    }
+    await next();
+});
+
+async Task<IResult> ReadWorkspace(HttpContext http, ICaseStore store, IConfiguration config,
+    IOperationalDataSource operationalData, CancellationToken ct, bool historical)
+{
+    http.Response.Headers.CacheControl = "no-store, private";
     OperationalSnapshot snapshot;
-    try { snapshot = await operationalData.LoadAsync(ct); }
+    try { snapshot = historical ? await operationalData.LoadHistoricalAsync(ct) : await operationalData.LoadAsync(ct); }
     catch (Exception ex) when (ex is not OperationCanceledException)
     {
         app.Logger.LogError(ex, "Configured operational dataset could not be loaded or verified.");
@@ -280,23 +319,59 @@ app.MapGet("/api/workspace", async (HttpContext http, ICaseStore store, IConfigu
             new ReadinessItem("Evidence exports", isReplay ? "ready" : "configured", isReplay ? "Local synthetic source evidence." : "Azure Blob Storage via managed identity."),
             new ReadinessItem("Model", isReplay ? "replay" : "configured", isReplay ? "Deterministic outputs are labelled Replay." : "Azure OpenAI live calls; no silent fallback."),
             new ReadinessItem("Operational dataset", snapshot.Source.Health, snapshot.Source.Label + ". " + snapshot.Source.Detail)
-        }, snapshot.Source);
+        }, snapshot.Source, snapshot.ReadOnly);
     return Results.Ok(data);
-}).RequireAuthorization();
+}
+
+app.MapGet("/api/workspace", (HttpContext http, ICaseStore store, IConfiguration config,
+    IOperationalDataSource operationalData, CancellationToken ct) =>
+    ReadWorkspace(http, store, config, operationalData, ct, false)).RequireAuthorization();
+app.MapGet("/api/workspace/history", (HttpContext http, ICaseStore store, IConfiguration config,
+    IOperationalDataSource operationalData, CancellationToken ct) =>
+    ReadWorkspace(http, store, config, operationalData, ct, true)).RequireAuthorization();
 
 app.MapScenarioPlanning(ValidMutation, IsFunctionCaller);
+app.MapSupplyNews(ValidMutation);
 
-app.MapGet("/api/chat", (AzureOpenAiSupplyChat chat) =>
+static bool ChatServiceUnavailable(Exception ex) => ex is HttpRequestException or
+    ModelContextProtocol.McpException or InvalidDataException or TimeoutException or Azure.RequestFailedException;
+
+app.MapGet("/api/chat", async (HttpContext http, FabricChat fabric) =>
 {
     var replay = builder.Environment.IsDevelopment() && profile == "Replay";
-    var live = !replay && builder.Configuration.GetValue<bool>("Chat:Enabled") && chat.Configured;
+    var available = replay;
+    var loginRequired = false;
+    var notice = replay ? SupplyChat.ReplayNotice
+        : "Fabric data agent is not connected. No live chat answers are available. No Replay fallback is used.";
+    if (!replay && fabric.Configured)
+    {
+        try
+        {
+            var tokens = http.RequestServices.GetRequiredService<ITokenAcquisition>();
+            var token = await tokens.GetAccessTokenForUserAsync(FabricChat.Scopes,
+                authenticationScheme: OpenIdConnectDefaults.AuthenticationScheme, user: http.User);
+            await fabric.VerifyAsync(token, http.RequestAborted);
+            available = true;
+            notice = "Read-only Fabric data agent using your delegated identity. Generated data, not real medicine availability. No actions or Replay fallback.";
+        }
+        catch (Exception ex) when (ex is MicrosoftIdentityWebChallengeUserException or MsalUiRequiredException)
+        {
+            loginRequired = true;
+            notice = "Sign in again to authorise delegated Fabric access. No shared elevated identity or Replay fallback is used.";
+        }
+        catch (Exception ex) when (ChatServiceUnavailable(ex) ||
+            ex is OperationCanceledException && !http.RequestAborted.IsCancellationRequested)
+        {
+            app.Logger.LogWarning("Fabric chat availability failed: {FailureType}", ex.GetType().Name);
+            notice = "The published Fabric data agent is unavailable. Check capacity, permissions and publishing. No Replay fallback is used.";
+        }
+    }
     return Results.Ok(new
     {
-        available = replay || live,
-        mode = replay ? "replay" : live ? "azureOpenAi" : "notConnected",
-        notice = replay ? SupplyChat.ReplayNotice
-            : live ? AzureOpenAiSupplyChat.Notice
-            : "Live chat is disabled or not configured. No answer or Replay fallback is substituted.",
+        available,
+        mode = replay ? "replay" : available ? "fabric" : "notConnected",
+        notice,
+        loginRequired,
         maxMessages = SupplyChat.MaxMessages,
         maxMessageLength = SupplyChat.MaxMessageLength,
         prompts = SupplyChat.Prompts
@@ -304,18 +379,28 @@ app.MapGet("/api/chat", (AzureOpenAiSupplyChat chat) =>
 }).RequireAuthorization();
 
 app.MapPost("/api/chat", async (ChatRequest request, HttpContext http, IOperationalDataSource operationalData,
-    AzureOpenAiSupplyChat chat, CancellationToken ct) =>
+    FabricChat fabric, CancellationToken ct) =>
 {
     if (!ValidMutation(http))
         return Results.BadRequest(new { error = "Expected same-origin JSON and X-SupplyGuard-Request: 1." });
     if (builder.Environment.IsDevelopment() && profile == "Replay")
     {
-        if (SupplyChat.Validate(request) is { } error) return Results.BadRequest(new { error });
-        ct.ThrowIfCancellationRequested();
-        return Results.Ok(SupplyChat.Reply(request));
+        try
+        {
+            var local = await operationalData.LoadAsync(ct);
+            if (SupplyChat.Validate(request, local.Medicines.Select(m => m.Id).ToArray()) is { } error)
+                return Results.BadRequest(new { error });
+            return Results.Ok(SupplyChat.Reply(request, local.Medicines));
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            app.Logger.LogWarning(ex, "Local chat requires current verified observations; no catalogue fallback was used.");
+            return Results.Problem("Local chat could not verify the current dataset. No fallback answer was used.",
+                statusCode: StatusCodes.Status503ServiceUnavailable);
+        }
     }
-    if (!builder.Configuration.GetValue<bool>("Chat:Enabled") || !chat.Configured)
-        return Results.Problem("Live chat is disabled or not configured. No answer or fallback was generated.",
+    if (!fabric.Configured)
+        return Results.Problem("Fabric data agent is not connected. No answer was generated and no Replay fallback was used.",
             statusCode: StatusCodes.Status503ServiceUnavailable);
     try
     {
@@ -323,20 +408,52 @@ app.MapPost("/api/chat", async (ChatRequest request, HttpContext http, IOperatio
         if (snapshot.Dataset is null) throw new InvalidOperationException("A verified Fabric dataset is required.");
         if (SupplyChat.Validate(request, snapshot.Medicines.Select(m => m.Id).ToArray()) is { } error)
             return Results.BadRequest(new { error });
-        var answer = await chat.ReplyAsync(request, snapshot.Medicines, snapshot.Source, ct);
-        app.Logger.LogInformation("Read-only model-backed chat answered against release {ReleaseId}; supported={Supported}",
-            snapshot.Source.ReleaseId, answer.Supported);
-        return Results.Ok(answer);
+        var tokens = http.RequestServices.GetRequiredService<ITokenAcquisition>();
+        var token = await tokens.GetAccessTokenForUserAsync(FabricChat.Scopes,
+            authenticationScheme: OpenIdConnectDefaults.AuthenticationScheme, user: http.User);
+        return Results.Ok(await fabric.ReplyAsync(request, snapshot, token, ct));
+    }
+    catch (Exception ex) when (ex is MicrosoftIdentityWebChallengeUserException or MsalUiRequiredException)
+    {
+        app.Logger.LogWarning("Fabric chat requires refreshed delegated consent.");
+        return Results.Problem("Sign in again to authorise delegated Fabric access. No answer or Replay fallback was generated.",
+            statusCode: StatusCodes.Status401Unauthorized);
     }
     catch (OperationCanceledException) when (!ct.IsCancellationRequested)
     {
-        app.Logger.LogWarning("Model-backed supply chat exceeded its time budget.");
-        return Results.Problem("Chat timed out. No answer was confirmed.", statusCode: StatusCodes.Status503ServiceUnavailable);
+        app.Logger.LogWarning("Fabric data-agent request exceeded its time budget.");
+        return Results.Problem("The Fabric data-agent request timed out. No answer was received.",
+            statusCode: StatusCodes.Status504GatewayTimeout);
     }
-    catch (Exception ex) when (ex is not OperationCanceledException)
+    catch (Exception ex) when (ChatServiceUnavailable(ex))
     {
-        app.Logger.LogError(ex, "Verified-data supply chat failed; no fallback answer was used.");
-        return Results.Problem("Chat could not verify an answer from the current Fabric release and existing model. No fallback was used.",
+        app.Logger.LogWarning("Fabric chat query failed: {FailureType}", ex.GetType().Name);
+        return Results.Problem("The Fabric data-agent query failed or its source is unavailable. No answer or Replay fallback was generated.",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+}).RequireAuthorization();
+
+app.MapGet("/api/research", async (string medicineId, MedicineResearch research,
+    IOperationalDataSource operationalData, CancellationToken ct) =>
+{
+    try
+    {
+        var snapshot = await operationalData.LoadAsync(ct);
+        var medicine = snapshot.Medicines.FirstOrDefault(item => item.Id == medicineId);
+        if (medicine is null) return Results.BadRequest(new { error = "Choose a medicine from the current catalogue." });
+        return Results.Ok(await research.SearchAsync(medicine.Product.Name, ct));
+    }
+    catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+    {
+        app.Logger.LogWarning("Regulator research exceeded its request budget.");
+        return Results.Problem("The regulator search timed out. No search results were received.",
+            statusCode: StatusCodes.Status504GatewayTimeout);
+    }
+    catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or
+        InvalidDataException or Azure.RequestFailedException)
+    {
+        app.Logger.LogWarning("Regulator research failed: {FailureType}", ex.GetType().Name);
+        return Results.Problem("Official regulator research or its catalogue source is unavailable. No results were substituted.",
             statusCode: StatusCodes.Status503ServiceUnavailable);
     }
 }).RequireAuthorization();
@@ -393,6 +510,7 @@ app.MapPost("/api/cases/{id}/investigate", async (string id, VersionRequest requ
     if (item is null) return Results.NotFound();
     if (item.Version != request.Version) return Results.Conflict(new { error = "Case version changed.", current = item });
     if (item.Status is not ("open" or "failed")) return Results.Conflict(new { error = "Case is not ready for investigation.", current = item });
+    if (!CurrentCaseEvidence(item)) return Results.Conflict(new { error = "Case stock evidence is stale. Refresh its evidence before investigating." });
     var next = item with
     {
         Status = "investigating", Version = item.Version + 1, UpdatedAt = DateTimeOffset.UtcNow, Error = null,
@@ -416,6 +534,7 @@ app.MapPost("/api/cases/{id}/decision", async (string id, DecisionRequest reques
     var item = await store.GetAsync(id, ct);
     if (item is null) return Results.NotFound();
     if (item.Version != request.Version) return Results.Conflict(new { error = "Case version changed.", current = item });
+    if (!CurrentCaseEvidence(item)) return Results.Conflict(new { error = "Case stock evidence is stale. Refresh and reassess before recording a decision." });
     if (item.Proposal is not { } proposal || proposal.Hash != request.ProposalHash || proposal.ExpiresAt <= DateTimeOffset.UtcNow)
         return Results.Conflict(new { error = "Proposal is stale, expired or was changed.", current = item });
     if (item.Status != "awaitingApproval" || item.Approval?.Status != "pending")
@@ -552,6 +671,7 @@ app.MapPost("/api/cases/{id}/execute", async (string id, ExecuteRequest request,
                (request.Version == item.Proposal.Version + 1 || request.Version == item.Version)
             ? Results.Ok(item)
             : Results.Conflict(new { error = "Receipt already exists for a different execution request.", current = item });
+    if (!CurrentCaseEvidence(item)) return Results.Conflict(new { error = "Case stock evidence is stale. Refresh and reassess before recording a simulated action." });
     if (item.Version != request.Version) return Results.Conflict(new { error = "Case version changed.", current = item });
     if (!SupplyRules.CanExecute(item, request.Version, request.ProposalHash, DateTimeOffset.UtcNow))
         return Results.Conflict(new { error = "Approval, proposal, source evidence or allocation is stale; no action was simulated.", current = item });
@@ -577,10 +697,13 @@ app.MapGet("/api/architecture.svg", (IWebHostEnvironment env) =>
     var source = Path.GetFullPath(Path.Combine(env.ContentRootPath, "..", "..", "docs", "architecture", "supplyguard-architecture.svg"));
     return File.Exists(source) ? Results.File(source, "image/svg+xml") : Results.NotFound();
 }).RequireAuthorization();
-app.MapGet("/auth/login", (HttpContext http) =>
+app.MapGet("/auth/login", (HttpContext http, FabricChat fabric) =>
 {
     if (builder.Environment.IsDevelopment() && profile == "Replay") return Results.Ok(new { profile = "Development + Replay" });
-    return Results.Challenge(new Microsoft.AspNetCore.Authentication.AuthenticationProperties { RedirectUri = "/" },
+    var properties = new OpenIdConnectChallengeProperties { RedirectUri = "/" };
+    if (http.Request.Query["fabric"] == "true" && fabric.Configured)
+        properties.Scope = ["openid", "profile", "offline_access", .. FabricChat.Scopes];
+    return Results.Challenge(properties,
         new[] { OpenIdConnectDefaults.AuthenticationScheme });
 }).AllowAnonymous();
 app.MapPost("/auth/logout", (HttpContext http) =>
@@ -591,6 +714,9 @@ app.MapPost("/auth/logout", (HttpContext http) =>
 }).RequireAuthorization();
 app.MapFallbackToFile("index.html").AllowAnonymous();
 app.Run();
+
+static bool CurrentCaseEvidence(SupplyCase item) =>
+    SupplyRules.StockEvidenceIsUsable(item.Scenario, item.Stock.ObservedAt, DateTimeOffset.UtcNow);
 
 static bool IsAllowed(ClaimsPrincipal user, IConfiguration configuration)
 {

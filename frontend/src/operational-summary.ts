@@ -18,6 +18,23 @@ export interface SummaryAlert {
   issues: SummaryIssue[];
 }
 
+export interface PreventionRow {
+  medicineId: string;
+  name: string;
+  formulation: string;
+  stock: number;
+  daysCover: number;
+  state: 'shortage' | 'forecast' | 'stable' | 'unknown';
+  forecastComplete: boolean;
+  week: number | null;
+  shortfallAt: string | null;
+  decisionBy: string | null;
+  decisionUrgent: boolean;
+  driver: string;
+  confirmedReceipts: number | null;
+  assumedReceipts: number | null;
+}
+
 export function buildOperationalSummary(workspace: Pick<Workspace, 'medicines' | 'cases'>, now = Date.now()) {
   const shortages = workspace.medicines.flatMap(medicine => {
     const first = medicine.outlook.forecast
@@ -71,6 +88,36 @@ export function buildOperationalSummary(workspace: Pick<Workspace, 'medicines' |
     return forecast.length !== 26 || new Set(forecast.map(week => week.week)).size !== 26 ||
       forecast.some(week => !Number.isInteger(week.week) || week.week < 1 || week.week > 26 || !Number.isFinite(week.netStock));
   });
+  const missingIds = new Set(missingForecasts.map(medicine => medicine.id));
+  const preventionRows = workspace.medicines.map<PreventionRow>(medicine => {
+    const first = shortages.find(s => s.medicineId === medicine.id);
+    const state = medicine.stock.onHand <= 0 ? 'shortage' : missingIds.has(medicine.id) ? 'unknown'
+      : first ? 'forecast' : 'stable';
+    const week = state === 'shortage' ? 0 : state === 'unknown' ? null : first?.week ?? null;
+    const at = state === 'shortage' ? medicine.stock.observedAt : state === 'unknown' ? null : first?.weekEnding ?? null;
+    const planning = medicine.planning;
+    const signal = planning?.signals.find(s => Date.parse(s.knownAt) <= Date.parse(medicine.outlook.asOf) &&
+      Date.parse(s.effectiveUntil) >= Date.parse(medicine.outlook.asOf) &&
+      (!at || Date.parse(s.effectiveFrom) <= Date.parse(at)));
+    const receipts = planning?.receipts.filter(r => Date.parse(r.knownAt) <= Date.parse(medicine.outlook.asOf) &&
+      Date.parse(r.expectedAt) > Date.parse(medicine.outlook.asOf) &&
+      Date.parse(r.expectedAt) <= Date.parse(medicine.outlook.asOf) + 56 * 86400000);
+    return {
+      medicineId: medicine.id, name: medicine.product.name,
+      formulation: `${medicine.product.strength} · ${medicine.product.formulation}`,
+      stock: medicine.stock.onHand, daysCover: medicine.stock.daysCover, state,
+      forecastComplete: !missingIds.has(medicine.id), week, shortfallAt: at,
+      decisionBy: at && planning ? new Date(Date.parse(at) - planning.mitigationLeadDays * 86400000).toISOString() : null,
+      decisionUrgent: !!at && !!planning &&
+        Date.parse(at) - planning.mitigationLeadDays * 86400000 <= Date.parse(medicine.outlook.asOf),
+      driver: signal?.summary ?? (state === 'unknown' ? 'A complete forecast is not available.' : 'Demand versus conditional replenishment; no dated disruption notice.'),
+      confirmedReceipts: receipts ? receipts.filter(r => r.status === 'confirmed').reduce((n, r) => n + r.units, 0) : null,
+      assumedReceipts: receipts ? receipts.filter(r => r.status === 'assumed').reduce((n, r) => n + r.units, 0) : null,
+    };
+  }).sort((a, b) => {
+    const priority = (row: PreventionRow) => row.state === 'unknown' ? -1 : row.week ?? 100;
+    return priority(a) - priority(b) || a.name.localeCompare(b.name);
+  });
   for (const medicine of missingForecasts) issues.push({
     id: `missing-${medicine.id}`,
     severity: 'warning',
@@ -101,6 +148,11 @@ export function buildOperationalSummary(workspace: Pick<Workspace, 'medicines' |
     pendingCases,
     alerts,
     issues,
+    preventionRows,
+    existingShortages: preventionRows.filter(row => row.state === 'shortage').length,
+    prospectiveWarnings: preventionRows.filter(row => row.state === 'forecast' && row.week !== null && row.week <= 8).length,
+    earlyWarnings: preventionRows.filter(row => row.state === 'forecast' && row.week !== null && row.week >= 6 && row.week <= 8).length,
+    unknownForecasts: missingForecasts.length,
   };
 }
 

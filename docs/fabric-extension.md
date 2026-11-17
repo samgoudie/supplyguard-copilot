@@ -1,6 +1,125 @@
 # Fabric analytical data
 
-## Latest baseline publication - 16 November 2026
+## Non-expiring synthetic snapshots - 17 November 2026
+
+The owner selected **manual refresh only** and explicitly removed the synthetic
+dataset's age lockout. Verified snapshots remain usable in the normal dashboard,
+chat, case assessment and manually consented simulations indefinitely. Their
+original stock/forecast dates remain visible; this does not make old observations
+real current availability. Corrupt/incomplete/future/backdated publications still
+fail integrity checks. Explicit read-only history remains available by choice.
+Synthetic supplier eligibility is assessed at the original snapshot; evidence
+already stale then, incompatible products and expired real-time approvals remain
+blocked. No timer or native refresh schedule is enabled.
+
+Generator 2.1.0 retains schema 2 and supports actual intraday generation timestamps.
+Before promotion, SQL verification covers every baseline table's exact-release
+count and every medicine's stock/demand, not just the private serving payload.
+Metadata `NotRun` is accepted only with recent successful sync evidence and those
+independent SQL checks; it is never alone treated as proof of freshness.
+See [deployment acceptance](azure-deployment.md#non-expiring-snapshots-and-manual-refresh---17-november-2026).
+
+## Earlier chat dependency - 17 November 2026, 16:17 UTC
+
+F2 is now **Active**, intentionally left running for the owner's delegated Fabric
+chat use. This supersedes the earlier publication-time Paused observations below;
+the serving release/data itself is unchanged. Production chat has returned a real
+answer matching the current release's independently queried stock and demand.
+
+The SQL endpoint can lag behind the current private serving copy. Today's repair
+used the supported metadata refresh, with `recreateTables=false`, to expose the
+same release and two new planning tables in SQL. Refresh alone is not data
+regeneration or an extension of the AsOf-based freshness rule. Before accepting
+chat after any future publication, check SQL rows for the promoted release as well
+as the private serving manifest. A manual capacity resume and refresh still require
+the owner's appropriate paid-operation approval; no schedule was added.
+The agent remains limited to its original eight selected read-only tables.
+See [deployment proof](azure-deployment.md#fabric-chat-recovery---17-november-2026)
+and [Microsoft's metadata-sync guidance](https://learn.microsoft.com/fabric/data-engineering/sql-analytics-endpoint-metadata-sync).
+
+## Prevention-first version 2 - deployed 17 November 2026
+
+The initial prevention generator was `2.0.0`; the current generator is `2.1.0`,
+and its serving/manifest schema remains version 2.
+Full publications retain the 14 original tables and add `supply_signals` and
+`planned_receipts`. The reader explicitly supports validated version 1 (14 tables)
+and version 2 (16 tables), rather than treating a partial publication as complete.
+Version-2 medicines require source-known dated signals, reconciled receipt schedules
+and an explicit illustrative mitigation lead-time basis.
+
+The 50-medicine demo has 35 stable medicines, 10 with positive stock but projected
+shortfalls in weeks 6–8, three with positive stock and near-term shortfalls, and two
+existing shortages. Historical interruptions used for evaluation remain separate
+from forward-looking notices. Only notices known at the observation origin can
+constrain the forecast. This is a designed demonstrator, not evidence that the model
+achieves real-world six/eight-week detection accuracy.
+
+`planned_receipts` is a conditional, dated replenishment plan. Generated entries are
+labelled assumed; the current app has no real supplier-confirmed receipt feed.
+New cases persist and fingerprint the published outlook, so their receipt-aware
+shortfall agrees with the dashboard rather than reverting to stock-only cover.
+Legacy case sources without an outlook retain their original fingerprint/rules.
+Existing case records are not rewritten.
+
+The explicit `/api/workspace/history` read path provides a read-only view by choice.
+Old verified synthetic observations also remain usable through the normal reader;
+age alone no longer expires them. Neither mode relaxes hash/identity, dimensions,
+timestamp chronology, planning evidence or conservation. Corruption does not
+become a historical success fallback.
+
+The owner subsequently approved deployment and one paid pilot/full publication.
+Compatible API/Core/Functions/frontend consumers were deployed and verified against
+version 1 before switching the pointer to schema 2. Newer delegated chat/research,
+News and authentication changes were preserved. No new resource, role, network rule
+or schedule was introduced. See [local preview instructions](../README.md#prevention-first-local-preview).
+
+## Latest baseline publication - 17 November 2026
+
+The current release is `sg-a7f878db29368ed6475f3907`, published at
+**18:40:48.114215 UTC**, with synthetic snapshot **17 November 18:31:17 UTC**.
+It has **no age-based expiry** under the owner's revised demo policy.
+It contains **1,543,868 records across 16 tables**, including 15 supply signals
+and 962 planned receipts, for 50 medicines, 10 sites, five suppliers,
+1,095 observation days and 156 history/26 forecast weeks per medicine.
+The 1,246,637-byte private serving payload has SHA-256
+`7c3704647790bf9e4c1fce56ba1c3888455f4a054e01f3a06b4c868a66ca3547`.
+Approved combined generator/notebook hash:
+`4cc03e7d54c613d6ba2b398e2bfcca46448d81a939566f59772f1ee7d15186ae`.
+
+Corrected pilot `90015302-7d2a-4edb-b624-04716dc66f41` and full
+`eb59a383-48f9-4742-ab20-bc6612fc4e97` completed under the separately approved
+one-retry budget after the initial SQL metadata status check failed closed.
+Private DNS/read/write verification passed, as did all sixteen SQL table counts
+and all fifty stock/demand aggregates. The previous pointer remained unchanged
+through the initial failure. Shared F2 stayed Active for chat throughout.
+Authenticated workspace/readiness returned 200. Actual live cohort counts
+match 35 stable / 10 positive-stock early warnings / three positive-stock near-term
+risks / two existing shortages. Case/user/scenario fingerprints are unchanged.
+No new model question, regulator search or News refresh was used. The separately
+approved one-medicine simulation subsequently passed without changing the baseline.
+Earlier release `sg-1a83df71f67f7087f60d7462` and its original publication-time
+pause/expiry policy are preserved in the [earlier production record](azure-deployment.md#prevention-first-production-release---17-november-2026).
+
+## Earlier baseline publication - 17 November 2026, 11:10 UTC
+
+The owner approved one pilot/full refresh after the 16 November baseline became stale.
+Earlier release `sg-05258de30c4fc3406b534811` contains **1,542,701 records across
+14 tables**, 50 medicines and 156 history/26 forecast weeks. Its 1,112,031-byte
+private serving payload has SHA-256
+`d3bda9999b84a1921287708375a5bcb8126081c3ef52eff014d292667ec4be70`;
+published at **11:10:35 UTC**, observed **17 November 00:00 UTC**, expires
+**18 November 00:00 UTC**. Source generator/notebook bytes are unchanged.
+
+Pilot and full jobs completed. F2 was Paused at **11:12:23 UTC**, independently
+confirmed at **11:12:24 UTC**. Authenticated workspace/readiness remain 200 while
+paused. All five case-evidence hashes, full case/user hashes and saved scenario
+collection are unchanged; the completed pandemic result retains its older baseline.
+No app deployment, recurring schedule, expiry relaxation, new resource, inference
+or scenario run was introduced. The newer currently deployed build was preserved;
+its chat/News connectivity is not established by this refresh.
+See the [dated operational record](azure-deployment.md#baseline-refresh-and-dashboard-recovery---17-november-2026).
+
+## Historical baseline publication - 16 November 2026
 
 Release `sg-78dfb07ba896d7b679f78ce7` contains 1,542,484 records across 14 tables for
 50 medicines, 156 history/26 forecast weeks. Private serving payload: 1,111,919 bytes,
@@ -16,7 +135,7 @@ and calculates facts from the verified serving copy. Neither scenario results no
 promote hypothetical output or extend baseline freshness. No recurring refresh exists.
 The following dated publications are historical, not the current pointer.
 
-## Latest baseline publication - 27 October 2026
+## Historical baseline publication - 27 October 2026
 
 The owner approved one fresh current-dated publication and restarting the existing
 apps. Release `sg-0667964d8b39cb8abea40f9c` contains 1,542,637 records across
@@ -27,7 +146,7 @@ published at 16:37:03 UTC. F2 was paused at 16:38:54 UTC and independently
 confirmed paused after acceptance. Portal billing checks were repeated before
 the run; Spark on-demand billing and capacity overage were Off.
 
-The current baseline `AsOf` is **27 October 00:00 UTC** and expires at
+That baseline `AsOf` was **27 October 00:00 UTC** and expired at
 **28 October 00:00 UTC**. The release below is the original 26 October
 foundation evidence, not the current pointer. No recurring refresh exists.
 See the [dated operational record](weekend-mode.md#resume-and-fresh-publication---27-october-2026).
@@ -105,7 +224,7 @@ Fabric__LakehouseId=f6f6e1ec-2d3a-46a2-a4d7-8d6993ba52d2
 The reader verifies approved workspace/Lakehouse identity, manifest/schema,
 exact bytes/hash, table dimensions, chronology and stock/forecast conservation.
 The latest pointer is checked on each load; decoded content is cached only
-for that exact hash. Missing, corrupt or expired data produces a logged HTTP
+for that exact hash. Missing, corrupt or invalidly dated data produces a logged HTTP
 503, never an Application/Replay fallback.
 
 Workspace, new-case and evidence-refresh operations share the same snapshot.
@@ -118,12 +237,74 @@ hashes are not silently migrated.
 
 ### Manual refresh and freshness
 
-There is **no recurring refresh schedule**. The application permits observations
-up to 24 hours old, measured from dataset `AsOf`, not publication or browser
-load time. The latest 27 October baseline expires at **28 October 2026 00:00 UTC**. Workspace,
-new-case and evidence-refresh reads then fail until a valid new release is
-published. An already-loaded browser retains last-known figures with a warning;
-that is not permission to create cases from expired data.
+The former 24-hour lockout was a **SupplyGuard application rule**, not Fabric
+deleting stored data. The owner removed that rule for verified synthetic snapshots.
+`FabricScenarioData.EnsureCurrent` still validates publication timestamps but no
+longer rejects a snapshot for age. Daily renewal is not required.
+Generator 2.1.0 supports an exact UTC synthetic snapshot origin when regeneration
+is requested; date-only manual publications remain supported. Neither path renews
+old stock by merely changing publication time.
+
+Workspace, new-case and case assessment, chat and manual what-if admission use the
+verified selected snapshot regardless of its age. Original dates are not shifted
+to today. Integrity failures still stop access; explicit historical mode remains
+read-only and is never a hidden fallback. Historic cases and saved simulations stay
+pinned to their original sources. Pausing F2 does not expire the private serving
+copy, though live delegated Fabric chat still requires active capacity.
+
+### Approved native automatic mode
+
+**Not enabled.** The owner superseded this proposal with manual refresh only.
+This optional capability needs a new explicit cadence/compute approval before use.
+The previously considered design was one native Fabric schedule on the baseline notebook,
+at **04:00 and 16:00 UTC**. The latest operational checkpoint above is authoritative
+for whether it is enabled; source code or a local preview alone is not evidence of
+a running schedule. The full notebook's automatic mode derives its observation date
+and timestamp at execution time, so it cannot replay a stale date parameter.
+Reproducible quantities can remain identical within the same UTC day; a new
+generation timestamp is not evidence of a change in real medicine availability.
+
+Before promotion, the notebook persists and checks every baseline Delta table,
+refreshes SQL endpoint metadata without recreating tables, and queries SQL counts
+for the exact new release in every baseline table plus each medicine's stock and
+daily demand. A `NotRun` metadata result is not proof of freshness: it requires
+a successful sync timestamp after generation began, no error, and those same
+independent SQL checks. Failed/unknown/missing/duplicate responses stop publication.
+Only then does it verify the immutable private serving
+payload and conditionally switch the latest pointer. A pre-promotion failure leaves
+the previous pointer unchanged. It never substitutes partial, local or hypothetical
+results. A refresh uses the existing capacity-owner state to avoid overlapping
+manual scenarios, records completed/failed/skipped outcomes, and has a one-hour
+Spark cancellation watchdog plus bounded HTTP operations. Platform cancellation
+failure still requires operator reconciliation; these are not hard spending caps.
+
+The schedule never calls ARM resume/scale/pause. A user-paused capacity is not
+automatically resumed. A pre-existing active chat capacity remains running.
+The initial publisher uses `-AutomaticRefresh -PreserveActiveCapacity -ExistingOnly`
+under a current source-bound release approval; its default manual behaviour is
+unchanged. An enabled native schedule must be disabled in an approved maintenance
+window before replacing its notebook definition.
+
+`C:\src\supplyguard-copilot\scripts\Set-FabricRefreshSchedule.ps1` refuses duplicate
+schedules and requires current publication and bounded-scenario acceptance evidence.
+It writes the verified ID/configuration to
+`C:\src\supplyguard-copilot\.artifacts\fabric\refresh-schedule.json`.
+If separately enabled in the future, revoke automatic refresh without pausing chat:
+
+```powershell
+$schedule = Get-Content C:\src\supplyguard-copilot\.artifacts\fabric\refresh-schedule.json -Raw | ConvertFrom-Json
+& C:\src\supplyguard-copilot\scripts\Set-FabricRefreshSchedule.ps1 -ScheduleId $schedule.scheduleId -Disable -Execute
+```
+
+Disabling a schedule does not cancel a running job. Inspect that exact job and
+its ownership record before cancellation/reconciliation; never stop unrelated work.
+No custom email or Teams destination is configured. Use Fabric Monitor and the
+application's source/freshness status to inspect failures. Native Fabric schedules
+can auto-disable after repeated failures and expire when their owner has not signed
+into Fabric for 90 consecutive days. The native schedule runs independently of
+this desktop/chat, but it does not remove those platform identity constraints.
+See [job scheduling](https://learn.microsoft.com/fabric/fundamentals/job-scheduler)
+and [SQL metadata sync](https://learn.microsoft.com/fabric/data-engineering/sql-analytics-endpoint-metadata-sync).
 
 For a deliberate paid refresh, use PowerShell 7 in the correct tenant-native
 Azure CLI profile and verify the subscription/directory first. This example
@@ -134,16 +315,25 @@ az account show --query '{subscription:id,tenant:tenantId,user:user.name}' -o js
 & C:\src\supplyguard-copilot\scripts\Publish-FabricScenario.ps1 `
   -Administrator 'sagoudie@MngEnvMCAP246494.onmicrosoft.com' `
   -PublisherObjectId 'cdc201d6-d8e1-4293-8048-3ffd1462131c' `
-  -Resume -Execute -CapacityBillingVerified
+  -Resume -Execute -CapacityBillingVerified `
+  -AutomaticRefresh -PreserveActiveCapacity -ExistingOnly
 ```
 
-The default `AsOf` is the current UTC date. Confirm optional billing switches
+`-AutomaticRefresh` here selects the actual generation timestamp; it does not
+create a schedule. Without it, default `AsOf` is the current UTC date.
+Confirm optional billing switches
 are still off before asserting `-CapacityBillingVerified`. `-Resume` operates
 on the existing scoped F2 and does not reapply infrastructure. The validated
-runner pilots before full publication, records evidence and pauses in `finally`;
-confirm its final paused state. Running it incurs active F2 usage. Do not add
+runner pilots before full publication and records evidence.
+`-PreserveActiveCapacity` leaves already-active shared chat capacity running;
+capacity genuinely resumed by the publisher retains owned cleanup.
+Confirm the appropriate final state. Running it incurs active F2 usage. Do not add
 a recurring paid schedule or increase capacity without a separate cost decision.
-The application picks up a valid new pointer without a Web redeployment.
+Execution also requires the **current first phase** in the deployment plan to be
+`Validated` and contain `Publication source hash: <exact combined generator hash>`.
+A historical validated phase cannot authorise changed generator/notebook bytes.
+Once a compatible reader is deployed, the application picks up a valid new pointer
+without another Web redeployment.
 Paused capacity retains storage charges and may settle outstanding smoothed
 consumption; it is not a zero-cost shutdown.
 
