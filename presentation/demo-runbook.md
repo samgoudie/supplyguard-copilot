@@ -14,7 +14,32 @@ and a persistent chapter rail. Its content, illustrations and code are original;
 system fonts and embedded vectors keep the page self-contained. The RMG HTML
 remains the inspiration for grouped product cards, colour-coded animated
 connections and path highlighting. There are no RMG components or alternative
-"Option A/B" architectures. The presentation starts at **00 / Overview**, with
+"Option A/B" architectures. Three business-context chapters open the presentation:
+
+1. **01 / Why this matters**: fragmented shortage signals, the time needed to
+   assess and respond, and the stakes for treatment continuity and public trust.
+2. **02 / Today's process**: receive notifications, assess impact, coordinate
+   supply and allocation, then communicate and report.
+3. **03 / What success looks like**: earlier detection, faster alternatives,
+   consistent decisions and an accountable response.
+
+These are grounded in the supplied Case Study 10, read from
+`C:\Users\sagoudie\.copilot\repos\copilot-worktrees\supplyguard-copilot\samgoudie-verbose-sniffle\usecase.md`.
+That source was present in the other chat's checkout, not this checkout at the
+time of editing. It is an authoring reference, not a runtime dependency.
+The current-state narrative is a case-study scenario, not an observed assessment
+of agency operations. The **6-8 weeks earlier** detection goal is visibly a target,
+not a measured result or a claim based on the forecast horizon. Clinical
+validation, real procurement and reporting compliance are not claimed for the
+prototype. It still uses generated data and simulated actions.
+
+Each opening chapter has an original vector illustration and selectable points
+that highlight the matching part of the visual and reveal further explanation.
+They use the existing staggered entrances, motion controls and chapter slider;
+nothing advances automatically. Keyboard users can activate each point with
+Enter/Space without the chapter shortcuts intercepting its arrow keys.
+
+**Explore the app** leads into **04 / Overview**, with
 an original, luminous infinity-shaped story map inspired by the lifecycle
 composition on Ubiquitous Innovation slide 9. A centred, width-capped composition
 keeps the loop's natural 5:2 proportions and fits above the chapter slider rather
@@ -31,11 +56,11 @@ human control, traceability and the connected application. Fact-chat and news
 are dashed and marked as potential, unconnected experiences here as well as in
 their scenes. Narrow or short browser windows turn the map into a connected vertical
 journey so the business summaries remain readable.
-Choose a topic or **Start the story** to continue. The existing stages retain
-their **01-08** numbering and **Previous / Next chapter** controls: prepare the
+Choose a topic or **Follow the process** to continue. The existing eight stages
+now occupy chapters **05-12**, with **Previous / Next chapter** controls: prepare the
 forecast upstream, sign in and review an automatically flagged warning, ask about source facts, explore external news, investigate
 supplier options, review/approve, simulate/retain the outcome, then reveal the
-whole application. **Start again** returns to the overview.
+whole application. **Start again** returns to the opening business challenge.
 
 An original, low-contrast space-like background uses softly glowing stars at
 three depths and faint nebula washes. Particles drift in mixed horizontal and
@@ -51,17 +76,17 @@ paused shows its complete, still visual; resuming restores its motion.
 Reduced-motion preferences stop animation automatically; hidden browser tabs
 also pause the background and data flows.
 
-The bottom chapter slider uses full business-topic labels and can jump to 00
-or any of the eight scenes. Scroll or swipe the strip, or use its earlier/later
+The bottom chapter slider uses full business-topic labels and can jump to any
+of the twelve chapters. Scroll or swipe the strip, or use its earlier/later
 arrows to reveal more chapters. Selecting a chapter keeps it in view; resizing
 recentres the selection. Reduced motion and manual pause disable smooth sliding.
 On phones and portrait tablets it sits above Previous/Next; wider landscape
 screens keep a single row. The slider remains available at every screen size. The
-**Overview** button beside the chapter count returns to 00 on every screen size.
+**Overview** button beside the chapter count returns to chapter 04 on every screen size.
 Left/right arrow
 keys move through the story; they do not intercept typing or forecast-step
 controls. Navigation returns to the top of the selected scene. Narrow screens
-retain Previous/Next and the chapter count without squeezing all nine chapters
+retain Previous/Next and the chapter count without squeezing all twelve chapters
 into the footer. **Full screen** enters presentation mode when supported;
 Escape or **Exit full screen** returns to the browser. Scene transitions and flow
 animation respect reduced-motion preferences. Chapters never advance automatically.
@@ -83,7 +108,7 @@ The classic page changes only its header navigation; its original layout and
 story remain intact. All versions work offline. Keep the primary and classic
 files together for two-way navigation; keep the original file for a clean rollback.
 
-Chapter 01 distinguishes automated detection from generative AI. The Fabric
+Chapter 05 distinguishes automated detection from generative AI. The Fabric
 notebook calculates demand and projected stock when explicitly run, then
 publishes a serving release. On loading that forecast, the dashboard
 automatically identifies the first projected stock balance at or below zero and
@@ -92,7 +117,7 @@ than calculating them. There is no recurring refresh, continuous AI monitor,
 automatic case creation or notification service. Forecast preparation precedes
 sign-in; the dashboard warning is derived on load.
 
-Chapter 01 includes four selectable explanations with annotated graphics:
+Chapter 05 includes four selectable explanations with annotated graphics:
 read past usage, estimate future need, balance stock against assumed
 replenishment, and flag the first projected shortfall. These explain the actual
 seasonal/recent-demand approach and stock-balance calculation in plain English,

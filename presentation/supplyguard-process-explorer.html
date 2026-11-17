@@ -79,6 +79,8 @@ body:has(.story.introduction) > footer { display: none; }
 .story.introduction .story-main { min-height: min(460px, 52svh); gap: 6%; padding-top: 8px; }
 .story.introduction .story-copy h2 { font-size: clamp(38px, 4.1vw, 62px); max-width: 19ch; }
 .story.introduction .chapter-lifecycle { display: none; }
+.story.introduction .story-visual { padding: 8px 0; }
+.story.introduction .context-image svg { max-height: 300px; }
 .story.introduction .context-image figcaption { max-width: none; }
 .business-context { margin-top: 8px; border-top: 1px solid var(--border); padding-top: 18px; }
 .business-points { display: grid; grid-template-columns: repeat(var(--point-count), minmax(0, 1fr)); gap: 12px; }
@@ -322,6 +324,17 @@ footer a { color: var(--green); }
   .product { padding: 14px; }
   .product-title { font-size: 17px; }
   .activities { font-size: 12px; }
+}
+@media (min-width: 851px) and (max-height: 850px) {
+  body:has(.story.introduction) header { padding-top: 12px; }
+  body:has(.story.introduction) main { padding-top: 12px; padding-bottom: 12px; }
+  .story.introduction .story-main { min-height: 0; padding: 4px 0 12px; }
+  .story.introduction .story-copy h2 { font-size: clamp(36px, 3.8vw, 54px); margin: 10px 0 14px; }
+  .story.introduction #story-description { font-size: 14px; }
+  .story.introduction .story-value { margin-top: 14px; font-size: 12px; }
+  .story.introduction .context-image svg { max-height: 250px; }
+  .business-context { padding-top: 12px; }
+  .business-explanation { min-height: 64px; padding-top: 12px; }
 }
 @media (max-width: 850px) {
   :root { --story-navigation-height: 158px; }
@@ -1378,7 +1391,7 @@ footer a { color: var(--green); }
   }
   function selectBusinessPoint(index) {
     const point = story[storyStep].points[index];
-    document.getElementById("business-detail-title").textContent = `${point.title}.`;
+    document.getElementById("business-detail-title").textContent = `${point.title}. `;
     document.getElementById("business-detail-copy").textContent = point.detail;
     document.querySelectorAll("[data-business-choice]").forEach(button => {
       button.setAttribute("aria-pressed", String(Number(button.dataset.businessChoice) === index));
@@ -1423,7 +1436,7 @@ footer a { color: var(--green); }
     document.getElementById("story-rail").style.transform = `scaleX(${storyStep / (story.length - 1)})`;
     document.getElementById("story-previous").disabled = storyStep === 0;
     const next = document.getElementById("story-next");
-    next.textContent = storyStep === overviewStep - 1 ? "Explore SupplyGuard" : overview ? "Follow the process" : final ? "Start again" : storyStep === story.length - 2 ? "See it all" : "Next chapter";
+    next.textContent = storyStep === overviewStep - 1 ? "Explore the app" : overview ? "Follow the process" : final ? "Start again" : storyStep === story.length - 2 ? "See it all" : "Next chapter";
     next.setAttribute("aria-label", final ? "Start again from the business challenge" : `Next: ${story[storyStep + 1].topic || story[storyStep + 1].chapter}`);
     if ((storyStep === 0 && document.activeElement === document.getElementById("story-previous")) || (overview && document.activeElement === overviewButton)) next.focus();
     document.getElementById("story").classList.toggle("final", final);
