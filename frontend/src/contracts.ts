@@ -58,20 +58,29 @@ export interface ChatTurn {
 
 export interface ChatConfiguration {
   available: boolean;
-  mode: 'replay' | 'notConnected';
+  mode: 'replay' | 'fabric' | 'notConnected';
   notice: string;
+  loginRequired?: boolean;
   maxMessages: number;
   maxMessageLength: number;
   prompts: { label: string; question: string; requiresMedicine: boolean }[];
 }
 
 export interface ChatAnswer {
-  mode: 'replay';
+  mode: 'replay' | 'fabric';
   supported: boolean;
   answer: string;
   medicineId: string | null;
   dataAsOf: string;
   sources: { id: string; label: string; detail: string; asOf: string }[];
+}
+
+export interface ResearchAnswer {
+  query: string;
+  publisher: string;
+  retrievedAt: string;
+  totalMatches: number;
+  articles: { title: string; summary: string; url: string; publishedAt: string }[];
 }
 
 export interface ScenarioParameters {

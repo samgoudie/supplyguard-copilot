@@ -1,5 +1,67 @@
 # Fabric analytical data
 
+## Read-only data agent and regulator research
+
+The application implementation now supports a separately published Fabric data agent;
+**hosted acceptance is pending**. It does not replace the five workflow specialists,
+the deterministic inventory/case rules or the private Blob serving copy.
+The agent queries its approved Lakehouse using the caller's delegated identity over
+MCP. Runtime permissions are `DataAgent.Read.All` and `DataAgent.Execute.All`, not
+ReadWrite/Reshare or an administrator's shared credential. Existing allowed-user and
+data-access checks remain. A server-side in-memory token cache may require another
+sign-in after restart; tokens are never returned to the browser.
+Fabric consent is requested separately through the chat's sign-in link; an unavailable
+agent or missing Fabric consent must not prevent ordinary application sign-in.
+
+**16 November deployment result:** The API/frontend is deployed and agent
+`bf7a9c84-6bf5-4be1-a966-fc0ecfb37bf5` is published. Real MCP discovery succeeds,
+but a real question returns "No tables are selected" as a tool error. The source
+contains eight selected tables verified against actual SQL metadata; Fabric's agent
+discovery nevertheless marks them unavailable. The root cause is not established.
+The publisher now refuses that unavailable state rather than treating selection as
+successful integration. Live chat is explicitly disabled, F2 is confirmed paused,
+and both presentation warnings remain. Research works against GOV.UK locally;
+signed-in hosted verification and current baseline freshness remain outstanding.
+No case, approval or baseline-publication action was performed.
+
+After confirming the current Azure CLI directory/profile and obtaining deployment
+approval, install `C:\src\supplyguard-copilot\fabric\requirements-data-agent.txt` in an
+isolated Python environment. Run
+`C:\src\supplyguard-copilot\scripts\Publish-FabricDataAgent.py` with explicit
+`--tenant-id`, `--workspace-id` and `--lakehouse-id`. The supported management SDK
+creates/reuses one dedicated agent, verifies its single Lakehouse reference, configures
+release-filtering/read-only instructions and publishes staging. It refuses to publish
+an empty table selection. Select only `sg_products`, `sg_sites`, `sg_suppliers`,
+`sg_risk_by_site`, `sg_weekly_demand`, `sg_forecast_weekly`,
+`sg_forecast_evaluation` and `sg_supplier_performance`; exclude hypothetical run tables.
+Allow the SQL endpoint to wake and synchronise before initial agent schema discovery.
+If discovery cached an empty tree, the supported
+[agent definition API](https://learn.microsoft.com/rest/api/fabric/articles/item-management/definitions/data-agent-definition)
+can configure the selected schema from actual verified SQL column metadata; never
+invent columns or publish an empty source as connected. Set the returned agent ID as
+`Fabric__DataAgentId` and enable `Chat__Enabled`; configure/consent the two delegated
+permissions on the existing web registration without removing other permissions.
+No new Foundry model deployment is needed.
+
+An active paid F2 or larger capacity, published agent, appropriate user data access and
+Fabric tenant feature/geographic prerequisites are required. Do not silently enable
+tenant-wide processing settings. Paused capacity can still serve the private dashboard
+copy but cannot support live agent queries. Agent questions are pinned to the current
+verified serving release; expired observations still fail closed. Generated answers
+and their dataset context are not independently validated calculations or query citations.
+Site-level forecast aggregates can differ from the dashboard's medicine-level refit.
+
+The separate research tab searches official UK MHRA medicine safety alerts through
+GOV.UK, showing the publisher's descriptions and dated source links, not model-written
+news. Related-medicine/batch/formulation hits require human relevance checks. Neither
+chat nor research can create cases, approve proposals, send messages or update evidence.
+No recurring publication or paid capacity schedule is introduced.
+
+Official references: [data-agent SDK](https://learn.microsoft.com/en-us/fabric/data-science/fabric-data-agent-sdk),
+[data-agent MCP server](https://learn.microsoft.com/en-us/fabric/data-science/data-agent-mcp-server),
+[delegated web-app token acquisition](https://learn.microsoft.com/en-us/entra/identity-platform/scenario-web-app-call-api-app-configuration),
+and [GOV.UK search API](https://docs.publishing.service.gov.uk/apis/search.html).
+
 ## Latest baseline publication - 27 October 2026
 
 The owner approved one fresh current-dated publication and restarting the existing

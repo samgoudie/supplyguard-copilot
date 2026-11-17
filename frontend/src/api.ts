@@ -1,4 +1,4 @@
-import type { ChatAnswer, ChatConfiguration, ChatTurn, SupplyCase, Workspace, ScenarioConfiguration, ScenarioParameters, ScenarioRun, ScenarioResult } from './contracts';
+import type { ChatAnswer, ChatConfiguration, ChatTurn, ResearchAnswer, SupplyCase, Workspace, ScenarioConfiguration, ScenarioParameters, ScenarioRun, ScenarioResult } from './contracts';
 
 async function request<T>(path: string, body?: object, signal?: AbortSignal): Promise<T> {
   const response = await fetch(path, {
@@ -27,6 +27,8 @@ export const startScenarioRun = (parameters: ScenarioParameters) => request<Scen
 export const cancelScenarioRun = (id: string) => request<{ status: string }>(`/api/scenario-runs/${encodeURIComponent(id)}/cancel`, {});
 export const getScenarioResult = (id: string, signal?: AbortSignal) => request<ScenarioResult>(`/api/scenario-runs/${encodeURIComponent(id)}/result`, undefined, signal);
 export const getChatConfiguration = (signal?: AbortSignal) => request<ChatConfiguration>('/api/chat', undefined, signal);
+export const researchMedicine = (medicineId: string, signal: AbortSignal) =>
+  request<ResearchAnswer>(`/api/research?medicineId=${encodeURIComponent(medicineId)}`, undefined, signal);
 export const askSupplyChat = (messages: ChatTurn[], medicineId: string | null, signal: AbortSignal) =>
   request<ChatAnswer>('/api/chat', { messages, medicineId }, signal);
 export const createCase = (scenario: string, medicineId?: string, datasetReleaseId?: string | null) =>

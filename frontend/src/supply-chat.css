@@ -56,6 +56,14 @@
 
 .chat-heading h2 { font-size: 20px; letter-spacing: -.5px; }
 .chat-heading .eyebrow { color: var(--accent); }
+.chat-tools { display: flex; gap: 8px; padding: 10px 18px; border-bottom: 1px solid var(--border); }
+.chat-tools button { flex: 1; min-height: 44px; padding: 8px; color: var(--ink); background: var(--surface-soft); border: 1px solid var(--border); border-radius: 8px; }
+.chat-tools button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.research-panel > p, .research-panel form { margin: 12px 0; font-size: 13px; line-height: 1.6; }
+.research-panel select { width: 100%; min-height: 44px; margin: 6px 0 12px; }
+.research-panel .chat-context { padding: 10px 0; }
+.research-panel h4 { font-size: 14px; line-height: 1.5; }
+.research-panel a { color: var(--blue); }
 .chat-close { border: 0; background: none; color: var(--ink); padding: 8px; min-width: 44px; min-height: 44px; }
 
 .chat-notice {

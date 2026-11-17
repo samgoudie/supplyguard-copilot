@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>SupplyGuard | Application and data flow</title>
+<style>
+:root {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: #1b2a3a; background: #f3f5f8;
+  --ink: #1b2a3a; --muted: #4b5968; --paper: #ffffff; --canvas: #f3f5f8; --border: #d6dce4;
+  --green: #0b6e60; --sage: #e2f1ee; --blue: #0768ae; --blue-soft: #e6f1fb;
+  --copper: #805029; --sand: #f7ede0; --purple: #7a3fb8; --purple-soft: #f2eafb;
+}
+* { box-sizing: border-box; }
+body { margin: 0; line-height: 1.5; }
+button, summary { font: inherit; cursor: pointer; touch-action: manipulation; }
+button { min-height: 44px; }
+button:focus-visible, a:focus-visible, summary:focus-visible, main:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+h1, h2, p { margin: 0; }
+a { color: var(--green); text-underline-offset: 3px; }
+[hidden] { display: none !important; }
+.skip { position: absolute; top: -80px; left: 16px; background: white; padding: 12px; z-index: 3; }
+.skip:focus { top: 10px; }
+header { color: var(--ink); max-width: 1540px; margin: auto; padding: 22px 36px 12px; }
+.brand-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 17px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; }
+.shield { width: 30px; height: 36px; }
+.brand small { display: block; font-size: 10px; letter-spacing: .1em; font-weight: 400; color: var(--muted); }
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--green); }
+h1 { font-size: clamp(26px, 2.5vw, 33px); letter-spacing: -.025em; line-height: 1.2; margin: 7px 0 10px; }
+.intro { color: var(--muted); font-size: 14px; max-width: 1000px; }
+main { background: var(--canvas); padding: 16px 28px 32px; }
+.content { max-width: 1468px; margin: auto; }
+.control { border: 1px solid #789194; border-radius: 7px; background: var(--paper); color: var(--ink);
+  font-size: 13px; font-weight: 600; padding: 8px 14px; white-space: nowrap; }
+.control:hover { background: var(--sage); }
+.control:disabled { cursor: default; }
+.story { margin: 14px 8px 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); overflow: hidden; }
+.story-main { display: grid; grid-template-columns: 1fr 1.15fr; min-height: 330px; }
+.story-copy { padding: 25px; }
+.story-eyebrow { color: var(--green); font-size: 11px; font-weight: 750; letter-spacing: .1em; text-transform: uppercase; }
+.story-copy h2 { font-size: 25px; letter-spacing: -.025em; line-height: 1.2; margin: 8px 0 12px; max-width: 24ch; }
+#story-description { font-size: 14px; color: var(--muted); }
+.story-value { border-left: 3px solid var(--green); padding-left: 12px; margin-top: 18px; font-size: 13px; color: var(--ink); }
+.story-value strong { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 3px; }
+.ai-contribution { margin-top: 16px; padding: 12px 14px; border-radius: 7px; background: var(--purple-soft); font-size: 13px; }
+.ai-contribution strong { display: block; color: var(--purple); margin-bottom: 4px; }
+.ai-contribution p { color: var(--muted); }
+.story-visual { padding: 25px; background: #f7f9fb; border-left: 1px solid var(--border); min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.story.final .story-main { grid-template-columns: 1.6fr 1fr; min-height: 0; }
+.story.final .story-copy { padding: 20px 25px; }
+.story.final .story-copy h2 { max-width: none; }
+.story.final .story-value { display: none; }
+.story.final .story-visual { padding: 14px 20px; }
+.story.final .visual-label { display: none; }
+.illustration-library { position: absolute; width: 0; height: 0; overflow: hidden; }
+.context-image { margin: 0 0 14px; }
+.context-image svg { display: block; width: 100%; height: auto; max-height: 195px; border-radius: 10px; background: var(--sage); }
+.context-image figcaption { margin-top: 6px; font-size: 12px; color: var(--muted); }
+.context-image figcaption small { display: block; font-size: 10px; margin-top: 2px; }
+.forecast-heading { font-size: 14px; margin: 0; }
+.forecast-controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+.forecast-controls button { border: 1px solid var(--border); border-radius: 6px; background: var(--paper); padding: 8px; color: var(--muted); text-align: left; font-size: 12px; }
+.forecast-controls button span { display: block; font-size: 11px; font-weight: 750; margin-bottom: 3px; }
+.forecast-controls button[aria-pressed="true"] { border-color: var(--green); color: var(--green); background: var(--sage); box-shadow: inset 0 3px var(--green); }
+.forecast-controls button:hover { border-color: var(--green); }
+.forecast-explanation { padding: 12px 14px; background: var(--paper); border: 1px solid var(--border); border-radius: 7px; }
+.forecast-explanation h4 { margin: 0 0 5px; font-size: 14px; color: var(--green); }
+.forecast-explanation p { font-size: 13px; color: var(--muted); }
+.forecast-chart { width: 100%; height: auto; display: block; margin-top: 9px; }
+.forecast-chart text { font-family: "Segoe UI", sans-serif; font-size: 12px; fill: var(--muted); }
+.forecast-chart .chart-label { font-weight: 700; fill: var(--ink); }
+.forecast-example { font-size: 11px; color: var(--copper); }
+.research-question { padding: 14px; background: var(--blue-soft); border-radius: 10px 10px 0 10px; font-size: 15px; color: var(--ink); margin-bottom: 12px; }
+.research-answer { padding: 14px; border: 1px dashed var(--purple); border-radius: 10px; font-size: 13px; color: var(--muted); background: white; }
+.research-answer strong { display: block; color: var(--purple); margin-bottom: 7px; }
+.source-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.source-tags span { border: 1px solid var(--border); border-radius: 4px; padding: 4px 7px; font-size: 11px; background: white; }
+.story-rail { height: 4px; background: #e6ebef; }
+.story-rail span { display: block; height: 100%; background: var(--green); }
+.visual-label { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 11px; color: var(--muted); margin-bottom: 12px; }
+.visual-label strong { color: var(--ink); }
+.scene { display: grid; gap: 10px; }
+.scene-card { border: 1px solid var(--border); border-radius: 8px; background: white; padding: 12px 14px; color: var(--muted); font-size: 12px; }
+.scene-card strong { display: block; font-size: 14px; color: var(--ink); margin: 3px 0; }
+.scene-card.active { border-color: var(--green); background: var(--sage); box-shadow: inset 3px 0 var(--green); }
+.scene-label { font-size: 10px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--green); }
+.scene-pill { display: inline-block; font-size: 10px; font-weight: 700; border: 1px solid currentColor; border-radius: 4px; padding: 1px 5px; margin-top: 6px; color: var(--copper); }
+.scene-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 7px; }
+.scene-pair > span { display: block; padding: 10px; background: #ffffffb3; border: 1px solid var(--border); border-radius: 5px; font-size: 13px; color: var(--muted); }
+.scene-pair b { display: block; color: var(--ink); font-size: 12px; }
+.mini-chart { width: 100%; height: 85px; display: block; margin-top: 6px; }
+.story-navigation { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 13px 20px; border-top: 1px solid var(--border); }
+.story-navigation p { font-size: 12px; color: var(--muted); }
+.story-navigation strong { display: block; color: var(--ink); font-size: 13px; }
+.story-navigation .control:disabled { opacity: .5; }
+.architecture-heading { display: flex; align-items: baseline; gap: 8px 20px; flex-wrap: wrap; margin: 0 8px 12px; }
+.architecture-heading h2 { font-size: 15px; }
+.architecture-heading p { font-size: 12px; color: var(--muted); }
+.journey { position: relative; isolation: isolate; padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); box-shadow: 0 6px 20px #0b1f3308; }
+.runtime, .foundation { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 52px; }
+.product { --tone: var(--blue); --tint: var(--blue-soft); position: relative; width: 100%; min-width: 0; min-height: 222px;
+  text-align: left; padding: 16px; border: 1px solid var(--border); border-left: 4px solid var(--tone); border-radius: 9px;
+  background: var(--paper); color: var(--ink); display: flex; flex-direction: column; align-items: stretch;
+  transition: background-color 160ms, border-color 160ms, box-shadow 160ms, opacity 160ms; }
+.product.data { --tone: var(--green); --tint: var(--sage); }
+.product.ai { --tone: var(--purple); --tint: var(--purple-soft); }
+.product.human { --tone: var(--copper); --tint: var(--sand); }
+.product:hover { background: var(--tint); border-color: var(--tone); }
+.product[aria-expanded="true"] { border-color: var(--tone); background: var(--tint); box-shadow: 0 0 0 2px var(--tone); }
+.product-kicker { color: var(--tone); font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: .08em; margin-bottom: 10px; }
+.product-title { font-size: 18px; line-height: 1.2; letter-spacing: -.025em; font-weight: 700; }
+.product-role { font-size: 12px; font-weight: 600; color: var(--tone); margin: 6px 0 12px; }
+.activities { display: grid; gap: 7px; margin-top: auto; font-size: 13px; color: var(--muted); }
+.activities span { display: block; padding-left: 11px; border-left: 2px solid var(--border); }
+.foundation-heading { min-height: 91px; display: flex; flex-direction: column; justify-content: center; align-items: start; gap: 3px; max-width: 24%; }
+.foundation-heading h2 { font-size: 14px; color: var(--green); }
+.foundation-heading p { font-size: 11px; color: var(--muted); }
+.foundation .product { min-height: 215px; }
+.journey.focused .runtime, .journey.focused .foundation { grid-template-columns: repeat(var(--columns), minmax(0, 300px)); justify-content: center; }
+.journey.focused .product { min-height: 155px; }
+.journey.focused .foundation-heading { max-width: none; }
+.stage-flow-note { margin: 10px 8px 14px; color: var(--muted); font-size: 12px; }
+.planned-components { margin: 12px 8px; padding: 14px 16px; border: 1px dashed var(--copper); border-radius: 8px; background: var(--sand); }
+.planned-components h3 { margin: 0 0 9px; font-size: 12px; color: var(--copper); }
+.planned-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.planned-grid article { border: 1px dashed var(--copper); border-radius: 6px; padding: 10px 12px; background: var(--paper); }
+.planned-grid strong { font-size: 14px; display: block; }
+.planned-grid p { font-size: 12px; color: var(--muted); margin-top: 4px; }
+#fabric { background: var(--sage); border: 2px solid var(--green); }
+#ai { background: var(--purple-soft); }
+.connections { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; overflow: visible; }
+.edge-base { fill: none; stroke-width: 1.4; opacity: .25; }
+.edge { fill: none; stroke-width: 2.3; stroke-dasharray: 4 7; animation: flow 1.15s linear infinite; }
+.edge.selected { stroke-width: 3.5; }
+.edge-label { font: 10px "Segoe UI", sans-serif; fill: var(--muted); paint-order: stroke; stroke: var(--paper); stroke-width: 5px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 12px 8px 0; font-size: 11px; color: var(--muted); }
+.legend span { display: flex; gap: 7px; align-items: center; }
+.legend i { width: 22px; border-top: 2px dashed var(--blue); }
+@keyframes flow { to { stroke-dashoffset: -22; } }
+.paused .edge, .motion-blocked .edge, .journey:focus-within .edge { animation-play-state: paused; }
+.tool-loop { margin: 20px 8px 0; padding: 15px 18px; border: 1px solid var(--border); border-left: 4px solid var(--purple);
+  background: var(--paper); border-radius: 8px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px 25px; align-items: center; }
+.tool-loop h2 { font-size: 14px; margin-bottom: 4px; }
+.tool-loop p { font-size: 12px; color: var(--muted); }
+.tool-names { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.tool-names code { font-size: 11px; background: var(--purple-soft); border-radius: 4px; padding: 3px 6px; color: var(--purple); }
+.capabilities { color: var(--green); font-size: 12px; }
+.capabilities strong { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+.outcome { margin: 14px 8px; padding: 12px 16px; border-left: 4px solid var(--copper); border-radius: 6px; background: var(--sand); font-size: 13px; }
+.outcome strong { color: var(--copper); }
+.platform { margin: 0 8px; display: flex; gap: 6px 22px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+.platform b { color: var(--ink); }
+.boundary { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--muted); font-size: 11px; padding: 14px 8px 20px; }
+.boundary strong { color: var(--copper); font-weight: 650; }
+.detail { margin: 0 8px 18px; padding: 22px 24px; border: 1px solid #a7bdc2; border-radius: 10px; background: var(--paper); }
+.detail-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 10px; }
+.detail h2 { font-size: 21px; letter-spacing: -.025em; }
+.detail p { max-width: 1000px; font-size: 14px; color: var(--muted); }
+.detail .guard { margin-top: 12px; color: var(--ink); font-weight: 600; }
+.detail details { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 10px; }
+summary { font-size: 13px; font-weight: 600; min-height: 44px; padding: 10px 0; }
+.technical { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 7px 0; }
+.technical h3 { font-size: 12px; color: var(--ink); margin: 0 0 5px; }
+.technical p, .technical a { font-size: 13px; }
+.sources { margin-top: 14px; font-size: 12px; color: var(--muted); }
+.sources code { display: block; overflow-wrap: anywhere; margin: 5px 0; }
+.extras { margin: 0 8px; border-top: 1px solid var(--border); padding-top: 6px; }
+.extras summary { color: var(--muted); }
+.extra-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; padding: 12px 0; }
+.extra-grid h2 { font-size: 16px; margin-bottom: 7px; }
+.extra-grid p { font-size: 13px; color: var(--muted); max-width: 550px; }
+.extra-grid a { display: inline-block; font-size: 12px; margin-top: 10px; }
+.status { color: var(--copper); font-size: 11px; font-weight: 650; display: block; margin-top: 9px; }
+.flow-table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 12px 0; }
+.flow-table th, .flow-table td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); padding: 8px; overflow-wrap: anywhere; }
+footer { max-width: 1540px; margin: auto; padding: 17px 36px; color: var(--muted); font-size: 11px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; border-top: 1px solid var(--border); }
+footer a { color: var(--green); }
+.error { background: var(--sand); color: var(--ink); padding: 16px; margin-bottom: 20px; border: 1px solid var(--copper); border-radius: 8px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (max-width: 1100px) {
+  .runtime, .foundation { gap: 36px; }
+  .product { padding: 14px; }
+  .product-title { font-size: 17px; }
+  .activities { font-size: 12px; }
+}
+@media (max-width: 850px) {
+  header { padding: 22px 24px 26px; }
+  main { padding: 22px 16px 30px; }
+  .runtime, .foundation { grid-template-columns: 1fr; gap: 42px; }
+  .journey.focused .runtime, .journey.focused .foundation { grid-template-columns: minmax(0, 1fr); }
+  .journey.focused .product { min-height: 0; }
+  .planned-grid { grid-template-columns: 1fr; }
+  .product, .foundation .product { min-height: 0; padding: 18px; }
+  .product-title { font-size: 20px; }
+  .activities { font-size: 13px; gap: 6px; }
+  .foundation-heading { max-width: 100%; min-height: 85px; }
+  .foundation-heading p { font-size: 12px; }
+  .tool-loop, .technical, .extra-grid { grid-template-columns: 1fr; gap: 18px; }
+  .story-main, .story.final .story-main { grid-template-columns: 1fr; }
+  .forecast-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .story-visual { border-left: 0; border-top: 1px solid var(--border); padding: 16px; }
+  .story-copy { padding: 20px; }
+  .story-navigation { padding: 12px; gap: 8px; }
+  .story-navigation p { font-size: 11px; }
+  .scene-pair { grid-template-columns: 1fr; }
+  .detail { padding: 18px; }
+  .control { padding: 8px 10px; }
+  footer { padding: 17px 24px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media print {
+  body, main { background: white; }
+  header, footer, .intro, .eyebrow { color: var(--ink); }
+  .control { display: none; }
+  .product { break-inside: avoid; }
+  .edge { animation: none; }
+}
+</style>
+</head>
+<body>
+<a href="#main" class="skip">Skip to the process</a>
+<svg class="illustration-library" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <symbol id="art-shelves" viewBox="0 0 180 170">
+      <rect x="7" y="6" width="166" height="155" rx="8" fill="#fff" stroke="#a9c5bf" stroke-width="2"/>
+      <path d="M16 57H164M16 108H164M16 158H164" stroke="#789d95" stroke-width="5"/>
+      <g fill="#e2f1ee" stroke="#0b6e60" stroke-width="2">
+        <rect x="24" y="21" width="27" height="33" rx="3"/><rect x="59" y="21" width="27" height="33" rx="3"/><rect x="94" y="21" width="27" height="33" rx="3"/>
+        <rect x="24" y="72" width="27" height="33" rx="3"/><rect x="59" y="72" width="27" height="33" rx="3"/>
+        <rect x="24" y="122" width="27" height="33" rx="3"/><rect x="59" y="122" width="27" height="33" rx="3"/><rect x="94" y="122" width="27" height="33" rx="3"/><rect x="129" y="122" width="27" height="33" rx="3"/>
+      </g>
+      <g stroke="#0b6e60" stroke-width="3"><path d="M30 33H45M65 33H80M100 33H115M30 84H45M65 84H80M30 134H45M65 134H80M100 134H115M135 134H150"/></g>
+      <rect x="99" y="77" width="55" height="22" rx="4" fill="#f7ede0" stroke="#805029" stroke-dasharray="4 3"/>
+    </symbol>
+    <symbol id="art-planner" viewBox="0 0 120 170">
+      <ellipse cx="62" cy="159" rx="47" ry="7" fill="#c6ddd7"/>
+      <path d="M27 150L32 91Q36 70 60 70Q85 70 91 91L98 150Z" fill="#0b6e60"/>
+      <path d="M47 70L60 100L74 70" fill="#fff"/>
+      <circle cx="60" cy="42" r="26" fill="#c79779"/>
+      <path d="M34 42Q28 9 57 9Q91 7 87 46L77 31Q56 38 43 26Z" fill="#324959"/>
+      <rect x="48" y="95" width="25" height="33" rx="3" fill="#fff"/>
+      <path d="M53 103H67M53 110H64" stroke="#0b6e60" stroke-width="3"/>
+      <path d="M33 95L19 130L44 141M88 96L104 128L82 140" fill="none" stroke="#c79779" stroke-width="12" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="art-laptop" viewBox="0 0 220 160">
+      <rect x="20" y="9" width="180" height="126" rx="9" fill="#324959"/>
+      <rect x="28" y="18" width="164" height="108" rx="3" fill="#fff"/>
+      <path d="M28 18H65V126H28Z" fill="#e2f1ee"/>
+      <path d="M36 35H55M36 49H55M36 63H51" stroke="#789d95" stroke-width="4"/>
+      <rect x="76" y="30" width="103" height="18" rx="4" fill="#f7ede0"/>
+      <path d="M82 39H164" stroke="#805029" stroke-width="3"/>
+      <path d="M77 106H178M77 60V106" fill="none" stroke="#d6dce4" stroke-width="2"/>
+      <path d="M80 68L100 73L120 79L140 91L164 104L179 111" fill="none" stroke="#0768ae" stroke-width="3"/>
+      <circle cx="155" cy="99" r="6" fill="#805029"/>
+      <path d="M20 135H200L218 147Q218 154 207 154H12Q2 154 2 147Z" fill="#a9bec9"/>
+      <path d="M85 135H135L130 142H90Z" fill="#78909f"/>
+    </symbol>
+    <symbol id="art-warehouse" viewBox="0 0 180 150">
+      <path d="M9 49L90 9L171 49V141H9Z" fill="#fff" stroke="#789d95" stroke-width="2"/>
+      <path d="M4 50L90 7L176 50" fill="none" stroke="#0b6e60" stroke-width="6" stroke-linejoin="round"/>
+      <rect x="51" y="67" width="78" height="74" fill="#e2f1ee" stroke="#789d95" stroke-width="2"/>
+      <path d="M52 80H128M52 94H128M52 108H128" stroke="#a9c5bf" stroke-width="2"/>
+      <rect x="21" y="68" width="19" height="23" fill="#e6f1fb"/><rect x="141" y="68" width="19" height="23" fill="#e6f1fb"/>
+      <rect x="113" y="112" width="35" height="29" fill="#ddbd93" stroke="#805029" stroke-width="2"/><path d="M130 112V124" stroke="#805029" stroke-width="4"/>
+    </symbol>
+    <symbol id="art-record" viewBox="0 0 130 160">
+      <path d="M15 5H91L119 33V151H15Z" fill="#fff" stroke="#789d95" stroke-width="2"/>
+      <path d="M91 5V33H119" fill="#e2f1ee" stroke="#789d95" stroke-width="2"/>
+      <path d="M30 47H99M30 62H99M30 77H81M30 92H90" stroke="#a9bec9" stroke-width="5"/>
+      <circle cx="88" cy="122" r="22" fill="#e2f1ee" stroke="#0b6e60" stroke-width="2"/>
+      <path d="M77 122L85 130L100 113" fill="none" stroke="#0b6e60" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="illustration-forecast" viewBox="0 0 600 200">
+      <rect width="600" height="200" rx="12" fill="#e2f1ee"/>
+      <use href="#art-shelves" x="22" y="17" width="175" height="167"/>
+      <path d="M206 101H244M235 92L245 101L235 110" fill="none" stroke="#789d95" stroke-width="3"/>
+      <rect x="265" y="19" width="307" height="162" rx="9" fill="#fff" stroke="#a9c5bf"/>
+      <text x="284" y="43" fill="#0b6e60" font-size="14" font-weight="700">A view ahead, not just today's stock</text>
+      <path d="M287 155H549M287 59V155" fill="none" stroke="#a9bec9" stroke-width="2"/>
+      <path d="M290 81L333 86L376 99L419 110L462 137L505 152L544 162" fill="none" stroke="#0768ae" stroke-width="4"/>
+      <path d="M287 127H549" stroke="#805029" stroke-width="2" stroke-dasharray="5 5"/>
+      <circle cx="446" cy="127" r="8" fill="#f7ede0" stroke="#805029" stroke-width="3"/>
+      <text x="461" y="115" fill="#805029" font-size="12" font-weight="700">Possible gap</text>
+    </symbol>
+    <symbol id="illustration-warning" viewBox="0 0 600 200">
+      <rect width="600" height="200" rx="12" fill="#e2f1ee"/>
+      <use href="#art-planner" x="49" y="17" width="119" height="169"/>
+      <use href="#art-laptop" x="218" y="18" width="235" height="171"/>
+      <path d="M175 104H209" stroke="#789d95" stroke-width="3" stroke-dasharray="5 4"/>
+      <circle cx="506" cy="78" r="34" fill="#f7ede0" stroke="#805029" stroke-width="2"/>
+      <path d="M506 59V82M506 92V96" stroke="#805029" stroke-width="5" stroke-linecap="round"/>
+      <text x="477" y="139" fill="#805029" font-size="13" font-weight="700">Review risk</text>
+    </symbol>
+    <symbol id="illustration-facts" viewBox="0 0 600 200">
+      <rect width="600" height="200" rx="12" fill="#f2eafb"/>
+      <use href="#art-planner" x="25" y="18" width="112" height="159"/>
+      <rect x="163" y="32" width="235" height="69" rx="12" fill="#fff" stroke="#a9bec9"/>
+      <path d="M179 101L170 115L203 101" fill="#fff" stroke="#a9bec9"/>
+      <text x="183" y="61" fill="#324959" font-size="15" font-weight="700">Why this warning?</text>
+      <text x="183" y="83" fill="#4b5968" font-size="12">Show me the supporting facts.</text>
+      <use href="#art-record" x="438" y="19" width="122" height="150"/>
+      <path d="M217 139H396" stroke="#7a3fb8" stroke-width="3" stroke-dasharray="6 5"/>
+      <text x="221" y="165" fill="#7a3fb8" font-size="12">Proposed source-grounded conversation</text>
+    </symbol>
+    <symbol id="illustration-news" viewBox="0 0 600 200">
+      <rect width="600" height="200" rx="12" fill="#f7ede0"/>
+      <rect x="33" y="33" width="185" height="135" rx="7" fill="#fff" stroke="#a9bec9"/>
+      <rect x="56" y="20" width="185" height="135" rx="7" fill="#fff" stroke="#a9bec9"/>
+      <text x="75" y="49" fill="#805029" font-size="14" font-weight="700">Supplier notice</text>
+      <path d="M75 68H219M75 83H205M75 98H214M75 113H177" stroke="#a9bec9" stroke-width="5"/>
+      <rect x="290" y="44" width="253" height="111" rx="8" fill="#fff" stroke="#a9bec9"/>
+      <text x="309" y="71" fill="#324959" font-size="14" font-weight="700">Check the original source</text>
+      <text x="309" y="96" fill="#4b5968" font-size="12">Who published it? When?</text>
+      <text x="309" y="118" fill="#4b5968" font-size="12">Does it apply to this medicine?</text>
+      <circle cx="251" cy="125" r="30" fill="#f7ede0" fill-opacity=".7" stroke="#805029" stroke-width="5"/>
+      <path d="M272 147L295 174" stroke="#805029" stroke-width="9" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="illustration-investigate" viewBox="0 0 600 200">
+      <rect width="600" height="200" rx="12" fill="#e2f1ee"/>
+      <use href="#art-warehouse" x="19" y="24" width="172" height="143"/>
+      <use href="#art-laptop" x="220" y="46" width="160" height="116"/>
+      <use href="#art-warehouse" x="408" y="24" width="172" height="143"/>
+      <path d="M198 112H216M384 112H404" stroke="#789d95" stroke-width="3" stroke-dasharray="4 4"/>
+      <circle cx="156" cy="145" r="23" fill="#fff" stroke="#0b6e60" stroke-width="2"/>
+      <path d="M145 145L153 152L168 136" fill="none" stroke="#0b6e60" stroke-width="4"/>
+      <circle cx="556" cy="145" r="23" fill="#fff" stroke="#805029" stroke-width="2"/>
+      <path d="M547 136L565 154M565 136L547 154" stroke="#805029" stroke-width="4"/>
+      <text x="66" y="188" fill="#0b6e60" font-size="12" font-weight="700">Eligible option</text>
+      <text x="454" y="188" fill="#805029" font-size="12" font-weight="700">Excluded option</text>
+    </symbol>
+    <symbol id="illustration-review" viewBox="0 0 600 200">
+      <rect width="600" height="200" rx="12" fill="#f2eafb"/>
+      <use href="#art-planner" x="63" y="18" width="113" height="160"/>
+      <use href="#art-record" x="259" y="16" width="130" height="160"/>
+      <path d="M192 97H242" stroke="#789d95" stroke-width="3"/>
+      <path d="M406 70H541M406 91H522M406 112H536" stroke="#a9bec9" stroke-width="7"/>
+      <text x="407" y="153" fill="#7a3fb8" font-size="14" font-weight="700">A person decides</text>
+    </symbol>
+    <symbol id="illustration-receipt" viewBox="0 0 600 200">
+      <rect width="600" height="200" rx="12" fill="#e2f1ee"/>
+      <rect x="45" y="80" width="141" height="94" rx="5" fill="#fff" stroke="#789d95" stroke-width="2"/>
+      <rect x="37" y="69" width="157" height="27" rx="4" fill="#c6ddd7" stroke="#789d95" stroke-width="2"/>
+      <rect x="92" y="111" width="48" height="18" rx="3" fill="#e2f1ee" stroke="#789d95"/>
+      <use href="#art-record" x="238" y="17" width="130" height="160"/>
+      <rect x="403" y="58" width="157" height="64" rx="7" fill="#f7ede0" stroke="#805029" stroke-width="2"/>
+      <text x="423" y="85" fill="#805029" font-size="16" font-weight="700">SIMULATED</text>
+      <text x="425" y="106" fill="#805029" font-size="12">No order is sent</text>
+      <path d="M191 138H226M377 139H475" stroke="#789d95" stroke-width="3" stroke-dasharray="5 4"/>
+    </symbol>
+    <symbol id="illustration-whole" viewBox="0 0 600 200">
+      <rect width="600" height="200" rx="12" fill="#e2f1ee"/>
+      <use href="#art-shelves" x="12" y="25" width="145" height="137"/>
+      <use href="#art-laptop" x="211" y="30" width="189" height="138"/>
+      <use href="#art-planner" x="465" y="20" width="110" height="156"/>
+      <path d="M165 101H203M406 101H456" stroke="#789d95" stroke-width="3" stroke-dasharray="5 4"/>
+    </symbol>
+  </defs>
+</svg>
+<header>
+  <div class="brand-row">
+    <div class="brand">
+      <svg class="shield" viewBox="0 0 38 44" aria-hidden="true">
+        <defs><clipPath id="shield"><path d="M2 2H36V24Q36 34 19 42Q2 34 2 24Z"/></clipPath></defs>
+        <g clip-path="url(#shield)"><path fill="#ba3039" d="M0 0H38V44H0Z"/><path fill="#fff" d="M10 0H19V44H10ZM0 13H38V22H0Z"/><path fill="#173e65" d="M12 0H17V44H12ZM0 15H38V20H0Z"/></g>
+        <path d="M2 2H36V24Q36 34 19 42Q2 34 2 24Z" fill="none" stroke="#bfd0d8"/>
+      </svg>
+      <div>Supply guard<small>POWERED BY COPILOT</small></div>
+    </div>
+  </div>
+  <p class="eyebrow">SupplyGuard Copilot / the business story</p>
+  <h1>From a shortage warning to a human-approved plan</h1>
+  <p class="intro">Start with automated forecasting, then follow the planner from sign-in to an accountable decision. See the parts in use at each step, then the whole application at the end.</p>
+</header>
+<main id="main" tabindex="-1">
+  <div class="content">
+    <div id="error" class="error" role="alert" hidden></div>
+    <noscript><p class="error">Enable JavaScript to step through the story. This is a presentation, not a connected application.</p></noscript>
+    <section class="story" id="story" aria-labelledby="story-title">
+      <div class="story-main">
+        <div class="story-copy">
+          <div role="status" aria-atomic="true">
+            <p class="story-eyebrow" id="story-eyebrow"></p>
+            <h2 id="story-title"></h2>
+            <p id="story-description"></p>
+          </div>
+          <div class="story-value"><strong>Why it matters</strong><span id="story-value"></span></div>
+          <aside class="ai-contribution" aria-labelledby="ai-contribution-title"><strong id="ai-contribution-title"></strong><p id="ai-contribution-copy"></p></aside>
+        </div>
+        <div class="story-visual" id="story-visual">
+          <div class="visual-label"><strong id="visual-title">Planner experience</strong></div>
+          <figure class="context-image">
+            <svg viewBox="0 0 600 200" role="img" aria-labelledby="context-art-title"><title id="context-art-title"></title><use id="context-art" href="#illustration-forecast"/></svg>
+            <figcaption><span id="context-art-caption"></span><small>Concept illustration</small></figcaption>
+          </figure>
+          <div class="scene" data-scene="forecast">
+            <h3 class="forecast-heading">How the prediction is built <span class="forecast-example">/ select each step</span></h3>
+            <div class="forecast-controls" role="group" aria-label="Explore the shortage calculation">
+              <button type="button" data-forecast="0" aria-pressed="true" aria-controls="forecast-explanation"><span>01</span>Read past usage</button>
+              <button type="button" data-forecast="1" aria-pressed="false" aria-controls="forecast-explanation"><span>02</span>Estimate future need</button>
+              <button type="button" data-forecast="2" aria-pressed="false" aria-controls="forecast-explanation"><span>03</span>Balance the stock</button>
+              <button type="button" data-forecast="3" aria-pressed="false" aria-controls="forecast-explanation"><span>04</span>Flag the gap</button>
+            </div>
+            <div class="forecast-explanation" id="forecast-explanation">
+              <div role="status" aria-atomic="true"><h4 id="forecast-detail-title"></h4><p id="forecast-detail-copy"></p></div>
+              <svg class="forecast-chart" viewBox="0 0 520 132" role="img" aria-labelledby="forecast-chart-title">
+                <title id="forecast-chart-title"></title>
+                <g data-forecast-art="0">
+                  <rect x="58" y="18" width="89" height="80" rx="5" fill="#e6f1fb"/><rect x="365" y="18" width="111" height="80" rx="5" fill="#e2f1ee"/>
+                  <path d="M28 98H494" stroke="#a9bec9"/>
+                  <path d="M30 78L60 65L90 43L120 39L150 57L180 78L210 88L240 81L270 59L300 43L330 45L360 64L390 58L420 35L450 30L480 42" fill="none" stroke="#0768ae" stroke-width="3"/>
+                  <text x="64" y="120">Earlier seasonal pattern</text><text x="370" y="120">Recent demand</text>
+                </g>
+                <g data-forecast-art="1" hidden>
+                  <path d="M28 98H494M220 17V104" fill="none" stroke="#a9bec9" stroke-dasharray="4 4"/>
+                  <path d="M30 82L68 62L106 73L144 45L182 54L220 39" fill="none" stroke="#0768ae" stroke-width="3"/>
+                  <path d="M220 39L258 31L296 40L334 52L372 44L410 33L448 37L488 49" fill="none" stroke="#7a3fb8" stroke-width="3" stroke-dasharray="6 4"/>
+                  <text x="35" y="120">Observed usage</text><text x="266" y="120">Estimated future usage / 26 weeks</text>
+                </g>
+                <g data-forecast-art="2" hidden>
+                  <rect x="19" y="27" width="108" height="61" rx="6" fill="#e2f1ee"/><rect x="151" y="27" width="108" height="61" rx="6" fill="#e6f1fb"/>
+                  <rect x="283" y="27" width="108" height="61" rx="6" fill="#f2eafb"/><rect x="415" y="27" width="87" height="61" rx="6" fill="#f7ede0"/>
+                  <text x="34" y="52" class="chart-label">Stock now</text><text x="164" y="52" class="chart-label">Assumed</text><text x="164" y="71">deliveries</text>
+                  <text x="297" y="52" class="chart-label">Expected</text><text x="297" y="71">usage</text><text x="428" y="52" class="chart-label">Future</text><text x="428" y="71">balance</text>
+                  <text x="133" y="61" class="chart-label">+</text><text x="266" y="61" class="chart-label">-</text><text x="398" y="61" class="chart-label">=</text>
+                  <text x="66" y="115">Repeat week by week. Delivery assumptions are not guarantees.</text>
+                </g>
+                <g data-forecast-art="3" hidden>
+                  <path d="M28 76H494" stroke="#805029" stroke-width="2" stroke-dasharray="5 4"/>
+                  <path d="M30 19L95 27L160 37L225 55L290 76L355 91L420 104L488 112" fill="none" stroke="#0768ae" stroke-width="3"/>
+                  <circle cx="290" cy="76" r="8" fill="#f7ede0" stroke="#805029" stroke-width="3"/>
+                  <text x="316" y="43" class="chart-label">First projected shortfall</text><path d="M310 46L294 65" stroke="#805029" stroke-width="2"/>
+                  <text x="31" y="68">Zero available balance</text><text x="31" y="126">Today</text><text x="420" y="126">Future weeks</text>
+                </g>
+              </svg>
+            </div>
+            <p class="forecast-example">Conceptual shapes, not measured data. A warning is not a guaranteed shortage.</p>
+          </div>
+          <div class="scene" data-scene="warning">
+            <div class="scene-card active"><span class="scene-label">Sign in / supply dashboard</span><strong>Medicine A / system-flagged potential shortage</strong>The warning is calculated from the loaded forecast, not entered by the planner.
+              <svg class="mini-chart" viewBox="0 0 300 45" role="img" aria-label="Illustrative stock projection falling below a dashed zero-balance line; no measured values."><path d="M5 25H295" stroke="#805029" stroke-dasharray="4 4"/><path d="M5 4L65 8L125 15L185 22L245 34L295 40" fill="none" stroke="#0768ae" stroke-width="3"/></svg>
+              <span class="scene-pill">Generated observations / no real availability claim</span>
+            </div>
+          </div>
+          <div class="scene" data-scene="facts" hidden>
+            <div class="research-question">"Why is Medicine A at risk, and which facts support that warning?"</div>
+            <div class="research-answer"><strong>Intended grounded-answer experience</strong>Explain the stock position, demand assumptions and planned deliveries, with references to the source dataset.
+              <div class="source-tags"><span>Stock evidence</span><span>Demand history</span><span>Data release + observation time</span></div>
+            </div>
+            <span class="scene-pill">Live conversational data agent is not connected</span>
+          </div>
+          <div class="scene" data-scene="news" hidden>
+            <div class="research-question">"Are there recent supplier announcements or news reports relevant to this shortage?"</div>
+            <div class="research-answer"><strong>Proposed research result / no articles fetched</strong>A connected search tool could return source-linked findings for the planner to inspect.
+              <div class="source-tags"><span>Publisher + source link</span><span>Publication time</span><span>Retrieval time</span><span>Relevance + uncertainty</span></div>
+            </div>
+            <span class="scene-pill">Not implemented / no real-time news feed today</span>
+          </div>
+          <div class="scene" data-scene="investigate" hidden>
+            <div class="scene-card active"><span class="scene-label">Explicit case investigation</span><strong>AI requests supplier facts; code checks suitability</strong>
+              <div class="scene-pair"><span><b>Supplier A / eligible</b>Matching product; fresh evidence.</span><span><b>Supplier B / excluded</b>Incompatible formulation.</span></div>
+            </div>
+            <div class="source-tags"><span>Pinned case source</span><span>Read-only tool calls</span><span>Checked allocation</span></div>
+          </div>
+          <div class="scene" data-scene="review" hidden>
+            <div class="scene-card active"><span class="scene-label">Human review</span><strong>Proposal V1 / evidence from Release R1</strong>Inspect supplier suitability, allocation and English/Norwegian drafts.</div>
+            <div class="scene-pair"><span><b>Approve this proposal</b>Decision binds its version and evidence.</span><span><b>Reject or let it expire</b>No permission to execute.</span></div>
+            <span class="scene-pill">Illustration only / these are not action buttons</span>
+          </div>
+          <div class="scene" data-scene="receipt" hidden>
+            <div class="scene-card active"><span class="scene-label">Simulated outcome</span><strong>One receipt. A traceable decision.</strong>Approval is rechecked before a separate simulated execution is recorded.</div>
+            <div class="source-tags"><span>Proposal version</span><span>Evidence reference</span><span>Reviewer decision</span><span>Simulated receipt</span></div>
+            <span class="scene-pill">No order, stock transfer or message is sent</span>
+          </div>
+        </div>
+      </div>
+      <div class="story-navigation">
+        <button type="button" class="control" id="story-previous" aria-label="Previous story step">Previous</button>
+        <p><strong id="story-progress"></strong><span id="story-hint">The full application appears at the end.</span></p>
+        <button type="button" class="control" id="story-next" aria-label="Next story step">Next step</button>
+      </div>
+      <div class="story-rail" aria-hidden="true"><span id="story-rail"></span></div>
+    </section>
+    <div id="architecture">
+    <div class="architecture-heading"><div><h2 id="architecture-title">Parts in use at this stage</h2><p id="architecture-hint">Only the relevant products are shown. Select a card for details.</p></div><button type="button" class="control" id="motion" aria-pressed="false">Pause flow</button></div>
+    <section class="journey" id="journey" aria-label="User request and supporting Azure products">
+      <svg class="connections" id="connections" aria-hidden="true"></svg>
+      <div class="runtime">
+        <button type="button" class="product human" id="user" aria-expanded="false" aria-controls="detail">
+          <span class="product-kicker">01 / Interact</span><span class="product-title">End user</span><span class="product-role">Browser / web interface</span>
+          <span class="activities"><span>Select a medicine and inspect its forecast</span><span>Start a shortage investigation</span><span>Review and approve or reject the plan</span></span>
+        </button>
+        <button type="button" class="product" id="web" aria-expanded="false" aria-controls="detail">
+          <span class="product-kicker">02 / Serve &amp; control</span><span class="product-title">Azure App Service</span><span class="product-role">React UI + ASP.NET Core API</span>
+          <span class="activities"><span>Check identity and source freshness</span><span>Create a release-bound case</span><span>Validate and return the proposal</span></span>
+        </button>
+        <button type="button" class="product" id="workflow" aria-expanded="false" aria-controls="detail">
+          <span class="product-kicker">03 / Coordinate</span><span class="product-title">Azure Functions</span><span class="product-role">Durable workflow + activities</span>
+          <span class="activities"><span>Run the investigation activity</span><span>Execute authorised supplier tools</span><span>Wait for a decision or expiry</span></span>
+        </button>
+        <button type="button" class="product ai" id="ai" aria-expanded="false" aria-controls="detail">
+          <span class="product-kicker">04 / Investigate &amp; draft</span><span class="product-title">Azure OpenAI</span><span class="product-role">Model inference / Microsoft Foundry</span>
+          <span class="activities"><span>Select read-only tool calls</span><span>Use returned facts to investigate</span><span>Draft a grounded summary and messages</span></span>
+        </button>
+      </div>
+      <div class="foundation-heading"><h2>Data &amp; decision foundation</h2><p>Fabric supplies data. The API owns store access.</p></div>
+      <div class="foundation">
+        <button type="button" class="product data" id="fabric" aria-expanded="false" aria-controls="detail">
+          <span class="product-kicker">Analytical source</span><span class="product-title">Microsoft Fabric</span><span class="product-role">Notebook + Lakehouse / OneLake</span>
+          <span class="activities"><span>Store generated stock, demand and supplier history</span><span>Curate forecasts and validate tables</span><span>Publish a verified serving release</span></span>
+        </button>
+        <button type="button" class="product data" id="serving" aria-expanded="false" aria-controls="detail">
+          <span class="product-kicker">App-facing data</span><span class="product-title">Azure Blob Storage</span><span class="product-role">Private, immutable serving copy</span>
+          <span class="activities"><span>Hold the Fabric publication and manifest</span><span>Supply the API with verified release data</span><span>No always-on Fabric compute needed for reads</span></span>
+        </button>
+        <button type="button" class="product human" id="sql" aria-expanded="false" aria-controls="detail">
+          <span class="product-kicker">Business state</span><span class="product-title">Azure SQL Database</span><span class="product-role">Case + approval ledger</span>
+          <span class="activities"><span>Persist case and proposal versions</span><span>Bind human decisions to evidence</span><span>Record one simulated execution receipt</span></span>
+        </button>
+        <button type="button" class="product data" id="evidence" aria-expanded="false" aria-controls="detail">
+          <span class="product-kicker">Case provenance</span><span class="product-title">Azure Storage</span><span class="product-role">Data Lake Gen2 + separate evidence Blob</span>
+          <span class="activities"><span>Stage versioned, hashed case sources in the lake</span><span>Keep case exports and attachments in Blob</span><span>Separate from the Fabric serving copy</span></span>
+        </button>
+      </div>
+    </section>
+    <section class="planned-components" id="planned-components" aria-labelledby="planned-title" hidden>
+      <h3 id="planned-title">Needed for this experience / not connected</h3>
+      <div class="planned-grid" id="planned-grid"></div>
+    </section>
+    <p class="stage-flow-note" id="stage-flow-note"></p>
+    <div id="architecture-notes" hidden>
+    <div class="legend"><span><i></i>Web / workflow requests &amp; responses</span><span><i style="border-color:var(--purple)"></i>AI tool-call loop</span><span><i style="border-color:var(--green)"></i>Data publication &amp; evidence</span><span><i style="border-color:var(--copper)"></i>Case / approval state</span></div>
+    <section class="tool-loop" aria-label="How the AI makes tool calls">
+      <div><h2>AI chooses. Application code executes and checks.</h2><p>The model requests a tool; the Functions activity runs it against the pinned case source and returns facts. The model does not query Fabric directly. Select any product above for more detail.</p>
+        <div class="tool-names"><code>supplier_catalogue</code><code>supplier_list</code><code>supplier_read</code></div>
+      </div>
+      <p class="capabilities"><strong>Five capabilities / one shared investigation</strong>Prediction / Criticality / Sourcing / Allocation / Communication<br>Stock cover, eligibility and allocation are calculated and validated by code, not invented by the model.</p>
+    </section>
+    <p class="outcome"><strong>Back to the user:</strong> proposal in the web app &rarr; human approval &rarr; separate simulated execution request &rarr; receipt in SQL and export to evidence storage. Rejection, expiry or failed checks stop the action path.</p>
+    <div class="platform"><span><b>Microsoft Entra ID</b> / user sign-in + workload identity</span><span><b>Azure Monitor</b> / application telemetry</span><span><b>Key Vault + private endpoints</b> / protected dependencies</span></div>
+    <div class="boundary"><span><strong>Generated data. Simulated actions only.</strong></span></div>
+    </div>
+    <p class="sr-only" id="selection" role="status" aria-atomic="true"></p>
+    <section class="detail" id="detail" aria-labelledby="detail-title" hidden>
+      <div class="detail-top"><h2 id="detail-title"></h2><button type="button" class="control" id="close">Close details</button></div>
+      <p id="detail-description"></p><p class="guard" id="detail-guard"></p>
+      <details id="technical"><summary>Implementation &amp; safeguards</summary>
+        <div class="technical"><div><h3>What happens</h3><p id="detail-technical"></p></div><div><h3>Control boundary</h3><p id="detail-control"></p></div></div>
+        <div class="sources">Repository source<code id="detail-source"></code><a id="detail-doc" href="../README.md">Supporting documentation</a></div>
+      </details>
+    </section>
+    <details class="extras" id="extras" data-finale hidden><summary>Separate capabilities: what-if planning and chat</summary>
+      <div class="extra-grid">
+        <section><h2>What-if planning in Fabric</h2><p>A dedicated notebook is designed to model demand or delivery disruptions against a pinned baseline. Outputs remain isolated from operational data and case approvals.</p><span class="status">Implemented locally; hosted execution remains gated.</span><a href="../docs/scenario-planning.md">Scenario planning documentation</a></section>
+        <section><h2>Ask SupplyGuard</h2><p>The read-only chat UI is distinct from the case-investigation model shown above. A conversational Fabric data agent is a separate integration.</p><span class="status">Chat interface exists; the Live conversational agent is not connected.</span><a href="../README.md">Chat documentation</a></section>
+      </div>
+    </details>
+    <details class="extras"><summary>Text equivalent: connections shown at this stage</summary>
+      <table class="flow-table"><thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">What travels</th></tr></thead><tbody id="flow-table"></tbody></table>
+    </details>
+    </div>
+  </div>
+</main>
+<footer><span>SupplyGuard Copilot / application journey</span><span><a href="https://learn.microsoft.com/en-us/azure/azure-functions/durable/durable-functions-overview">Durable workflow</a> / <a href="https://learn.microsoft.com/en-us/fabric/data-engineering/lakehouse-overview">Fabric Lakehouse</a></span></footer>
+<script>
+"use strict";
+(() => {
+  const stages = {
+    user: {
+      title: "End user / the web experience",
+      description: "The user starts with the medicine portfolio and forecast in the browser, then explicitly creates a case. The completed proposal returns to the same web interface for review.",
+      guard: "Selecting a medicine is not case creation. Approval is not execution.",
+      technical: "The React frontend is served by App Service at the same origin as the API. Forecast, case review, simulations and persistent chat are separate views or panels.",
+      control: "The hosted app uses Microsoft Entra ID. No model credentials are sent to the browser.",
+      source: "frontend\\src\\App.tsx; frontend\\src\\ExecutiveOverview.tsx", doc: "../README.md"
+    },
+    web: {
+      title: "Azure App Service / web interface and API",
+      description: "App Service hosts the React frontend and ASP.NET Core API. The API reads the verified Fabric serving copy, stages case source evidence, dispatches the workflow and validates the returned output before showing a proposal.",
+      guard: "Only the API accesses the case ledger, source lake and evidence store. The model has no direct database authority.",
+      technical: "Creation carries the displayed dataset release ID. A unique case source pins that release and hash. Authenticated workflow callbacks return completion or failure to the API.",
+      control: "Identity, same-origin request checks, source freshness and version comparisons protect state changes. The API persists human approval and rechecks it for a separate simulated execution request.",
+      source: "src\\SupplyGuard.Api\\Infrastructure\\CaseInvestigator.cs; docs\\fabric-extension.md", doc: "../docs/fabric-extension.md"
+    },
+    workflow: {
+      title: "Azure Functions / Durable orchestration and tool execution",
+      description: "Durable Functions controls the investigation and approval wait. A Functions activity obtains the pinned case source from the API and runs the shared model/tool loop. Model requests never execute themselves.",
+      guard: "Functions calls the model and the API; it does not read SQL, the source lake or evidence storage directly.",
+      technical: "The activity sends facts and tool schemas to Azure OpenAI, executes authorised supplier calls, returns tool results and posts the completed output to the API. The orchestrator waits for approve/reject or a four-hour expiry.",
+      control: "The supplier tools read only the provided synthetic source. Six rounds, 12 tool calls, 16,000 reported tokens and 90 seconds bound the model loop. Durable backing storage is process history, not the business ledger.",
+      source: "src\\SupplyGuard.Functions\\SupplyGuardWorkflow.cs; src\\SupplyGuard.Core\\AzureOpenAiAgentService.cs", doc: "../docs/decisions.md"
+    },
+    ai: {
+      title: "Azure OpenAI / model inference in Microsoft Foundry",
+      description: "The model can choose supplier tools, use their returned facts and draft a structured summary plus English and Norwegian messages. Deterministic supplier-catalogue results supply the forecast, synthetic criticality, eligibility and allocation values.",
+      guard: "This is direct model inference, not five Foundry Agent Service deployments or a Fabric data-agent connection.",
+      technical: "Tool calling returns a function name and arguments to the Functions activity. Application code executes supplier_catalogue, supplier_list or supplier_read and sends the results back before accepting final output.",
+      control: "Allowlisted tools, validated arguments, schema checks and deterministic output validation constrain the model. The AI cannot approve, place orders, send drafts or directly query Fabric.",
+      source: "src\\SupplyGuard.Core\\AzureOpenAiAgentService.cs", doc: "../docs/decisions.md"
+    },
+    fabric: {
+      title: "Microsoft Fabric / where the analytical data lives",
+      description: "Generated stock, demand, supplier, order and receipt history lives in Lakehouse Delta tables in OneLake. A notebook curates the analytical tables and forecasts, validates them and manually publishes a compact serving release.",
+      guard: "The data remains in Fabric, but the live app reads a verified published copy in private Azure Blob Storage, not a live Lakehouse query.",
+      technical: "The hosted source contains 156 weeks of generated history and a 26-week outlook. The notebook publishes an immutable payload, manifest and latest pointer to the serving container.",
+      control: "No real business feed or authorised medicine master is connected. Publication is manual, not recurring. Reading the published copy does not require continuously running Fabric capacity.",
+      source: "fabric\\notebook.py; fabric\\scenario.py; docs\\fabric-extension.md", doc: "../docs/fabric-extension.md"
+    },
+    serving: {
+      title: "Azure Blob Storage / the Fabric serving copy",
+      description: "Private Blob Storage holds the immutable app-facing publication from Fabric. The API checks the manifest, exact payload hash, approved workspace/Lakehouse identity, chronology and freshness before using it.",
+      guard: "A serving copy is not the case ledger, evidence export store or a conversational data agent.",
+      technical: "Workspace views, new cases and evidence refresh share a verified release. Case creation must carry the release ID displayed to the user; stale or changed IDs are rejected.",
+      control: "Missing, corrupt or expired data fails explicitly, with no silent Replay fallback. Hypothetical scenario outputs cannot replace the operational publication.",
+      source: "docs\\fabric-extension.md: Application serving and case provenance", doc: "../docs/fabric-extension.md"
+    },
+    sql: {
+      title: "Azure SQL Database / authoritative business state",
+      description: "The API writes case versions, proposals, human approval decisions, activity and simulated execution receipts to SQL. Approval binds the current proposal hash and expiry rather than authorising arbitrary model output.",
+      guard: "Changed evidence invalidates approval. Rejection, expiry or SQL failure cannot turn into a successful execution.",
+      technical: "Version comparisons reject stale writes. Execution rechecks current approval and evidence and preserves idempotency, so repeated requests record one simulated receipt.",
+      control: "Durable process history and model conversation state cannot replace the transactional ledger. No real purchasing or stock movement occurs.",
+      source: "docs\\decisions.md: SQL is the operational ledger; Failure boundaries", doc: "../docs/decisions.md"
+    },
+    evidence: {
+      title: "Azure Storage / case sources and evidence",
+      description: "The source lake stages versioned raw, validated and curated case-source releases with hashes and manifests. Separate non-hierarchical Blob Storage holds case exports and approved attachments.",
+      guard: "Case sources, evidence exports, analytical serving and Durable backing storage serve different purposes.",
+      technical: "The API publishes or reads case evidence and manages export state. The Functions activity receives its case source through an authenticated API request, not by opening the lake directly.",
+      control: "An unavailable export store leaves an explicit pending/error result, never a falsely sealed export. Source changes invalidate the previous proposal; receipted cases remain immutable.",
+      source: "docs\\decisions.md: Separate evidence and workflow storage; docs\\fabric-extension.md", doc: "../docs/decisions.md"
+    }
+  };
+  const connections = [
+    { from: "user", to: "web", kind: "blue", label: "request", meaning: "Medicine selection, explicit case creation, review and simulated-execution requests.", side: "across" },
+    { from: "web", to: "user", kind: "blue", label: "view", meaning: "Forecasts, case progress, evidence and reviewable proposals.", side: "return" },
+    { from: "web", to: "workflow", kind: "blue", label: "start", meaning: "Authenticated workflow dispatch and approve/reject signals.", side: "across" },
+    { from: "workflow", to: "web", kind: "blue", label: "result", meaning: "Source requests and completion/failure callbacks; the API validates and persists.", side: "return" },
+    { from: "workflow", to: "ai", kind: "purple", label: "facts", meaning: "Pinned source facts, authorised tool schemas and executed tool results.", side: "across" },
+    { from: "ai", to: "workflow", kind: "purple", label: "tools", meaning: "Requested function names/arguments, then the final structured output.", side: "return" },
+    { from: "fabric", to: "serving", kind: "green", label: "publish", meaning: "Manual publication of the immutable data payload, hash and manifest.", side: "across" },
+    { from: "serving", to: "web", kind: "green", label: "verified read", meaning: "The API reads the published Fabric serving copy through private Blob access.", side: "up" },
+    { from: "web", to: "sql", kind: "copper", label: "case / approval state", meaning: "Versioned cases, proposals, decisions and idempotent simulated receipts.", side: "store", lane: 26 },
+    { from: "web", to: "evidence", kind: "green", label: "source / export", meaning: "Stage pinned case sources and retain separate case exports/attachments.", side: "store", lane: 56 }
+  ];
+  const journey = document.getElementById("journey"), svg = document.getElementById("connections");
+  const cards = [...document.querySelectorAll(".product")], detail = document.getElementById("detail");
+  const defaultActivities = new Map(cards.map(card => [card.id, [...card.querySelector(".activities").children].map(item => item.textContent)]));
+  const motion = document.getElementById("motion"), preference = matchMedia("(prefers-reduced-motion: reduce)");
+  const forecastSteps = [
+    { title: "1. Understand the demand pattern",
+      description: "Looks at recent usage and a comparable period last year, where enough history exists. In this demo, these are generated records, not real pharmacy transactions.",
+      graphic: "Illustrative demand history with an earlier seasonal pattern and recent demand highlighted." },
+    { title: "2. Estimate the need ahead",
+      description: "Uses those patterns to estimate weekly demand over the next 26 weeks. This is statistical forecasting, not a chatbot guessing future stock.",
+      graphic: "Observed demand shown as a solid line, followed by a dashed estimate of future usage." },
+    { title: "3. Work out what could remain",
+      description: "Starts with stock on hand, adds assumed incoming supply and subtracts expected usage, week by week. The Fabric outlook assumes continued replenishment; these are not confirmed deliveries.",
+      graphic: "Stock now plus assumed deliveries minus expected usage equals future stock balance." },
+    { title: "4. Flag where supply may fall short",
+      description: "When the dashboard loads the forecast, code flags the first week when projected stock reaches zero or below. Shortfalls within eight weeks enter the warning list. This does not open a case automatically.",
+      graphic: "An illustrative projected stock line crosses zero; a circle and label identify the first potential shortfall." }
+  ];
+  const story = [
+    { scene: "forecast", label: "Calculate the risk", title: "Forecasting identifies a potential shortage.",
+      description: "SupplyGuard looks beyond today's stock: it uses past demand to estimate future need, then compares this with stock and assumed deliveries. That reveals where supply may not keep up. Fabric prepares this outlook before sign-in; the dashboard turns it into a warning when loaded.",
+      value: "Give the planner an early opportunity to investigate, rather than waiting for an empty shelf. A prediction is a warning to review, not a guaranteed shortage.",
+      automation: { title: "At this stage: prediction, not a chatbot",
+        description: "Statistical forecasting estimates demand; application rules flag the gap. Generative AI investigates options later. Refreshes still require an explicit notebook run; there is no continuous AI monitor." },
+      image: { alt: "Illustration of pharmacy medicine shelves beside a projected stock chart with a possible future gap marked.",
+        caption: "Look ahead to a possible supply gap, before a planner has to react to empty shelves." },
+      products: { fabric: ["Read generated demand and stock history.", "Estimate weekly demand and future stock.", "Evaluate demand error at six and eight weeks."], serving: ["Retain the published forecast, timestamp and hash.", "Let the application verify the release before serving it."] },
+      edges: [6],
+      flow: "Fabric notebook run → forecast and risk calculations → manually published Blob release. The calculations run during publication, not continuously in the background." },
+    { scene: "warning", label: "Sign in and review", title: "The planner signs in to a system-flagged warning.",
+      description: "After sign-in, App Service loads the verified forecast and the dashboard automatically highlights projected shortfalls, including the eight-week warning window. Medicine A is flagged without the planner calculating its risk. They review the assumptions and decide whether to start an investigation.",
+      value: "Human judgement starts with a system-generated warning, not a manual search for shortages.",
+      automation: { title: "Automation prioritises; the planner reviews",
+        description: "The dashboard surfaces calculated warnings. No new model runs at sign-in, and selecting a medicine does not start an AI investigation." },
+      image: { alt: "Illustration of a pharmacy supply planner reviewing a shortage warning on a laptop.",
+        caption: "The planner reviews a flagged medicine in their digital workspace." },
+      products: { user: "Sign in, review flagged medicines and inspect the forecast.", web: "Load the verified release; the dashboard automatically identifies projected shortfalls.", serving: "Supply the forecast prepared earlier, with its hash and manifest." },
+      edges: [0, 1, 7],
+      flow: "App Service reads the previously published forecast; the dashboard derives and displays its warnings. Sign-in does not start a new Fabric run or create an investigation." },
+    { scene: "facts", label: "Understand the facts", title: "Ask AI to explain the warning.",
+      future: true,
+      description: "The planner could ask a conversational assistant to explain the stock position and find relevant evidence. SupplyGuard has a chat interface, but grounded Live answers need a connected Fabric data agent. Local Replay offers bounded rule-based answers only.",
+      value: "Make source-backed information easier to find. This is separate from the implemented case-investigation AI.",
+      automation: { title: "Potential AI role: explain the evidence",
+        description: "A connected assistant could find relevant facts and explain them with source references. That Live connection is not in place today." },
+      image: { alt: "Concept illustration of a planner asking why a warning appeared and checking a source document.",
+        caption: "Potential experience: ask a question and inspect the facts behind the answer." },
+      products: { user: "Ask why the medicine is at risk.", web: "Present the chat interface; grounded Live answers are unavailable.", fabric: "Hold the analytical facts; conversational access is not connected." },
+      edges: [0, 1],
+      planned: [
+        ["Fabric conversational data agent", "Would ground answers in authorised analytical facts. Not connected today."],
+        ["Delegated identity and network integration", "Required to connect the conversation to Fabric. No direct app-to-Fabric chat path is shown as working."]
+      ],
+      flow: "Only the existing web-interface path is animated. Fabric holds the facts, but the missing conversational connection is not drawn as a working data flow." },
+    { scene: "news", label: "Add outside context", title: "Research relevant news and announcements.",
+      future: true,
+      description: "A connected search capability could help the planner find recent regulator notices, supplier announcements or news about disruption. It would need source links, publication and retrieval times, relevance checks and human verification. SupplyGuard does not fetch real-time news today.",
+      value: "Explore external context without confusing a news report with verified stock availability. Research cannot automatically change case evidence or authorise action.",
+      automation: { title: "Potential AI role: research, not confirmation",
+        description: "A future search integration could find and summarise relevant notices. A person would still verify the publisher, date and applicability. No news is fetched today." },
+      image: { alt: "Concept illustration of a supplier notice examined with a magnifying glass and source-verification questions.",
+        caption: "Potential experience: inspect original announcements, not just an AI-generated summary." },
+      products: { user: "Ask about relevant supplier notices or shortage reports.", web: "Provide the existing chat surface; no news search runs today." },
+      edges: [0, 1],
+      planned: [
+        ["External research / search integration", "Would retrieve and cite relevant findings. Not implemented; no search connector is selected."],
+        ["Regulator, supplier and news sources", "Would provide dated, source-linked context for human verification. No articles have been fetched."]
+      ],
+      flow: "The moving lines show the existing interface only, not a news response. Dashed cards are proposed additions, not deployed services." },
+    { scene: "investigate", label: "Investigate the options", title: "Start a case and assess eligible suppliers.",
+      description: "Back in the implemented workflow, the planner explicitly opens a case. AI selects authorised read-only supplier tools; Functions executes them against pinned source facts. Code checks compatibility, freshness and allocations. External news is not an input to these tools.",
+      value: "Produce a reviewable response plan. If no eligible supplier exists, escalate rather than invent a solution.",
+      automation: { title: "Generative AI is active here",
+        description: "It chooses permitted supplier lookups, uses the returned facts and drafts a response plan. Application code checks suitability and quantities. It does not contact suppliers or place orders." },
+      image: { alt: "Illustration of two supplier warehouses compared through the application; one option is eligible and the other excluded.",
+        caption: "Compare supplier records for a suitable option; no supplier is contacted." },
+      products: { user: "Explicitly start a shortage investigation.", web: "Pin the case source, dispatch work and validate the returned proposal.", workflow: "Execute permitted supplier tools against the pinned source.", ai: "Choose read-only tool calls and draft from returned facts.", sql: "Retain the case and proposal versions.", evidence: "Provide the pinned case-source evidence through the API." },
+      edges: [0, 1, 2, 3, 4, 5, 8, 9],
+      flow: "App Service starts Functions; Functions exchanges tool requests and facts with Azure OpenAI. Only the API accesses the case ledger and source storage." },
+    { scene: "review", label: "Keep human control", title: "A person reviews and authorises the plan.",
+      description: "The planner sees the proposed allocation, evidence and English/Norwegian drafts. Approval binds a specific proposal and its evidence. Rejection, expiry or changed facts prevent execution.",
+      value: "A model recommendation is not permission to act. The reviewer retains the decision.",
+      automation: { title: "AI drafts; a person decides",
+        description: "The proposed plan and communications remain drafts until reviewed. Only an authorised person can approve the specific proposal; changed evidence invalidates that approval." },
+      image: { alt: "Illustration of a planner checking a documented proposal and making a human review decision.",
+        caption: "Human accountability stays visible at the point of decision." },
+      products: { user: "Inspect the proposal and approve or reject it.", web: "Validate the reviewer and bind the decision to current evidence.", workflow: "Wait for approval, rejection or expiry.", sql: "Record the decision against the specific proposal version.", evidence: "Retain the source evidence supporting the decision." },
+      edges: [0, 1, 2, 3, 8, 9],
+      flow: "The human decision passes through App Service to the workflow and SQL ledger. The model has no approval authority." },
+    { scene: "receipt", label: "Retain the outcome", title: "Simulate the action and keep the record.",
+      description: "A separate request rechecks approval and records one simulated receipt. SQL retains the decision history, while separate storage holds evidence exports. No order, transfer, statutory submission or message is sent.",
+      value: "Show what was decided, against which evidence, without delegating real-world action to the model.",
+      automation: { title: "Application controls, not AI discretion",
+        description: "The API checks the approval again, prevents duplicate execution and records a simulated receipt. No model is authorised to execute a real purchase or send a message." },
+      image: { alt: "Illustration of an archived decision document beside a simulated receipt clearly labelled no order is sent.",
+        caption: "Keep a traceable record of the simulation, without a real stock movement." },
+      products: { user: "Explicitly request a simulation after approval.", web: "Recheck approval and evidence; prevent duplicate execution.", sql: "Store one simulated execution receipt.", evidence: "Retain the case export separately from the source lake." },
+      edges: [0, 1, 8, 9],
+      flow: "The API records a simulated receipt in SQL and retains exported evidence in storage. No model or real-world fulfilment service executes an action." },
+    { scene: null, label: "The whole application", title: "Now connect the story to the technology.",
+      description: "The web app is the planner's workspace; Functions coordinates bounded AI investigation; Fabric holds analytical data; SQL records approvals; storage preserves sources and evidence. The optional fact-chat and news experiences are not connected in this implemented flow.",
+      value: "",
+      automation: { title: "Prediction + assistance + human control",
+        description: "Forecasting surfaces risk. Generative AI helps investigate a case. Application checks and human approval control the response." },
+      image: { alt: "Illustration linking medicine shelves, the digital application and a pharmacy supply planner.",
+        caption: "One connected story: supply facts, a digital workspace and accountable people." },
+      flow: "The complete application brings together forecasting, investigation, human review and the decision record. Fact-chat and news integrations remain unconnected." }
+  ];
+  let selected = null, paused = false, drawPending = false, storyStep = 0;
+  function renderForecast(index) {
+    const step = forecastSteps[index];
+    document.getElementById("forecast-detail-title").textContent = step.title;
+    document.getElementById("forecast-detail-copy").textContent = step.description;
+    document.getElementById("forecast-chart-title").textContent = step.graphic;
+    document.querySelectorAll("[data-forecast]").forEach(button => button.setAttribute("aria-pressed", String(Number(button.dataset.forecast) === index)));
+    document.querySelectorAll("[data-forecast-art]").forEach(group => group.toggleAttribute("hidden", Number(group.dataset.forecastArt) !== index));
+  }
+  function renderStory() {
+    const step = story[storyStep], final = storyStep === story.length - 1;
+    document.getElementById("story-eyebrow").textContent = step.label;
+    document.getElementById("story-title").textContent = step.title;
+    document.getElementById("story-description").textContent = step.description;
+    document.getElementById("story-value").textContent = step.value;
+    document.getElementById("ai-contribution-title").textContent = step.automation.title;
+    document.getElementById("ai-contribution-copy").textContent = step.automation.description;
+    document.getElementById("context-art").setAttribute("href", `#illustration-${step.scene || "whole"}`);
+    document.getElementById("context-art-title").textContent = step.image.alt;
+    document.getElementById("context-art-caption").textContent = step.image.caption;
+    document.getElementById("story-progress").textContent = `Step ${storyStep + 1} of ${story.length}`;
+    document.getElementById("story-hint").textContent = final ? "Explore the products below, or start again." : "Relevant parts below / full application at the end.";
+    document.getElementById("story-rail").style.width = `${(storyStep + 1) / story.length * 100}%`;
+    document.getElementById("story-previous").disabled = storyStep === 0;
+    const next = document.getElementById("story-next");
+    next.textContent = final ? "Start again" : storyStep === story.length - 2 ? "See the whole application" : "Next step";
+    next.setAttribute("aria-label", next.textContent);
+    if (storyStep === 0 && document.activeElement === document.getElementById("story-previous")) next.focus();
+    document.getElementById("story").classList.toggle("final", final);
+    document.getElementById("architecture-title").textContent = final ? "The implemented application, end to end" : step.future ? "Existing components and missing connections" : "Parts in use at this stage";
+    document.getElementById("architecture-hint").textContent = step.future ? "Existing components below; missing integrations are marked separately." : final ? "All eight products and their implemented connections. Select a card for details." : "Only the relevant products are shown. Select a card for details.";
+    document.getElementById("architecture-notes").hidden = !final;
+    document.querySelectorAll("[data-finale]").forEach(section => { section.hidden = !final; });
+    document.getElementById("stage-flow-note").textContent = step.flow;
+    journey.classList.toggle("focused", !final);
+    cards.forEach(card => {
+      card.hidden = !final && !Object.hasOwn(step.products, card.id);
+      const activities = document.createDocumentFragment();
+      const description = !final && !card.hidden ? step.products[card.id] : [];
+      const descriptions = final ? defaultActivities.get(card.id) : Array.isArray(description) ? description : [description];
+      descriptions.forEach(description => {
+        const item = document.createElement("span"); item.textContent = description; activities.append(item);
+      });
+      card.querySelector(".activities").replaceChildren(activities);
+    });
+    journey.querySelectorAll(".runtime, .foundation").forEach(row => {
+      const count = [...row.children].filter(card => !card.hidden).length;
+      row.hidden = count === 0;
+      row.style.setProperty("--columns", count);
+    });
+    journey.querySelector(".foundation-heading").hidden = journey.querySelector(".foundation").hidden || journey.querySelector(".runtime").hidden;
+    const planned = document.getElementById("planned-components"), grid = document.getElementById("planned-grid");
+    planned.hidden = !step.planned;
+    grid.replaceChildren();
+    (step.planned || []).forEach(([title, description]) => {
+      const card = document.createElement("article"), heading = document.createElement("strong"), copy = document.createElement("p");
+      heading.textContent = title; copy.textContent = description; card.append(heading, copy); grid.append(card);
+    });
+    document.getElementById("visual-title").textContent = step.future ? "Potential experience / not connected" : step.scene === "forecast" ? "Automated forecasting" : "Planner experience";
+    document.querySelectorAll("[data-scene]").forEach(scene => {
+      scene.hidden = scene.dataset.scene !== step.scene;
+    });
+    detail.hidden = true; selected = null;
+    document.getElementById("selection").textContent = "";
+    cards.forEach(card => card.setAttribute("aria-expanded", "false"));
+    if (!final) document.querySelectorAll("#architecture details").forEach(section => { section.open = false; });
+    const table = document.getElementById("flow-table");
+    [...table.children].forEach((row, index) => { row.hidden = !activeEdges().has(index); });
+    renderForecast(0);
+    scheduleDraw();
+  }
+  function activeEdges() { return new Set(story[storyStep].edges || connections.map((_, index) => index)); }
+  function highlight() {
+    svg.querySelectorAll("[data-connection]").forEach(part => {
+      const index = Number(part.dataset.connection), link = connections[index];
+      part.classList.toggle("selected", part.classList.contains("edge") && (link.from === selected || link.to === selected));
+    });
+  }
+  function show(id) {
+    const stage = stages[id]; selected = id;
+    for (const [field, value] of Object.entries({ title: stage.title, description: stage.description, guard: stage.guard,
+      technical: stage.technical, control: stage.control, source: stage.source })) document.getElementById(`detail-${field}`).textContent = value;
+    document.getElementById("detail-doc").href = stage.doc;
+    document.getElementById("technical").open = false;
+    cards.forEach(card => card.setAttribute("aria-expanded", String(card.id === id)));
+    detail.hidden = false; highlight();
+    document.getElementById("selection").textContent = `${stage.title}. ${stage.description} Details are below the diagram.`;
+  }
+  function updateMotion() {
+    const reduced = preference.matches;
+    journey.classList.toggle("paused", paused); journey.classList.toggle("motion-blocked", reduced || document.hidden);
+    motion.disabled = reduced; motion.setAttribute("aria-pressed", String(paused || reduced));
+    motion.textContent = reduced ? "Reduced motion enabled" : paused ? "Resume flow" : "Pause flow";
+  }
+  function draw() {
+    drawPending = false;
+    if (document.getElementById("architecture").hidden) return;
+    const bounds = journey.getBoundingClientRect();
+    const rects = new Map(cards.filter(card => !card.hidden).map(card => {
+      const r = card.getBoundingClientRect();
+      return [card.id, { x: r.left - bounds.left, y: r.top - bounds.top, w: r.width, h: r.height }];
+    }));
+    const [first, second] = rects.values();
+    const stacked = second.y > first.y + first.h / 2;
+    svg.setAttribute("viewBox", `0 0 ${bounds.width} ${bounds.height}`);
+    const ns = "http://www.w3.org/2000/svg", fragment = document.createDocumentFragment(), defs = document.createElementNS(ns, "defs");
+    ["blue", "purple", "green", "copper"].forEach(colour => {
+      const marker = document.createElementNS(ns, "marker");
+      for (const [name, value] of Object.entries({ id: `arrow-${colour}`, viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "5", markerHeight: "5", orient: "auto" })) marker.setAttribute(name, value);
+      const arrow = document.createElementNS(ns, "path");
+      arrow.setAttribute("d", "M0 0L10 5L0 10Z"); arrow.setAttribute("fill", `var(--${colour})`);
+      marker.append(arrow); defs.append(marker);
+    });
+    fragment.append(defs);
+    const visibleEdges = activeEdges();
+    connections.forEach((link, index) => {
+      if (!visibleEdges.has(index)) return;
+      const from = rects.get(link.from), to = rects.get(link.to);
+      let d, lx, ly, anchor = "middle";
+      if (stacked && ["store", "up"].includes(link.side)) {
+        const lane = 2 + (link.side === "up" ? 0 : link.lane / 14);
+        const sy = from.y + from.h / 2, ey = to.y + to.h / 2;
+        d = `M${from.x} ${sy}H${lane}V${ey}H${to.x}`;
+      } else if (stacked) {
+        const reverse = link.side === "return", offset = reverse ? 14 : -14;
+        const sx = from.x + from.w / 2 + offset, ex = to.x + to.w / 2 + offset;
+        const sy = reverse ? from.y : from.y + from.h, ey = reverse ? to.y + to.h : to.y;
+        d = `M${sx} ${sy}L${ex} ${ey}`; lx = sx + (reverse ? 8 : -8); ly = (sy + ey) / 2 + 3; anchor = reverse ? "start" : "end";
+      } else if (link.side === "up") {
+        const sx = from.x + from.w / 2, ex = to.x + to.w / 2, lane = (from.y + to.y + to.h) / 2;
+        d = `M${sx} ${from.y}V${lane}H${ex}V${to.y + to.h}`;
+        lx = sx === ex ? sx - 8 : (sx + ex) / 2; ly = lane - 7; anchor = sx === ex ? "end" : "middle";
+      } else if (link.side === "store") {
+        const sx = from.x + from.w * (link.to === "sql" ? .75 : .93), sy = from.y + from.h;
+        const ex = to.x + to.w / 2, ey = to.y, lane = sy + link.lane;
+        d = `M${sx} ${sy}V${lane}H${ex}V${ey}`; lx = (sx + ex) / 2; ly = lane - 7;
+      } else {
+        const reverse = link.side === "return", offset = reverse ? 14 : -14;
+        const sx = reverse ? from.x : from.x + from.w, ex = reverse ? to.x + to.w : to.x;
+        const y = from.y + from.h / 2 + offset;
+        d = `M${sx} ${y}H${ex}`; lx = (sx + ex) / 2; ly = y + (reverse ? 15 : -7);
+      }
+      for (const base of [true, false]) {
+        const line = document.createElementNS(ns, "path");
+        line.setAttribute("d", d); line.setAttribute("class", base ? "edge-base" : "edge");
+        line.setAttribute("stroke", `var(--${link.kind})`);
+        line.dataset.connection = String(index);
+        if (!base) { line.setAttribute("marker-end", `url(#arrow-${link.kind})`); line.dataset.connection = String(index); }
+        fragment.append(line);
+      }
+      if (lx !== undefined) {
+        const label = document.createElementNS(ns, "text");
+        label.setAttribute("x", lx); label.setAttribute("y", ly); label.setAttribute("text-anchor", anchor);
+        label.setAttribute("class", "edge-label"); label.textContent = link.label; fragment.append(label);
+        label.dataset.connection = String(index);
+      }
+    });
+    svg.replaceChildren(fragment); highlight();
+  }
+  function scheduleDraw() { if (!drawPending) { drawPending = true; requestAnimationFrame(draw); } }
+  try {
+    const table = document.getElementById("flow-table");
+    connections.forEach(link => {
+      const row = document.createElement("tr");
+      [document.getElementById(link.from).querySelector(".product-title").textContent,
+        document.getElementById(link.to).querySelector(".product-title").textContent, link.meaning].forEach(value => {
+        const cell = document.createElement("td"); cell.textContent = value; row.append(cell);
+      });
+      table.append(row);
+    });
+    cards.forEach(card => card.addEventListener("click", () => show(card.id)));
+    document.querySelectorAll("[data-forecast]").forEach(button => button.addEventListener("click", () => renderForecast(Number(button.dataset.forecast))));
+    document.getElementById("story-previous").addEventListener("click", () => {
+      if (storyStep > 0) { storyStep--; renderStory(); }
+    });
+    document.getElementById("story-next").addEventListener("click", () => {
+      storyStep = storyStep === story.length - 1 ? 0 : storyStep + 1;
+      renderStory();
+    });
+    document.getElementById("close").addEventListener("click", () => {
+      detail.hidden = true; cards.forEach(card => card.setAttribute("aria-expanded", "false"));
+      document.getElementById(selected).focus(); selected = null; highlight();
+      document.getElementById("selection").textContent = "Details closed.";
+    });
+    motion.addEventListener("click", () => { paused = !paused; updateMotion(); });
+    preference.addEventListener("change", updateMotion); document.addEventListener("visibilitychange", updateMotion);
+    new ResizeObserver(scheduleDraw).observe(journey); window.addEventListener("resize", scheduleDraw);
+    renderStory(); updateMotion();
+  } catch (error) {
+    const message = document.getElementById("error");
+    message.textContent = `The interactive story could not initialise: ${error.message}. Reload the page to try again.`;
+    message.hidden = false; console.error(error);
+  }
+})();
+</script>
+</body>
+</html>

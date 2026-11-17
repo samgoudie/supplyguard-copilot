@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Identity.Web;
+using Microsoft.Identity.Client;
 using Microsoft.AspNetCore.HttpOverrides;
 using SupplyGuard.Api.Infrastructure;
 using SupplyGuard.Core;
@@ -76,7 +77,9 @@ else
         options.DefaultSignInScheme = CookieAuthenticationDefaults.AuthenticationScheme;
         options.DefaultChallengeScheme = OpenIdConnectDefaults.AuthenticationScheme;
     });
-    authentication.AddMicrosoftIdentityWebApp(builder.Configuration.GetSection("Authentication"));
+    authentication.AddMicrosoftIdentityWebApp(builder.Configuration.GetSection("Authentication"))
+        .EnableTokenAcquisitionToCallDownstreamApi()
+        .AddInMemoryTokenCaches();
     builder.Services.Configure<OpenIdConnectOptions>(OpenIdConnectDefaults.AuthenticationScheme, options =>
     {
         options.ResponseType = "code";
@@ -114,6 +117,18 @@ if (builder.Environment.IsDevelopment() && profile == "Replay")
 if (!(builder.Environment.IsDevelopment() && profile == "Replay"))
     builder.Services.AddHostedService<OutboxDispatcher>();
 builder.Services.AddHttpClient();
+builder.Services.AddHttpClient("fabric-chat", client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(155);
+    client.MaxResponseContentBufferSize = 1_048_576;
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddScoped<FabricChat>();
+builder.Services.AddHttpClient<MedicineResearch>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(20);
+    client.MaxResponseContentBufferSize = 1_048_576;
+    client.DefaultRequestHeaders.UserAgent.ParseAdd("SupplyGuard/1.0");
+}).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 builder.Services.AddSingleton<ScenarioRunner>();
 builder.Services.AddHostedService<ScenarioDispatcher>();
 switch (builder.Configuration["DataSource:Provider"])
@@ -282,32 +297,115 @@ app.MapGet("/api/workspace", async (HttpContext http, ICaseStore store, IConfigu
 
 app.MapScenarioPlanning(ValidMutation, IsFunctionCaller);
 
-app.MapGet("/api/chat", () =>
+static bool ChatServiceUnavailable(Exception ex) => ex is HttpRequestException or
+    ModelContextProtocol.McpException or InvalidDataException or TimeoutException or Azure.RequestFailedException;
+
+app.MapGet("/api/chat", async (HttpContext http, FabricChat fabric) =>
 {
     var replay = builder.Environment.IsDevelopment() && profile == "Replay";
+    var available = replay;
+    var loginRequired = false;
+    var notice = replay ? SupplyChat.ReplayNotice
+        : "Fabric data agent is not connected. No live chat answers are available. No Replay fallback is used.";
+    if (!replay && fabric.Configured)
+    {
+        try
+        {
+            var tokens = http.RequestServices.GetRequiredService<ITokenAcquisition>();
+            var token = await tokens.GetAccessTokenForUserAsync(FabricChat.Scopes, user: http.User);
+            await fabric.VerifyAsync(token, http.RequestAborted);
+            available = true;
+            notice = "Read-only Fabric data agent using your delegated identity. Generated data, not real medicine availability. No actions or Replay fallback.";
+        }
+        catch (Exception ex) when (ex is MicrosoftIdentityWebChallengeUserException or MsalUiRequiredException)
+        {
+            loginRequired = true;
+            notice = "Sign in again to authorise delegated Fabric access. No shared elevated identity or Replay fallback is used.";
+        }
+        catch (Exception ex) when (ChatServiceUnavailable(ex) ||
+            ex is OperationCanceledException && !http.RequestAborted.IsCancellationRequested)
+        {
+            app.Logger.LogWarning("Fabric chat availability failed: {FailureType}", ex.GetType().Name);
+            notice = "The published Fabric data agent is unavailable. Check capacity, permissions and publishing. No Replay fallback is used.";
+        }
+    }
     return Results.Ok(new
     {
-        available = replay,
-        mode = replay ? "replay" : "notConnected",
-        notice = replay ? SupplyChat.ReplayNotice
-            : "Fabric data agent is not connected. No live chat answers are available. No Replay fallback is used.",
+        available,
+        mode = replay ? "replay" : available ? "fabric" : "notConnected",
+        notice,
+        loginRequired,
         maxMessages = SupplyChat.MaxMessages,
         maxMessageLength = SupplyChat.MaxMessageLength,
         prompts = SupplyChat.Prompts
     });
 }).RequireAuthorization();
 
-app.MapPost("/api/chat", (ChatRequest request, HttpContext http) =>
+app.MapPost("/api/chat", async (ChatRequest request, HttpContext http, FabricChat fabric,
+    IOperationalDataSource operationalData) =>
 {
     if (!ValidMutation(http))
         return Results.BadRequest(new { error = "Expected same-origin JSON and X-SupplyGuard-Request: 1." });
-    if (SupplyChat.Validate(request) is { } error)
+    var replay = builder.Environment.IsDevelopment() && profile == "Replay";
+    if (replay && SupplyChat.Validate(request) is { } error)
         return Results.BadRequest(new { error });
-    if (!(builder.Environment.IsDevelopment() && profile == "Replay"))
+    if (replay)
+    {
+        http.RequestAborted.ThrowIfCancellationRequested();
+        return Results.Ok(SupplyChat.Reply(request));
+    }
+    if (!fabric.Configured)
         return Results.Problem("Fabric data agent is not connected. No answer was generated and no Replay fallback was used.",
             statusCode: StatusCodes.Status503ServiceUnavailable);
-    http.RequestAborted.ThrowIfCancellationRequested();
-    return Results.Ok(SupplyChat.Reply(request));
+    try
+    {
+        var snapshot = await operationalData.LoadAsync(http.RequestAborted);
+        if (SupplyChat.Validate(request, snapshot.Medicines.Select(item => item.Id)) is { } liveError)
+            return Results.BadRequest(new { error = liveError });
+        var tokens = http.RequestServices.GetRequiredService<ITokenAcquisition>();
+        var token = await tokens.GetAccessTokenForUserAsync(FabricChat.Scopes, user: http.User);
+        return Results.Ok(await fabric.ReplyAsync(request, snapshot, token, http.RequestAborted));
+    }
+    catch (Exception ex) when (ex is MicrosoftIdentityWebChallengeUserException or MsalUiRequiredException)
+    {
+        return Results.Problem("Sign in again to authorise delegated Fabric access. No answer or Replay fallback was generated.",
+            statusCode: StatusCodes.Status401Unauthorized);
+    }
+    catch (OperationCanceledException) when (!http.RequestAborted.IsCancellationRequested)
+    {
+        return Results.Problem("The Fabric data-agent request timed out. No answer was received.",
+            statusCode: StatusCodes.Status504GatewayTimeout);
+    }
+    catch (Exception ex) when (ChatServiceUnavailable(ex))
+    {
+        app.Logger.LogWarning("Fabric chat query failed: {FailureType}", ex.GetType().Name);
+        return Results.Problem("The Fabric data-agent query failed or its source is unavailable. No answer or Replay fallback was generated.",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+}).RequireAuthorization();
+
+app.MapGet("/api/research", async (string medicineId, MedicineResearch research,
+    IOperationalDataSource operationalData, CancellationToken ct) =>
+{
+    try
+    {
+        var snapshot = await operationalData.LoadAsync(ct);
+        var medicine = snapshot.Medicines.FirstOrDefault(item => item.Id == medicineId);
+        if (medicine is null) return Results.BadRequest(new { error = "Choose a medicine from the current catalogue." });
+        return Results.Ok(await research.SearchAsync(medicine.Product.Name, ct));
+    }
+    catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+    {
+        return Results.Problem("The regulator search timed out. No search results were received.",
+            statusCode: StatusCodes.Status504GatewayTimeout);
+    }
+    catch (Exception ex) when (ex is HttpRequestException or System.Text.Json.JsonException or
+        InvalidDataException or Azure.RequestFailedException)
+    {
+        app.Logger.LogWarning("Regulator research failed: {FailureType}", ex.GetType().Name);
+        return Results.Problem("Official regulator research or its catalogue source is unavailable. No results were substituted.",
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
 }).RequireAuthorization();
 
 app.MapPost("/api/cases", async (CreateCaseRequest request, HttpContext http, ICaseStore store,
@@ -546,10 +644,13 @@ app.MapGet("/api/architecture.svg", (IWebHostEnvironment env) =>
     var source = Path.GetFullPath(Path.Combine(env.ContentRootPath, "..", "..", "docs", "architecture", "supplyguard-architecture.svg"));
     return File.Exists(source) ? Results.File(source, "image/svg+xml") : Results.NotFound();
 }).RequireAuthorization();
-app.MapGet("/auth/login", (HttpContext http) =>
+app.MapGet("/auth/login", (HttpContext http, FabricChat fabric) =>
 {
     if (builder.Environment.IsDevelopment() && profile == "Replay") return Results.Ok(new { profile = "Development + Replay" });
-    return Results.Challenge(new Microsoft.AspNetCore.Authentication.AuthenticationProperties { RedirectUri = "/" },
+    var properties = new OpenIdConnectChallengeProperties { RedirectUri = "/" };
+    if (http.Request.Query["fabric"] == "true" && fabric.Configured)
+        properties.Scope = ["openid", "profile", "offline_access", .. FabricChat.Scopes];
+    return Results.Challenge(properties,
         new[] { OpenIdConnectDefaults.AuthenticationScheme });
 }).AllowAnonymous();
 app.MapPost("/auth/logout", (HttpContext http) =>

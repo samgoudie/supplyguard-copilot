@@ -1,3 +1,151 @@
+# Fabric chat and external research integration - 16 November 2026
+
+Status: Deployed; feature acceptance blocked
+Mode: MODIFY
+Recipe: AZCLI (existing deployment, no reinitialisation or replacement infrastructure)
+
+## Approved scope and target
+
+The owner selected "Configure and deploy both to dev; allow F2 running costs"
+and separately confirmed this exact target and plan. Implement real read-only
+Fabric chat and official-regulator research, deploy to existing dev, and remove
+each presentation capability warning only after its authenticated acceptance.
+Preserve all existing cases, approvals, receipts and simulation boundaries.
+
+- Subscription: `837e8181-490b-4b26-88de-1e3a895924e0`
+- Directory: `b1687307-eff6-4c06-98a5-b11dd5b1c503`
+- Resource group: `rg-supplyguard-dev-def4`
+- Region: Sweden Central
+- Web app: `app-supplyguard-dev-def4`
+- Fabric workspace: `20eee20c-3de0-4ff4-9e49-fa97788979cf`
+- Lakehouse: `f6f6e1ec-2d3a-46a2-a4d7-8d6993ba52d2`
+- Existing paid F2: `fabsgdevdef4`; running costs explicitly approved
+- Azure CLI profile: sibling `.azure-capstone-auth`; do not change global login
+
+## Implementation and acceptance
+
+- [x] Inspect code and actual Azure/Fabric state: no agent item; F2 Inactive.
+- [x] Verify official management SDK, MCP runtime and delegated permission IDs.
+- [x] Implement bounded authenticated MCP chat with the caller's delegated
+      DataAgent.Read.All and DataAgent.Execute.All; no elevated/Replay fallback.
+- [x] Implement real MHRA/GOV.UK search with source links, dates, relevance
+      warnings, cancellation and explicit errors; no case-evidence writes.
+- [x] Add source/query/validation tests, management helper and configuration docs.
+- [x] API build, frontend build and 24 existing frontend tests pass.
+      All 23 focused Core tests pass. Isolated HTTP chat regression and real
+      GOV.UK query pass; case/approval JSON unchanged.
+- [x] Validate configuration, deployment recovery, authentication and costs.
+- [x] Resume existing F2; create/configure/publish one data agent; add only the
+      two delegated query permissions while preserving existing permissions;
+      deploy existing API/frontend, preserving App_Data and disabled basic SCM.
+- [ ] Verify real authenticated chat/research and unchanged case/approval state.
+- [ ] Correct presentation capability labels only for accepted features.
+
+No new ARM resources, SKU/model deployments, paid search service, quotas or
+recurring schedules. Existing infrastructure and Functions remain unchanged.
+One new Fabric agent brings the observed four-item workspace to five items.
+Fabric manages its agent model; the official C# MCP client queries it, and
+Microsoft.Identity.Web keeps delegated tokens server-side. The management
+SDK and Azure CLI credentials are operator tooling, never runtime credentials.
+Research shows publisher descriptions, not generative summaries/general news.
+
+Tenant feature settings are unknown (administrative read returned 403), and
+interactive sign-in/consent and actual current baseline freshness remain live
+acceptance dependencies. Do not silently enable geographic/tenant-wide settings,
+weaken freshness, or republish the analytical baseline. Any necessary baseline
+publication or broader setting change requires the promised separate decision.
+Keep a capability warning if blocked. Retain recovery archive/settings fingerprints
+before deployment, use no-clean deployment and verify anonymous API denial.
+
+Official references:
+- https://learn.microsoft.com/en-us/fabric/data-science/fabric-data-agent-sdk
+- https://learn.microsoft.com/en-us/fabric/data-science/data-agent-mcp-server
+- https://learn.microsoft.com/en-us/entra/identity-platform/scenario-web-app-call-api-app-configuration
+- https://learn.microsoft.com/en-us/azure/app-service/deploy-zip
+
+## All validation checks pass
+
+- [x] Core validation: Azure CLI present; isolated profile resolves the exact
+      approved directory/subscription. API and UI compile; focused tests and
+      real local HTTP regulator query pass.
+- [x] ARM build/validate/what-if: not applicable to this code-only deployment.
+      No Bicep or ARM resource declaration is changed or deployed; do not run
+      the historical full-foundation template as if it represented this change.
+- [x] Docker build: not applicable; existing .NET App Service ZIP deployment.
+- [x] Azure Policy: effective assignments retrieved through Azure MCP with
+      explicit directory/subscription. No region, SKU, network, authentication
+      weakening, new ARM resource or policy exemption. Resource-creation deny
+      was inspected and applies to classic resource types, not this deployment.
+- [x] Static role verification: no new Azure role assignment. Existing managed
+      identity retains verified private-serving access; new agent runtime uses
+      delegated Read/Execute only. No app-only/Write/Reshare role is introduced.
+- [x] Packaging excludes App_Data in the project; no-clean ZIP rollout preserves
+      hosted state. Capture current site archive and changed-setting baselines
+      before execution; retain rollback package. Basic SCM publishing stays off.
+
+## 7. Validation Proof
+
+23 focused Core tests; 24 frontend tests; Release API build
+with zero warnings/errors; frontend TypeScript/Vite build; full isolated Replay
+HTTP contract; real Amoxicillin query returned 12 official MHRA matches with
+dated links. Case JSON compared unchanged. Python helper compiles.
+These are preparation checks, not authenticated hosted feature acceptance.
+The existing site recovery archive is `.artifacts\before-chat-20261116.zip`,
+98 entries, SHA-256 `924EB352BF0FAB4F9585D5615C6282B2750E0507139F85F13638FE740D32DE7A`.
+Fabric consent is incremental through `/auth/login?fabric=true`; ordinary
+application sign-in does not require the optional Fabric scopes.
+Final package `.artifacts\api-chat-20261116.zip` SHA-256:
+`311FE7449224546C575B3EAF4974B0E1F40DADC60115127541D42432AA604FB4`.
+The owned smoke-test child initially held the DLL after shell termination;
+its exact PID/listener/command were verified and it was stopped. Final publish
+then succeeded. No unrelated process was stopped.
+
+## Deployment outcome - 16 November 2026, 18:16 UTC
+
+The final API/frontend package was deployed with cleaning disabled through Entra
+OneDeploy `2261393d-6781-4e53-b59b-9c2e2022cb39`. The final JS bundle matches;
+public health is 200 and anonymous workspace/chat/research requests are 401.
+The existing app roles remain resource-scoped and SCM basic publishing remains false.
+No Functions/infrastructure, case, approval, receipt or baseline publication action
+was requested. Signed-in case fingerprints could not be collected.
+
+One agent `bf7a9c84-6bf5-4be1-a966-fc0ecfb37bf5` was created and published.
+Its source selection contains exactly the eight approved baseline tables, configured
+from actual read-only SQL column metadata using the supported definition API.
+SQL independently exposes all expected tables, but agent discovery still marks
+the selected schema/tables NotAvailable. Do not equate selected metadata with
+working source discovery. The helper now refuses unavailable selected tables.
+
+Actual MCP initialise/tool discovery succeeds and exposes one `userQuestion` tool.
+Its real release-pinned query returned is_error=true:
+"No tables are selected. Select at least one table, view, or function in a data
+source and try again." The underlying discovery fault is not established.
+No fabricated answer, Replay fallback, tenant/geographic-setting change or new
+Lakehouse migration was used to disguise this failure.
+
+Live chat is explicitly disabled (`Chat__Enabled=false`) until this is fixed.
+The agent ID and only delegated Read/Execute registration permissions are retained;
+no tenant-wide consent grant or new Azure role was added. Research is deployed
+and tested against the real publisher locally, but authenticated hosted acceptance
+and current serving-release freshness remain unverified. Both presentation warnings
+remain. The original browser login page became unresponsive; a fresh app browser
+is open at `supplyguard-acceptance` and remains unsigned-in.
+
+After confirming no active notebook jobs, the owned F2 was suspended and independently
+confirmed Paused at 18:16 UTC. A transient CLI connection error occurred during a
+status read; subsequent polling confirmed the paused state. No background jobs or
+local smoke-test process remain. Remaining work is blocked, not complete.
+The Chat setting restart temporarily produced HTTP 503/timeouts. A bounded
+warm-up check subsequently confirmed public health HTTP 200 at 18:21:20 UTC;
+no rollback, extra restart or authentication/network relaxation was needed.
+Both original/classic presentation SHA-256 values still match their preserved
+baselines. The final publisher guard was exercised with available/unavailable
+table metadata and rejects unavailable selections explicitly.
+
+---
+
+# Historical plans (unchanged scope and approvals)
+
 # SupplyGuard executive dashboard and Fabric scenario planning
 
 Status: Validated
