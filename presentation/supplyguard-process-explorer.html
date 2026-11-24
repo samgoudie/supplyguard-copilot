@@ -1,0 +1,2256 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>SupplyGuard | The supply story</title>
+<style>
+:root {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  color: #f0ede3; background: #080e0d;
+  --ink: #f0ede3; --muted: #b7c1bc; --paper: #101c19; --canvas: #080e0d; --border: #34443d;
+  --green: #8bd6b1; --sage: #152c24; --blue: #91c9ef; --blue-soft: #162833;
+  --copper: #f5b578; --sand: #30251d; --purple: #c9acf1; --purple-soft: #261e33;
+  --accent: #f5b578; --serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --story-navigation-height: 112px;
+  --lifecycle-lap: 8.533333s;
+  --lifecycle-start: 0;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-bottom: calc(var(--story-navigation-height) + 40px); }
+body { margin: 0; line-height: 1.55; min-height: 100vh; isolation: isolate; background: radial-gradient(ellipse at 86% 20%, #2d345c26, transparent 55%), radial-gradient(ellipse at 8% 65%, #183f4522, transparent 55%), var(--canvas); }
+.ambient-background { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+.ambient-nebula { opacity: .22; animation: ambient-haze 40s ease-in-out infinite alternate; animation-delay: -13.333333s; }
+.ambient-stars { fill: var(--ink); }
+.ambient-stars.far { opacity: .28; animation: ambient-drift 930s linear infinite; animation-delay: -20s; }
+.ambient-stars.mid { opacity: .42; animation: ambient-drift 280s linear infinite reverse; animation-delay: -13.333333s; }
+.ambient-stars.near { opacity: .55; animation: ambient-drift-diagonal 167s linear infinite; animation-delay: -8.333333s; }
+.ambient-stars.near.reverse { animation-direction: reverse; animation-delay: -51s; }
+.ambient-background.motion-blocked * { animation-play-state: paused; }
+@keyframes ambient-haze { from { transform: translate(-55px, 25px); } to { transform: translate(55px, -25px); } }
+/* Drift distances match the SVG tile dimensions and their repeated copies. */
+@keyframes ambient-drift { from { transform: translateX(0); } to { transform: translateX(-1600px); } }
+@keyframes ambient-drift-diagonal { from { transform: translate(0, 0); } to { transform: translate(-1600px, -1000px); } }
+button, summary { font: inherit; cursor: pointer; touch-action: manipulation; }
+button { min-height: 44px; }
+button, a, summary { -webkit-tap-highlight-color: transparent; }
+button:focus-visible, a:focus-visible, summary:focus-visible, main:focus-visible { outline: 2px solid var(--copper); outline-offset: 4px; }
+h1, h2, p { margin: 0; }
+a { color: var(--green); text-underline-offset: 3px; }
+[hidden] { display: none !important; }
+.skip { position: absolute; top: -80px; left: 16px; background: var(--paper); padding: 12px; z-index: 30; }
+.skip:focus { top: 10px; }
+header { color: var(--ink); max-width: 1540px; margin: auto; padding: 26px 48px 0; }
+.brand-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 650; letter-spacing: .02em; }
+.shield { width: 24px; height: 29px; }
+.brand small { display: block; font-size: 9px; letter-spacing: .18em; font-weight: 400; color: var(--muted); text-transform: uppercase; }
+.header-actions { display: flex; align-items: center; gap: 18px; margin-left: auto; }
+.classic-link { display: inline-flex; align-items: center; min-height: 44px; font-size: 12px; color: var(--muted); }
+.chapter-label { font-family: var(--serif); color: var(--copper); font-size: 16px; }
+.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--green); }
+main { padding: 30px 48px 18px; }
+.content { max-width: 1444px; margin: auto; }
+.control { border: 1px solid var(--border); border-radius: 50px; background: #ffffff05; color: var(--ink);
+  font-size: 12px; font-weight: 600; padding: 9px 18px; white-space: nowrap; transition: background-color 180ms, border-color 180ms; }
+.control:hover:not(:disabled) { background: #ffffff0e; border-color: var(--copper); }
+.control:disabled { cursor: default; opacity: .35; }
+.story { margin: 0 0 26px; }
+.story-main { display: grid; grid-template-columns: 1fr 1fr; gap: 5%; align-items: center; min-height: 430px; padding: 16px 0 26px; }
+.story-copy { min-width: 0; }
+.story-eyebrow { color: var(--copper); font-size: 10px; font-weight: 650; letter-spacing: .18em; text-transform: uppercase; }
+.story-eyebrow::before { content: attr(data-number) " / "; opacity: .7; }
+.story-copy h2 { font-family: var(--serif); font-size: clamp(38px, 4.2vw, 66px); font-weight: 400; letter-spacing: -.045em; line-height: 1.05; margin: 14px 0 20px; max-width: 21ch; text-wrap: balance; }
+.story-copy h2 em { color: var(--copper); font-weight: 400; }
+#story-description { font-size: 15px; color: var(--muted); max-width: 62ch; }
+.story-value { border-left: 1px solid var(--copper); padding-left: 14px; margin-top: 20px; font-size: 13px; color: var(--ink); }
+.story-value strong { display: block; font-size: 9px; text-transform: uppercase; letter-spacing: .16em; margin-bottom: 5px; color: var(--copper); }
+.ai-contribution { margin-top: 18px; padding: 12px 0 0; border-top: 1px solid var(--border); font-size: 12px; }
+.ai-contribution strong { display: block; color: var(--green); margin-bottom: 5px; font-weight: 600; }
+.ai-contribution p { color: var(--muted); max-width: 65ch; }
+.story-visual { padding: 18px 0; min-width: 0; position: relative; overflow: clip; }
+.story-visual::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse, #9d7b2830, transparent 68%); z-index: -1; }
+.story.final .story-main { min-height: 0; }
+.story.final .story-value { display: none; }
+body:has(.story.introduction) { padding-bottom: var(--story-navigation-height); }
+body:has(.story.introduction) > footer { display: none; }
+.story.introduction { max-width: 1280px; margin: 0 auto; }
+.story.introduction .story-main { min-height: min(460px, 52svh); gap: 6%; padding-top: 8px; }
+.story.introduction .story-copy h2 { font-size: clamp(38px, 4.1vw, 62px); max-width: 19ch; }
+.story.introduction .story-copy h2 em { display: block; }
+.story.introduction .chapter-lifecycle { display: none; }
+.story.introduction .story-visual { padding: 8px 0; }
+.story.introduction .context-image svg { max-height: 300px; }
+.story.introduction .context-image figcaption { max-width: none; }
+.business-context { margin-top: 8px; border-top: 1px solid var(--border); padding-top: 18px; }
+.business-points { display: grid; grid-template-columns: repeat(var(--point-count), minmax(0, 1fr)); gap: 12px; }
+.business-point { display: flex; align-items: baseline; gap: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: #ffffff03; color: var(--muted); text-align: left; font-size: 14px; transition: background-color 180ms, border-color 180ms; }
+.business-point span { font: 11px Consolas, monospace; color: var(--copper); }
+.business-point:hover { border-color: var(--copper); background: #ffffff08; }
+.business-point[aria-pressed="true"] { border-color: var(--copper); background: var(--sand); color: var(--ink); }
+.business-explanation { min-height: 76px; padding: 16px 0 8px; font-size: 14px; color: var(--muted); max-width: 100ch; }
+.business-explanation strong { color: var(--green); margin-right: 6px; font-weight: 600; }
+.business-source { font-size: 11px; color: var(--muted); padding-bottom: 12px; }
+.animated-art .business-number { font-family: var(--serif); font-size: 82px; fill: var(--green); letter-spacing: -.05em; }
+.animated-art .business-link { fill: none; stroke: var(--copper); stroke-width: 1.5; stroke-dasharray: 4 6; opacity: .6; }
+.animated-art [data-business-point] .hero-card { transition: stroke 180ms, fill 180ms; }
+.animated-art .business-selected .hero-card { fill: var(--sand); stroke: var(--copper); }
+.animated-art .business-selected .hero-strong { fill: var(--copper); }
+body:has(.story.overview), body:has(.story.statement) { display: flex; flex-direction: column; min-height: 100svh; padding-bottom: var(--story-navigation-height); }
+body:has(.story.overview) header, body:has(.story.statement) header { width: 100%; max-width: 1376px; margin: 0 auto; padding-top: 16px; }
+body:has(.story.overview) main, body:has(.story.statement) main { flex: 1; display: flex; padding-top: 18px; padding-bottom: 10px; }
+body:has(.story.overview) .content, body:has(.story.statement) .content { flex: 1; display: flex; flex-direction: column; min-width: 0; max-width: 1320px; width: 100%; margin: 0 auto; }
+body:has(.story.overview) > footer, body:has(.story.statement) > footer { display: none; }
+.story.statement { flex: 1; display: flex; flex-direction: column; justify-content: center; max-width: 1320px; width: 100%; margin: 0 auto; text-align: center; }
+.story.statement .story-main { flex-shrink: 0; grid-template-columns: 1fr; justify-items: center; min-height: 0; padding: 2px 0 8px; }
+.story.statement .story-copy { max-width: 960px; }
+.story.statement .story-copy h2 { font-size: clamp(32px, 3.6vw, 52px); max-width: none; margin: 2px 0 0; }
+.story.statement .story-copy h2 em { display: block; margin: 6px auto 0; max-width: 72ch; font-size: clamp(17px, 1.7vw, 24px); line-height: 1.32; color: var(--copper); text-wrap: balance; }
+.challenge-stage { width: min(100%, calc((100svh - 335px) * 2.7)); aspect-ratio: 1160 / 430; margin: 6px auto 0; border: 1px solid var(--border); border-radius: 18px; background: radial-gradient(ellipse at 22% 50%, #b77c241f, transparent 45%), radial-gradient(ellipse at 52% 50%, #1b4e4526, transparent 44%), radial-gradient(ellipse at 84% 50%, #7a3fb824, transparent 45%), #0c1513cc; overflow: hidden; }
+.challenge-stage svg { display: block; width: 100%; height: 100%; }
+.challenge-stage text { font-family: "Segoe UI", system-ui, sans-serif; fill: var(--ink); }
+.challenge-stage .zone-kicker { font-size: 10.5px; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; fill: var(--muted); }
+.challenge-stage .node-box { fill: #13211de6; stroke: #355046; stroke-width: 1.5; }
+.challenge-stage .source-box { fill: #231b14d9; stroke: #7d5930; stroke-width: 1.5; }
+.challenge-stage .hub-box { fill: #101c19f2; stroke: var(--copper); stroke-width: 1.8; }
+.challenge-stage .impact-box { fill: #261816e6; stroke: var(--copper); stroke-width: 1.6; }
+.challenge-stage .ema-box { fill: #1d1927e6; stroke: var(--purple); stroke-width: 1.6; }
+.challenge-stage .outcome-box { fill: #11231ee6; stroke: var(--green); stroke-width: 1.6; }
+.challenge-stage .board-box { fill: #121f28e6; stroke: var(--blue); stroke-width: 1.6; }
+.challenge-stage .stake-metric { font-family: Georgia, "Times New Roman", serif; font-size: 32px; font-weight: 700; fill: var(--copper); }
+.challenge-stage .outcome-metric { font-family: Georgia, "Times New Roman", serif; font-size: 34px; font-weight: 700; fill: var(--green); }
+.challenge-stage .node-title { font-size: 15px; font-weight: 650; fill: var(--ink); }
+.challenge-stage .node-sub { font-size: 12px; fill: var(--muted); }
+.challenge-stage .pill-tag { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.challenge-stage .track-base { fill: none; stroke: #2f463d; stroke-width: 2; stroke-dasharray: 4 6; }
+.challenge-stage .track-fast { fill: none; stroke: var(--copper); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: .045 .205; filter: drop-shadow(0 0 6px #f5b57899); animation: challenge-stream 1.75s linear infinite; }
+.challenge-stage .track-fast.lane-2 { animation-delay: -.55s; stroke: #f7c997; }
+.challenge-stage .track-fast.lane-3 { animation-delay: -1.15s; }
+.challenge-stage .track-slow { fill: none; stroke: var(--copper); stroke-width: 3; stroke-linecap: round; stroke-dasharray: .05 .45; opacity: .85; animation: challenge-stream 4.8s linear infinite; }
+.challenge-stage .track-ema { fill: none; stroke: var(--purple); stroke-width: 3; stroke-linecap: round; stroke-dasharray: .05 .45; filter: drop-shadow(0 0 6px #cba2ff80); animation: challenge-stream 4.8s linear infinite; animation-delay: -2.4s; }
+.challenge-stage .track-value { fill: none; stroke: var(--green); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: .055 .245; filter: drop-shadow(0 0 6px #7bc5ae99); animation: challenge-stream 2.2s linear infinite; }
+.challenge-stage .track-board { fill: none; stroke: var(--blue); stroke-width: 3.5; stroke-linecap: round; stroke-dasharray: .055 .245; filter: drop-shadow(0 0 6px #91c9ef99); animation: challenge-stream 2.2s linear infinite; animation-delay: -1.1s; }
+.challenge-stage .bottleneck-step rect { fill: #15241f; stroke: #314940; stroke-width: 1.3; animation: bottleneck-rect 7.2s ease-in-out infinite; animation-delay: calc(var(--step, 0) * 1.8s); }
+.challenge-stage .bottleneck-step { animation: bottleneck-cycle 7.2s ease-in-out infinite; animation-delay: calc(var(--step, 0) * 1.8s); }
+.challenge-stage .why-now-step rect { fill: #15241f; stroke: #314940; stroke-width: 1.3; animation: bottleneck-rect 5.4s ease-in-out infinite; animation-delay: calc(var(--step, 0) * 1.8s); }
+.challenge-stage .why-now-step { animation: bottleneck-cycle 5.4s ease-in-out infinite; animation-delay: calc(var(--step, 0) * 1.8s); }
+.challenge-stage .queue-dot { fill: var(--copper); transform-box: fill-box; transform-origin: center; animation: queue-pulse 1.6s ease-in-out infinite; animation-delay: calc(var(--q, 0) * .28s); }
+.challenge-stage .impact-halo { fill: none; stroke: var(--copper); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: hero-halo 3.2s ease-in-out infinite; }
+.challenge-stage .ema-halo { fill: none; stroke: var(--purple); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: hero-halo 3.8s ease-in-out infinite; animation-delay: -1.6s; }
+.challenge-stage .outcome-halo { fill: none; stroke: var(--green); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: hero-halo 3.2s ease-in-out infinite; }
+.challenge-stage .board-halo { fill: none; stroke: var(--blue); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: hero-halo 3.8s ease-in-out infinite; animation-delay: -1.6s; }
+.motion-blocked .challenge-stage * { animation-play-state: paused; }
+.bcase-stage { width: 100%; max-width: 1320px; margin: clamp(6px, 1.4vh, 18px) auto 0; display: flex; flex-direction: column; gap: clamp(14px, 2vh, 22px); text-align: left; }
+.bcase-hero-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 1.8vw, 24px); }
+.bcase-hero-card { padding: clamp(16px, 2.2vh, 26px) clamp(18px, 2.2vw, 28px); border-radius: 18px; display: flex; flex-direction: column; justify-content: center; gap: clamp(4px, .8vh, 8px); }
+.bcase-stage.stakes-theme .bcase-hero-card { background: radial-gradient(ellipse at 20% 15%, #b77c2429, transparent 65%), #171311eb; border: 1px solid #8c6236; }
+.bcase-stage.outcome-theme .bcase-hero-card { background: radial-gradient(ellipse at 20% 15%, #1b4e4545, transparent 65%), #0f1c18eb; border: 1px solid var(--green); }
+.bcase-kicker { font-size: clamp(11.5px, 1vw, 13.5px); font-weight: 700; letter-spacing: .15em; text-transform: uppercase; color: var(--muted); }
+.bcase-hero-value { display: block; font-family: Georgia, "Times New Roman", serif; font-size: clamp(32px, 3.5vw, 50px); font-weight: 700; line-height: 1.04; letter-spacing: -.02em; white-space: nowrap; margin: 2px 0; }
+.bcase-stage.stakes-theme .bcase-hero-value { color: var(--copper); }
+.bcase-stage.outcome-theme .bcase-hero-value { color: #5ec9a5; }
+.bcase-hero-card strong { display: block; font-size: clamp(17.5px, 1.55vw, 23px); font-weight: 650; color: var(--ink); line-height: 1.2; }
+.bcase-hero-card p { margin: 0; font-size: clamp(13px, 1.1vw, 15.5px); line-height: 1.32; color: var(--muted); }
+.bcase-strip { padding: clamp(18px, 2.4vh, 26px) clamp(20px, 2.4vw, 30px); border-radius: 18px; background: #111817eb; border: 1px solid var(--border); display: flex; flex-direction: column; gap: clamp(12px, 1.6vh, 18px); }
+.bcase-stage.outcome-theme .bcase-strip { background: radial-gradient(ellipse at 50% 0%, #0768ae2e, transparent 68%), #0e1720eb; border-color: #2b5c84; padding: clamp(16px, 2vh, 22px) clamp(20px, 2.2vw, 28px); gap: clamp(12px, 1.6vh, 16px); }
+.bcase-header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+.bcase-stage.outcome-theme .bcase-header-row { justify-content: center; }
+.bcase-tool-header { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: clamp(14px, 1.6vw, 20px); }
+.bcase-tool-header .bcase-kicker { font-size: clamp(14px, 1.3vw, 17px); font-weight: 750; letter-spacing: .16em; color: #67b7f7; }
+.bcase-tool-brand { display: inline-flex; align-items: center; gap: clamp(12px, 1.1vw, 15px); padding: clamp(7px, 1vh, 11px) clamp(16px, 1.6vw, 22px) clamp(7px, 1vh, 11px) clamp(12px, 1.3vw, 16px); border-radius: 14px; background: #081018eb; border: 1px solid #35709e; box-shadow: 0 8px 24px #00000045; color: var(--ink); font-size: clamp(19px, 1.75vw, 24px); font-weight: 700; letter-spacing: .01em; line-height: 1.08; }
+.bcase-tool-brand .shield { width: clamp(28px, 2.3vw, 34px); height: clamp(33px, 2.7vw, 40px); flex: none; }
+.bcase-tool-brand small { display: block; margin-top: 3px; font-size: clamp(9.5px, .8vw, 11px); letter-spacing: .2em; font-weight: 500; color: var(--muted); text-transform: uppercase; }
+.bcase-sponsor { font-size: clamp(11px, .95vw, 13px); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--copper); padding: 5px 14px; border-radius: 999px; background: #b77c2424; border: 1px solid #7d593080; }
+.bcase-strip-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 22px); align-items: stretch; }
+.bcase-strip-grid.five-up { grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto auto; align-items: stretch; gap: clamp(10px, 1.1vw, 14px); }
+.bcase-step { padding: clamp(18px, 2.4vh, 26px) clamp(18px, 1.8vw, 24px); border-radius: 14px; background: #0b1211cc; border: 1px solid #2b3f37; display: flex; flex-direction: column; justify-content: center; gap: clamp(5px, .8vh, 8px); }
+.bcase-strip-grid.five-up .bcase-step { padding: clamp(10px, 1.3vh, 14px) clamp(12px, 1.2vw, 16px); border-radius: 12px; justify-content: flex-start; gap: 3px; }
+.bcase-stage.outcome-theme .bcase-step { background: #0b141dcc; border-color: #26435a; }
+.bcase-stage.outcome-theme .bcase-step.human-gate { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: center; text-align: center; flex-wrap: wrap; gap: 10px 18px; padding: clamp(10px, 1.4vh, 14px) clamp(18px, 2vw, 24px); background: linear-gradient(90deg, #1b1410d9, #261a12f2 50%, #1b1410d9); border-color: var(--copper); }
+.bcase-gate-main { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px 16px; }
+.bcase-step span { font-size: clamp(11.5px, 1vw, 14px); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--copper); }
+.bcase-stage.outcome-theme .bcase-step span { color: #67b7f7; }
+.bcase-stage.outcome-theme .bcase-step.human-gate span { color: var(--copper); padding: 4px 12px; border-radius: 999px; background: #b77c2424; border: 1px solid #7d593080; }
+.bcase-step strong { font-size: clamp(18px, 1.65vw, 24px); font-weight: 650; color: var(--ink); line-height: 1.2; }
+.bcase-strip-grid.five-up .bcase-step strong { font-size: clamp(16px, 1.35vw, 20px); }
+.bcase-step p { margin: 0; font-size: clamp(13.5px, 1.15vw, 16.5px); line-height: 1.35; color: var(--muted); }
+.bcase-strip-grid.five-up .bcase-step p { font-size: clamp(12.5px, 1.02vw, 15px); }
+.agent-venn-stage { width: min(100%, calc((100svh - 335px) * 2.38)); aspect-ratio: 1200 / 515; margin: 6px auto 0; border: 1px solid #263530; border-radius: 20px; background: radial-gradient(circle at 50% 48%, #0768ae1c, transparent 34%), #050807f5; overflow: hidden; box-shadow: 0 18px 48px #00000066; }
+.agent-venn-stage svg { display: block; width: 100%; height: 100%; }
+.agent-venn-stage text { font-family: "Segoe UI", system-ui, sans-serif; fill: var(--ink); }
+.agent-venn-stage .venn-ring { stroke: #e8ddd170; stroke-width: 1.25; }
+.agent-venn-stage .venn-heading { font-family: Georgia, "Times New Roman", serif; font-size: 31px; font-weight: 400; fill: #f6f3ee; letter-spacing: -.01em; }
+.agent-venn-stage .venn-heading tspan { font-style: italic; fill: #ffffff; }
+.agent-venn-stage .venn-item { font-size: 16px; font-weight: 450; fill: #e9e4dc; }
+.agent-venn-stage .venn-badge { font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.agent-venn-stage .venn-icon { fill: none; stroke: #dfd7cc; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+.agent-venn-stage .venn-pole { font-size: 17px; font-weight: 500; fill: #f4f0e8; letter-spacing: .01em; }
+.agent-venn-stage .venn-arrow { fill: none; stroke: #cfc6ba; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.agent-venn-stage .venn-brand-title { font-size: 20px; font-weight: 700; fill: #ffffff; letter-spacing: .01em; }
+.agent-venn-stage .venn-brand-sub { font-size: 9px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; fill: #8fb8d8; }
+.agent-venn-stage .venn-guard-label { font-size: 14.5px; font-weight: 500; fill: #e9e4dc; }
+.agent-venn-stage .venn-core-glow { transform-box: fill-box; transform-origin: center; animation: venn-pulse 4.2s ease-in-out infinite; }
+@keyframes venn-pulse { 0%, 100% { opacity: .65; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.06); } }
+.motion-blocked .agent-venn-stage * { animation-play-state: paused; }
+@keyframes challenge-stream { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes bottleneck-cycle { 0%, 28%, 100% { opacity: .48; } 8%, 22% { opacity: 1; filter: drop-shadow(0 0 8px #f5b57845); } }
+@keyframes bottleneck-rect { 0%, 28%, 100% { fill: #15241f; stroke: #314940; } 8%, 22% { fill: var(--sand); stroke: var(--copper); } }
+@keyframes queue-pulse { 0%, 100% { transform: scale(.8); opacity: .35; } 50% { transform: scale(1.25); opacity: 1; } }
+.story.overview { flex: 1; display: flex; flex-direction: column; justify-content: center; margin-bottom: 0; }
+.story.overview .story-main { flex-shrink: 0; grid-template-columns: 1fr; min-height: 0; padding: 6px 0 12px; }
+.story.overview .story-copy h2 { max-width: none; font-size: clamp(34px, 3.8vw, 52px); margin: 8px 0; }
+.story.overview #story-description { max-width: none; font-size: 14px; }
+/* Caption clearance follows the loop's height, keeping text outside its lobes. */
+.lifecycle-map { --caption-gap: max(16px, calc(7.5cqh - 12px)); container-type: size; flex: none; align-self: center; box-sizing: content-box; position: relative; width: min(calc(100% - 2px), calc((100svh - 332px) * 2.5)); aspect-ratio: 5 / 2; min-height: 0; border: 1px solid var(--border); border-radius: 18px; background: radial-gradient(ellipse at 28% 55%, #1b4e4529, transparent 46%), radial-gradient(ellipse at 72% 55%, #45274629, transparent 46%); }
+.lifecycle-lines { fill: none; pointer-events: none; }
+.lifecycle-map > .lifecycle-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lifecycle-aura { stroke: url(#lifecycle-spectrum); stroke-width: 24; opacity: .16; filter: blur(7px); }
+.lifecycle-ribbon { stroke: url(#lifecycle-spectrum); stroke-width: 9; opacity: .85; }
+.lifecycle-gleam { stroke: var(--ink); stroke-width: 1.3; opacity: .6; }
+.lifecycle-flow { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; stroke-dasharray: .028 .972; stroke-dashoffset: calc(1px - var(--lifecycle-start) * 1px); opacity: 1; filter: drop-shadow(0 0 4px #f0ede3b3); animation: lifecycle-travel var(--lifecycle-lap) linear infinite; }
+@keyframes lifecycle-travel { from { stroke-dashoffset: calc(1px - var(--lifecycle-start) * 1px); } to { stroke-dashoffset: calc(0px - var(--lifecycle-start) * 1px); } }
+@keyframes lifecycle-pass { 0%, 1%, 99%, 100% { opacity: 1; } 4%, 96% { opacity: 0; } }
+.overview-list { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; }
+.lifecycle-stop { --stop-tone: var(--green); position: absolute; left: var(--x); top: var(--y); width: 19%; transform: translate(-50%, -50%); }
+.overview-topic { position: relative; display: block; width: 100%; max-width: clamp(180px, 20cqw, 250px); margin-inline: auto; padding: 0; color: var(--ink); background: transparent; border: 0; text-align: center; }
+.topic-pill { position: relative; isolation: isolate; display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 48px; padding: 9px 12px; border: 1px solid var(--stop-tone); border-radius: 40px; background: #0b1412f5; box-shadow: 0 0 18px #91c9ef19; transition: background-color 180ms, box-shadow 180ms; }
+.topic-pill::after { content: ""; position: absolute; inset: -1px; z-index: -1; pointer-events: none; border: 1px solid color-mix(in srgb, var(--stop-tone) 75%, var(--ink)); border-radius: inherit; background: color-mix(in srgb, var(--stop-tone) 22%, #0b1412); box-shadow: 0 0 24px color-mix(in srgb, var(--stop-tone) 45%, transparent), inset 0 0 14px color-mix(in srgb, var(--stop-tone) 12%, transparent); opacity: 0; animation: lifecycle-pass var(--lifecycle-lap) linear infinite; animation-delay: calc((var(--pass-offset) - var(--lifecycle-start)) * var(--lifecycle-lap)); }
+.overview-topic:hover .topic-pill { background: #20342cf5; box-shadow: 0 0 24px #91c9ef40; }
+.overview-topic:focus-visible .topic-pill, .overview-topic:focus-visible .topic-need { opacity: 1 !important; transform: none !important; }
+.lifecycle-stop.future .topic-pill, .lifecycle-stop.future .topic-pill::after { border-style: dashed; }
+.topic-title { font-size: clamp(15px, 1.6cqw, 20px); line-height: 1.25; font-weight: 600; }
+.topic-need { position: absolute; left: 0; top: calc(100% + var(--caption-gap)); width: 100%; color: var(--muted); font-size: clamp(13px, 1.15cqw, 15px); line-height: 1.45; }
+.lifecycle-stop.above .topic-need { top: auto; bottom: calc(100% + var(--caption-gap)); }
+.topic-arrow { flex-shrink: 0; color: var(--stop-tone); width: 12px; height: 12px; }
+.topic-future { display: block; color: var(--purple); font-size: clamp(12px, 1cqw, 13px); margin-top: 4px; }
+.chapter-lifecycle { width: 124px; height: 50px; flex-shrink: 0; overflow: visible; }
+.chapter-lifecycle .lifecycle-ribbon { opacity: .5; }
+.chapter-lifecycle .lifecycle-flow { stroke-width: 11; stroke-dasharray: .035 .965; }
+.chapter-stop { fill: var(--canvas); stroke: var(--muted); stroke-width: 8; transform-box: fill-box; transform-origin: center; transition: fill 200ms, stroke 200ms; }
+.chapter-stop.future { stroke-dasharray: 9 7; }
+.chapter-stop.is-current { fill: var(--stop-tone); stroke: var(--stop-tone); }
+.motion-blocked .lifecycle-flow, .motion-blocked .topic-pill::after, .lifecycle-starting .lifecycle-flow, .lifecycle-starting .topic-pill::after { animation-play-state: paused; }
+.motion-blocked .topic-pill, .motion-blocked .chapter-stop { transition: none; }
+.illustration-library { position: absolute; width: 0; height: 0; overflow: hidden; }
+.context-image { margin: 0; }
+.context-image svg { display: block; width: 100%; height: auto; aspect-ratio: 5 / 3; }
+.context-image figcaption { margin-top: 16px; font-size: 12px; color: var(--muted); max-width: 52ch; }
+.context-image figcaption small { display: block; font-size: 9px; letter-spacing: .13em; text-transform: uppercase; margin-top: 5px; color: #a6b0a9; }
+.animated-art { --hero-tone: var(--green); }
+.animated-art .hero-panel { fill: #101c19e6; stroke: var(--border); }
+.animated-art .hero-card { fill: #15241fe6; stroke: #496052; }
+.animated-art .hero-proposed { fill: #211d28d9; stroke: var(--purple); stroke-dasharray: 5 5; }
+.animated-art text { font-family: "Segoe UI", system-ui, sans-serif; font-size: 14px; fill: var(--muted); }
+.animated-art .hero-heading { font-size: 19px; font-weight: 600; fill: var(--ink); }
+.animated-art .hero-label { font-size: 11px; letter-spacing: .12em; fill: var(--hero-tone); }
+.animated-art .hero-strong { font-size: 15px; font-weight: 600; fill: var(--ink); }
+.animated-art .hero-small { font-size: 12px; }
+.animated-art .hero-line { fill: none; stroke: var(--border); stroke-width: 1.5; }
+.animated-art .hero-route { fill: none; stroke: var(--hero-tone); stroke-width: 1.5; opacity: .25; }
+.animated-art .hero-flow { fill: none; stroke: var(--hero-tone); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 3 12; animation: hero-flow 5s linear infinite; }
+.animated-art .hero-trace { fill: none; stroke: var(--hero-tone); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: hero-trace 10s ease-in-out infinite; }
+.animated-art .hero-halo { fill: none; stroke: var(--hero-tone); stroke-width: 1.5; transform-box: fill-box; transform-origin: center; animation: hero-halo 5s ease-in-out infinite; }
+.animated-art .hero-orbit { fill: none; stroke: var(--hero-tone); stroke-width: 2; stroke-dasharray: 4 9; transform-box: fill-box; transform-origin: center; animation: hero-orbit 24s linear infinite; }
+.animated-art .hero-scan { fill: var(--purple); opacity: .12; animation: hero-scan 9s ease-in-out infinite alternate; }
+.animated-art .hero-evidence-focus { fill: none; stroke: var(--purple); stroke-width: 2; animation: hero-evidence-focus 12s ease-in-out infinite alternate; animation-delay: -2s; }
+.animated-art .hero-focus { animation: hero-focus 9s ease-in-out infinite; animation-delay: calc(var(--order, 0) * -3s); }
+.animated-art [data-forecast-cue] rect { fill: #15241f; stroke: var(--border); transition: fill 250ms, stroke 250ms; }
+.animated-art .hero-current rect { fill: var(--sage); stroke: var(--green); }
+.animated-art .hero-current text { fill: var(--green); }
+.animated-art.is-still *, .motion-blocked .animated-art.is-still * { animation: none; }
+.motion-blocked .animated-art * { animation-play-state: paused; }
+.motion-blocked .animated-art *, .motion-blocked .story-rail span { transition: none; }
+@keyframes hero-flow { to { stroke-dashoffset: -60; } }
+@keyframes hero-trace { 0%, 8% { stroke-dashoffset: 1; } 55%, 100% { stroke-dashoffset: 0; } }
+@keyframes hero-halo { 0%, 100% { transform: scale(1); opacity: .25; } 50% { transform: scale(1.3); opacity: .75; } }
+@keyframes hero-orbit { to { transform: rotate(360deg); } }
+@keyframes hero-scan { to { transform: translateX(140px); } }
+@keyframes hero-evidence-focus { 0%, 15% { transform: translateX(0); } 45%, 55% { transform: translateX(167px); } 85%, 100% { transform: translateX(334px); } }
+@keyframes hero-focus { 0%, 25%, 100% { opacity: 1; } 40%, 85% { opacity: .75; } }
+.stage-panel { padding: 22px; margin-bottom: 22px; background: linear-gradient(120deg, #ffffff06, #ffffff02); border: 1px solid var(--border); border-radius: 16px; }
+.scene[data-scene="forecast"] { grid-template-columns: 1fr 1.5fr; column-gap: 24px; }
+.forecast-heading { font-size: 15px; margin: 0; font-weight: 500; }
+.forecast-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.forecast-controls button { border: 1px solid var(--border); border-radius: 8px; background: #ffffff03; padding: 9px 12px; color: var(--muted); text-align: left; font-size: 12px; transition: border-color 180ms, background-color 180ms; }
+.forecast-controls button span { display: block; font-size: 11px; font-weight: 750; margin-bottom: 3px; }
+.forecast-controls button[aria-pressed="true"] { border-color: var(--copper); color: var(--copper); background: #b77c2417; box-shadow: none; }
+.forecast-controls button:hover { border-color: var(--green); }
+.forecast-explanation { padding: 0 0 0 24px; border-left: 1px solid var(--border); grid-column: 2; grid-row: 1 / span 3; }
+.forecast-explanation h4 { margin: 0 0 7px; font-size: 15px; font-weight: 500; color: var(--green); }
+.forecast-explanation p { font-size: 12px; color: var(--muted); }
+.forecast-chart { width: 100%; height: 132px; display: block; margin-top: 12px; }
+.forecast-chart [fill="#e2f1ee"] { fill: #244536; }
+.forecast-chart [fill="#e6f1fb"] { fill: #213c50; }
+.forecast-chart [fill="#f2eafb"] { fill: #362844; }
+.forecast-chart [fill="#f7ede0"] { fill: #483222; }
+.forecast-chart [stroke="#0768ae"] { stroke: var(--blue); }
+.forecast-chart [stroke="#7a3fb8"] { stroke: var(--purple); }
+.forecast-chart [stroke="#805029"] { stroke: var(--copper); }
+.forecast-chart text { font-family: "Segoe UI", sans-serif; font-size: 12px; fill: var(--muted); }
+.forecast-chart .chart-label { font-weight: 700; fill: var(--ink); }
+.forecast-example { font-size: 11px; color: var(--muted); }
+.mini-chart [stroke="#0768ae"] { stroke: var(--blue); }
+.mini-chart [stroke="#805029"] { stroke: var(--copper); }
+.research-question { padding: 14px; background: var(--blue-soft); border-radius: 10px 10px 0 10px; font-size: 15px; color: var(--ink); margin-bottom: 12px; }
+.research-answer { padding: 14px; border: 1px dashed var(--purple); border-radius: 10px; font-size: 13px; color: var(--muted); background: #ffffff03; }
+.research-answer strong { display: block; color: var(--purple); margin-bottom: 7px; }
+.source-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.source-tags span { border: 1px solid var(--border); border-radius: 50px; padding: 4px 10px; font-size: 11px; background: #ffffff03; }
+.story-rail { position: fixed; z-index: 21; bottom: 0; left: 0; right: 0; height: 2px; background: var(--border); }
+.story-rail span { display: block; width: 100%; height: 100%; transform: scaleX(0); transform-origin: left; transition: transform 650ms cubic-bezier(.16,1,.3,1); background: var(--copper); box-shadow: 0 0 14px #f5b57880; }
+.visual-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+.visual-label strong { color: var(--green); font-weight: 500; }
+.scene { display: grid; gap: 10px; }
+.scene-card { border: 1px solid var(--border); border-radius: 10px; background: #ffffff03; padding: 14px 18px; color: var(--muted); font-size: 13px; }
+.scene-card strong { display: block; font-size: 14px; color: var(--ink); margin: 3px 0; }
+.scene-card.active { border-color: #527863; background: #24453630; box-shadow: none; }
+.scene-label { font-size: 10px; font-weight: 750; letter-spacing: .06em; text-transform: uppercase; color: var(--green); }
+.scene-pill { display: inline-block; font-size: 10px; font-weight: 700; border: 1px solid currentColor; border-radius: 4px; padding: 1px 5px; margin-top: 6px; color: var(--copper); }
+.scene-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 7px; }
+.scene-pair > span { display: block; padding: 12px; background: #ffffff03; border: 1px solid var(--border); border-radius: 8px; font-size: 13px; color: var(--muted); }
+.scene-pair b { display: block; color: var(--ink); font-size: 12px; }
+.mini-chart { width: 100%; height: 85px; display: block; margin-top: 6px; }
+.story-navigation { position: fixed; z-index: 20; bottom: 0; left: 0; right: 0; height: var(--story-navigation-height); display: grid; grid-template-columns: 92px minmax(0, 1fr) 78px 150px; align-items: center; gap: 24px; padding: 14px 40px; border-top: 1px solid var(--border); background: #080e0df5; backdrop-filter: blur(16px); }
+.overview-return { border: 0; padding: 0; background: transparent; color: var(--muted); font-size: 10px; text-align: center; }
+.overview-return:hover:not(:disabled) { color: var(--copper); }
+.overview-return:disabled { cursor: default; }
+.story-navigation strong { display: block; color: var(--ink); font-family: Consolas, monospace; font-size: 12px; }
+#story-next { color: #161a12; background: var(--copper); border-color: var(--copper); }
+#story-next:hover { background: #f9c796; }
+.chapter-slider { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 8px; min-width: 0; }
+.chapter-shift { display: grid; place-items: center; width: 44px; padding: 0; }
+.chapter-nav { position: relative; display: flex; gap: 10px; min-width: 0; overflow-x: auto; padding: 6px; scroll-snap-type: x proximity; scroll-padding-inline: 6px; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+.chapter-nav button { flex: 0 0 clamp(170px, 15vw, 230px); scroll-snap-align: center; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--muted); padding: 6px 10px; min-height: 64px; min-width: 0; text-align: left; font-size: 13px; transition: color 180ms, border-color 180ms; }
+.chapter-number { display: block; font-family: Consolas, monospace; font-size: 10px; line-height: 1.2; margin-bottom: 5px; }
+.chapter-title { display: block; line-height: 1.25; }
+.chapter-nav button[aria-current="step"] { color: var(--copper); border-color: var(--copper); }
+.chapter-nav button:hover { color: var(--ink); border-color: var(--green); }
+.story-navigation .control:disabled { opacity: .5; }
+.presentation-status { color: var(--copper); font-size: 12px; margin-top: 12px; }
+.architecture-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px 20px; flex-wrap: wrap; margin: 0 0 18px; padding-top: 24px; border-top: 1px solid var(--border); }
+.architecture-heading h2 { font-family: var(--serif); font-size: 29px; font-weight: 400; letter-spacing: -.025em; }
+.architecture-heading p { font-size: 12px; color: var(--muted); }
+.journey { position: relative; isolation: isolate; padding: 22px; border: 1px solid var(--border); border-radius: 16px; background: #0c1512; }
+.runtime, .foundation { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 52px; }
+.product { --tone: var(--blue); --tint: var(--blue-soft); position: relative; width: 100%; min-width: 0; min-height: 222px;
+  text-align: left; padding: 16px; border: 1px solid var(--border); border-left: 4px solid var(--tone); border-radius: 9px;
+  background: linear-gradient(145deg, #14221c, #101b17); color: var(--ink); display: flex; flex-direction: column; align-items: stretch;
+  transition: background-color 160ms, border-color 160ms, box-shadow 160ms, opacity 160ms; }
+.product.data { --tone: var(--green); --tint: var(--sage); }
+.product.ai { --tone: var(--purple); --tint: var(--purple-soft); }
+.product.human { --tone: var(--copper); --tint: var(--sand); }
+.product:hover { background: var(--tint); border-color: var(--tone); box-shadow: 0 0 24px #8bd6b110; }
+.product[aria-expanded="true"] { border-color: var(--tone); background: var(--tint); box-shadow: 0 0 0 2px var(--tone); }
+.product-kicker { color: var(--tone); font-size: 9px; font-weight: 500; text-transform: uppercase; letter-spacing: .14em; margin-bottom: 10px; }
+.product-title { font-size: 18px; line-height: 1.2; letter-spacing: -.025em; font-weight: 700; }
+.product-role { font-size: 12px; font-weight: 600; color: var(--tone); margin: 6px 0 12px; }
+.activities { display: grid; gap: 7px; margin-top: auto; font-size: 13px; color: var(--muted); }
+.activities span { display: block; padding-left: 11px; border-left: 1px solid var(--border); }
+.foundation-heading { min-height: 91px; display: flex; flex-direction: column; justify-content: center; align-items: start; gap: 3px; max-width: 24%; }
+.foundation-heading h2 { font-size: 14px; color: var(--green); }
+.foundation-heading p { font-size: 11px; color: var(--muted); }
+.foundation .product { min-height: 215px; }
+.journey.focused .runtime, .journey.focused .foundation { grid-template-columns: repeat(var(--columns), minmax(0, 300px)); justify-content: center; }
+.journey.focused .product { min-height: 155px; }
+.journey.focused .foundation-heading { max-width: none; }
+.stage-flow-note { margin: 10px 8px 14px; color: var(--muted); font-size: 12px; }
+.planned-components { margin: 12px 8px; padding: 14px 16px; border: 1px dashed var(--copper); border-radius: 8px; background: var(--sand); }
+.planned-components h3 { margin: 0 0 9px; font-size: 12px; color: var(--copper); }
+.planned-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.planned-grid article { border: 1px dashed var(--copper); border-radius: 6px; padding: 10px 12px; background: var(--paper); }
+.planned-grid strong { font-size: 14px; display: block; }
+.planned-grid p { font-size: 12px; color: var(--muted); margin-top: 4px; }
+#fabric { background: linear-gradient(145deg, #1d382b, #14251d); border: 1px solid var(--green); border-left-width: 4px; }
+#ai { background: var(--purple-soft); }
+.connections { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; overflow: visible; }
+.edge-base { fill: none; stroke-width: 1.4; opacity: .25; }
+.edge { fill: none; stroke-width: 2.3; stroke-dasharray: 4 7; animation: flow 1.15s linear infinite; }
+.edge.selected { stroke-width: 3.5; }
+.edge-label { font: 10px "Segoe UI", sans-serif; fill: var(--muted); paint-order: stroke; stroke: var(--paper); stroke-width: 5px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 12px 8px 0; font-size: 11px; color: var(--muted); }
+.legend span { display: flex; gap: 7px; align-items: center; }
+.legend i { width: 22px; border-top: 2px dashed var(--blue); }
+@keyframes flow { to { stroke-dashoffset: -22; } }
+.paused .edge, .motion-blocked .edge, .journey:focus-within .edge { animation-play-state: paused; }
+.tool-loop { margin: 20px 8px 0; padding: 15px 18px; border: 1px solid var(--border); border-left: 4px solid var(--purple);
+  background: var(--paper); border-radius: 8px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 12px 25px; align-items: center; }
+.tool-loop h2 { font-size: 14px; margin-bottom: 4px; }
+.tool-loop p { font-size: 12px; color: var(--muted); }
+.tool-names { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.tool-names code { font-size: 11px; background: var(--purple-soft); border-radius: 4px; padding: 3px 6px; color: var(--purple); }
+.capabilities { color: var(--green); font-size: 12px; }
+.capabilities strong { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+.outcome { margin: 14px 8px; padding: 12px 16px; border-left: 4px solid var(--copper); border-radius: 6px; background: var(--sand); font-size: 13px; }
+.outcome strong { color: var(--copper); }
+.platform { margin: 0 8px; display: flex; gap: 6px 22px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+.platform b { color: var(--ink); }
+.boundary { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--muted); font-size: 11px; padding: 14px 8px 20px; }
+.boundary strong { color: var(--copper); font-weight: 650; }
+.detail { margin: 0 8px 18px; padding: 22px 24px; border: 1px solid #a7bdc2; border-radius: 10px; background: var(--paper); }
+.detail-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 10px; }
+.detail h2 { font-size: 21px; letter-spacing: -.025em; }
+.detail p { max-width: 1000px; font-size: 14px; color: var(--muted); }
+.detail .guard { margin-top: 12px; color: var(--ink); font-weight: 600; }
+.detail details { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 10px; }
+summary { font-size: 13px; font-weight: 600; min-height: 44px; padding: 10px 0; }
+.technical { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; padding: 7px 0; }
+.technical h3 { font-size: 12px; color: var(--ink); margin: 0 0 5px; }
+.technical p, .technical a { font-size: 13px; }
+.sources { margin-top: 14px; font-size: 12px; color: var(--muted); }
+.sources code { display: block; overflow-wrap: anywhere; margin: 5px 0; }
+.extras { margin: 0 8px; border-top: 1px solid var(--border); padding-top: 6px; }
+.extras summary { color: var(--muted); }
+.extra-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; padding: 12px 0; }
+.extra-grid h2 { font-size: 16px; margin-bottom: 7px; }
+.extra-grid p { font-size: 13px; color: var(--muted); max-width: 550px; }
+.extra-grid a { display: inline-block; font-size: 12px; margin-top: 10px; }
+.status { color: var(--copper); font-size: 11px; font-weight: 650; display: block; margin-top: 9px; }
+.flow-table { width: 100%; border-collapse: collapse; font-size: 12px; margin: 12px 0; }
+.flow-table th, .flow-table td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--border); padding: 8px; overflow-wrap: anywhere; }
+footer { max-width: 1444px; margin: 0 auto calc(var(--story-navigation-height) + 26px); padding: 20px 48px; color: var(--muted); font-size: 11px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; border-top: 1px solid var(--border); }
+footer a { color: var(--green); }
+.error { background: var(--sand); color: var(--ink); padding: 16px; margin-bottom: 20px; border: 1px solid var(--copper); border-radius: 8px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+@media (max-width: 1100px) {
+  body:has(.story.overview) .chapter-label { display: none; }
+  .story-navigation { grid-template-columns: 78px minmax(0, 1fr) 64px 140px; gap: 14px; padding-inline: 24px; }
+  .chapter-nav { gap: 8px; }
+  .runtime, .foundation { gap: 36px; }
+  .product { padding: 14px; }
+  .product-title { font-size: 17px; }
+  .activities { font-size: 12px; }
+}
+@media (min-width: 851px) and (max-height: 760px) {
+  body:has(.story.statement) header { padding-top: 8px; }
+  body:has(.story.statement) main { padding-top: 6px; padding-bottom: 4px; }
+  .story.statement .story-main { padding: 0 0 2px; }
+  .story.statement .story-copy h2 { font-size: clamp(28px, 3vw, 40px); }
+  .bcase-stage { gap: 9px; margin-top: 2px; }
+  .bcase-hero-card { padding: 10px 18px; gap: 2px; }
+  .bcase-strip, .bcase-stage.outcome-theme .bcase-strip { padding: 10px 18px; gap: 8px; }
+  .bcase-strip-grid.five-up { gap: 8px; }
+  .bcase-strip-grid.five-up .bcase-step { padding: 8px 12px; gap: 2px; }
+  .bcase-stage.outcome-theme .bcase-step.human-gate { padding: 6px 16px; }
+}
+@media (min-width: 851px) and (max-height: 850px) {
+  body:has(.story.introduction) header { padding-top: 12px; }
+  body:has(.story.introduction) main { padding-top: 12px; padding-bottom: 12px; }
+  .story.introduction .story-main { min-height: 0; padding: 4px 0 12px; }
+  .story.introduction .story-copy h2 { font-size: clamp(36px, 3.8vw, 54px); margin: 10px 0 14px; }
+  .story.introduction #story-description { font-size: 14px; }
+  .story.introduction .story-value { margin-top: 14px; font-size: 12px; }
+  .story.introduction .context-image svg { max-height: 250px; }
+  .business-context { padding-top: 12px; }
+  .business-explanation { min-height: 64px; padding-top: 12px; }
+}
+@media (max-width: 850px) {
+  :root { --story-navigation-height: 158px; }
+  header { padding: 20px 24px 8px; }
+  main { padding: 18px 24px 24px; }
+  body:has(.story.overview) main { padding-inline: 24px; }
+  .chapter-label { display: none; }
+  .header-actions { gap: 12px; }
+  .header-actions .control { font-size: 11px; }
+  .runtime, .foundation { grid-template-columns: 1fr; gap: 42px; }
+  .journey.focused .runtime, .journey.focused .foundation { grid-template-columns: minmax(0, 1fr); }
+  .journey.focused .product { min-height: 0; }
+  .planned-grid { grid-template-columns: 1fr; }
+  .product, .foundation .product { min-height: 0; padding: 18px; }
+  .product-title { font-size: 20px; }
+  .activities { font-size: 13px; gap: 6px; }
+  .foundation-heading { max-width: 100%; min-height: 85px; }
+  .foundation-heading p { font-size: 12px; }
+  .tool-loop, .technical, .extra-grid { grid-template-columns: 1fr; gap: 18px; }
+  .story-main, .story.final .story-main { grid-template-columns: 1fr; gap: 20px; min-height: 0; padding-top: 12px; }
+  .story-copy h2 { font-size: clamp(38px, 7vw, 58px); }
+  .scene[data-scene="forecast"] { grid-template-columns: 1fr; }
+  .forecast-explanation { grid-column: auto; grid-row: auto; border-left: 0; border-top: 1px solid var(--border); padding: 16px 0 0; }
+  .stage-panel { padding: 16px; }
+  .forecast-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .story-visual { padding: 4px 0 12px; }
+  .story.introduction .story-main { min-height: 0; gap: 12px; }
+  .story.introduction .story-copy h2 { max-width: 22ch; }
+  .business-points { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .business-explanation { min-height: 0; }
+  .bcase-stage { min-height: 0; max-height: none; grid-template-rows: auto auto; }
+  .bcase-strip-grid.five-up { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .story-navigation { grid-template-columns: 78px minmax(0, 1fr) 140px; grid-template-rows: 1fr 44px; padding: 10px 24px; gap: 10px; }
+  .chapter-slider { grid-column: 1 / -1; grid-row: 1; }
+  #story-previous { grid-column: 1; grid-row: 2; }
+  #story-overview { grid-column: 2; grid-row: 2; }
+  #story-next { grid-column: 3; grid-row: 2; }
+  .chapter-nav button { flex-basis: 190px; }
+  .scene-pair { grid-template-columns: 1fr; }
+  .detail { padding: 18px; }
+  .control { padding: 8px 10px; }
+  footer { padding: 17px 24px; margin-bottom: calc(var(--story-navigation-height) + 26px); }
+}
+@media (max-width: 1050px), (max-height: 700px) {
+  .lifecycle-map { container-type: normal; box-sizing: border-box; width: 100%; aspect-ratio: auto; border: 0; border-radius: 0; background: none; }
+  .lifecycle-map > .lifecycle-lines { display: none; }
+  .overview-list { position: relative; display: grid; gap: 26px; padding: 14px 0; }
+  .overview-list::before { content: ""; position: absolute; top: 32px; bottom: 32px; left: 6px; width: 1px; background: linear-gradient(var(--green), var(--blue), var(--purple), var(--copper)); }
+  .lifecycle-stop { position: relative; inset: auto; width: 100%; padding-left: 30px; transform: none; }
+  .lifecycle-stop::before { content: ""; position: absolute; left: 2px; top: 18px; width: 9px; height: 9px; border: 1px solid var(--stop-tone); border-radius: 50%; background: var(--canvas); }
+  .overview-topic { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; max-width: none; text-align: left; }
+  .topic-pill { min-width: 174px; }
+  .topic-pill::after { display: none; }
+  .topic-need, .lifecycle-stop.above .topic-need { position: static; width: 100%; font-size: 14px; padding-left: 12px; }
+}
+@media (max-width: 480px) {
+  .brand { gap: 8px; font-size: 13px; }
+  .brand small { font-size: 8px; letter-spacing: .1em; }
+  .header-actions { gap: 10px; }
+  .classic-link { font-size: 11px; }
+  .header-actions .control { padding: 8px; }
+  .story-navigation { grid-template-columns: 76px minmax(0, 1fr) 115px; padding-inline: 16px; }
+  .story-copy h2 { font-size: 40px; }
+  .business-point { padding: 12px; gap: 8px; font-size: 13px; }
+  .bcase-hero-grid, .bcase-strip-grid, .bcase-strip-grid.five-up { grid-template-columns: 1fr; }
+}
+@media (min-width: 650px) and (max-width: 850px) and (max-height: 500px) {
+  :root { --story-navigation-height: 112px; }
+  .story-navigation { grid-template-columns: 78px minmax(0, 1fr) 64px 140px; grid-template-rows: 1fr; }
+  .chapter-slider { grid-column: 2; grid-row: 1; }
+  #story-previous { grid-column: 1; grid-row: 1; }
+  #story-overview { grid-column: 3; grid-row: 1; }
+  #story-next { grid-column: 4; grid-row: 1; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media print {
+  .story-navigation, .story-rail, .header-actions, .ambient-background { display: none; }
+  footer { margin-bottom: 0; }
+  body { print-color-adjust: exact; }
+  .product { break-inside: avoid; }
+  .edge { animation: none; }
+  .animated-art * { animation: none !important; }
+  .lifecycle-flow { animation: none; }
+}
+</style>
+</head>
+<body class="motion-blocked">
+<svg class="ambient-background motion-blocked" id="ambient-background" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="ambient-blue-haze">
+      <stop stop-color="#8094c8" stop-opacity=".5"/><stop offset=".55" stop-color="#39486e" stop-opacity=".25"/><stop offset="1" stop-color="#39486e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ambient-warm-haze">
+      <stop stop-color="#bb936e" stop-opacity=".35"/><stop offset=".6" stop-color="#69513f" stop-opacity=".15"/><stop offset="1" stop-color="#69513f" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ambient-star-glow">
+      <stop stop-color="#f0ede3" stop-opacity=".65"/><stop offset=".3" stop-color="#f0ede3" stop-opacity=".2"/><stop offset="1" stop-color="#f0ede3" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g class="ambient-nebula">
+    <ellipse cx="1240" cy="170" rx="720" ry="460" fill="url(#ambient-blue-haze)"/>
+    <ellipse cx="230" cy="780" rx="650" ry="490" fill="url(#ambient-blue-haze)"/>
+    <ellipse cx="1440" cy="850" rx="520" ry="400" fill="url(#ambient-warm-haze)"/>
+  </g>
+  <g class="ambient-stars far">
+    <g id="ambient-far-tile">
+      <circle cx="64" cy="92" r=".8"/><circle cx="147" cy="447" r=".6"/><circle cx="205" cy="176" r=".9"/>
+      <circle cx="287" cy="793" r=".7"/><circle cx="342" cy="326" r=".8"/><circle cx="398" cy="581" r=".6"/>
+      <circle cx="455" cy="48" r=".9"/><circle cx="506" cy="708" r=".7"/><circle cx="568" cy="432" r=".8"/>
+      <circle cx="619" cy="119" r=".6"/><circle cx="677" cy="949" r=".9"/><circle cx="724" cy="378" r=".7"/>
+      <circle cx="779" cy="681" r=".8"/><circle cx="824" cy="62" r=".6"/><circle cx="883" cy="489" r=".9"/>
+      <circle cx="937" cy="227" r=".7"/><circle cx="990" cy="804" r=".8"/><circle cx="1043" cy="441" r=".6"/>
+      <circle cx="1109" cy="959" r=".9"/><circle cx="1162" cy="315" r=".7"/><circle cx="1218" cy="627" r=".8"/>
+      <circle cx="1274" cy="91" r=".6"/><circle cx="1331" cy="816" r=".9"/><circle cx="1387" cy="524" r=".7"/>
+      <circle cx="1441" cy="238" r=".8"/><circle cx="1504" cy="713" r=".6"/><circle cx="1560" cy="398" r=".9"/>
+      <circle cx="93" cy="922" r=".7"/><circle cx="362" cy="975" r=".8"/><circle cx="862" cy="903" r=".6"/>
+      <circle cx="1127" cy="156" r=".9"/><circle cx="1479" cy="964" r=".7"/>
+      <circle cx="48" cy="554" r=".7"/><circle cx="175" cy="310" r=".9"/><circle cx="253" cy="961" r=".6"/>
+      <circle cx="329" cy="154" r=".8"/><circle cx="410" cy="466" r=".7"/><circle cx="533" cy="261" r=".9"/>
+      <circle cx="597" cy="842" r=".6"/><circle cx="681" cy="713" r=".8"/><circle cx="758" cy="25" r=".7"/>
+      <circle cx="851" cy="561" r=".9"/><circle cx="919" cy="973" r=".6"/><circle cx="1018" cy="132" r=".8"/>
+      <circle cx="1087" cy="721" r=".7"/><circle cx="1204" cy="390" r=".9"/><circle cx="1293" cy="583" r=".6"/>
+      <circle cx="1408" cy="37" r=".8"/><circle cx="1463" cy="878" r=".7"/><circle cx="1579" cy="179" r=".9"/>
+    </g>
+    <use href="#ambient-far-tile" x="1600"/>
+  </g>
+  <g class="ambient-stars mid">
+    <g id="ambient-mid-tile">
+      <circle cx="98" cy="248" r="1.2"/><circle cx="183" cy="604" r="1.5"/><circle cx="274" cy="47" r="1.1"/>
+      <circle cx="367" cy="734" r="1.4"/><circle cx="452" cy="390" r="1.2"/><circle cx="547" cy="909" r="1.6"/>
+      <circle cx="638" cy="529" r="1.1"/><circle cx="719" cy="174" r="1.5"/><circle cx="803" cy="786" r="1.2"/>
+      <circle cx="898" cy="334" r="1.4"/><circle cx="976" cy="648" r="1.1"/><circle cx="1067" cy="88" r="1.6"/>
+      <circle cx="1155" cy="472" r="1.2"/><circle cx="1249" cy="918" r="1.5"/><circle cx="1342" cy="273" r="1.1"/>
+      <circle cx="1434" cy="653" r="1.4"/><circle cx="1522" cy="124" r="1.2"/><circle cx="1572" cy="851" r="1.5"/>
+      <circle cx="83" cy="763" r="1.7"/><circle cx="306" cy="493" r="1.3"/><circle cx="571" cy="54" r="1.8"/>
+      <circle cx="694" cy="872" r="1.4"/><circle cx="861" cy="201" r="1.6"/><circle cx="1035" cy="913" r="1.3"/>
+      <circle cx="1288" cy="498" r="1.7"/><circle cx="1461" cy="372" r="1.4"/>
+    </g>
+    <use href="#ambient-mid-tile" x="1600"/>
+  </g>
+  <g class="ambient-stars near">
+    <g id="ambient-near-tile">
+      <circle cx="480" cy="195" r="2"/><circle cx="985" cy="366" r="1.8"/><circle cx="1386" cy="430" r="1.9"/>
+      <circle cx="835" cy="894" r="2"/><circle cx="730" cy="615" r="1.8"/><circle cx="210" cy="675" r="2.3"/>
+      <circle cx="480" cy="195" r="9" fill="url(#ambient-star-glow)"/>
+      <circle cx="985" cy="366" r="8" fill="url(#ambient-star-glow)"/>
+      <circle cx="657" cy="756" r="12" fill="url(#ambient-star-glow)"/>
+      <circle cx="74" cy="444" r="13" fill="url(#ambient-star-glow)"/>
+    </g>
+    <use href="#ambient-near-tile" x="1600"/>
+    <use href="#ambient-near-tile" y="1000"/>
+    <use href="#ambient-near-tile" x="1600" y="1000"/>
+  </g>
+  <g class="ambient-stars near reverse">
+    <g id="ambient-near-counter-tile">
+      <circle cx="1140" cy="76" r="2.3"/><circle cx="648" cy="278" r="2.2"/><circle cx="430" cy="862" r="2.4"/>
+      <circle cx="1188" cy="744" r="2.2"/><circle cx="1044" cy="537" r="2.1"/><circle cx="1540" cy="936" r="1.9"/>
+      <circle cx="1188" cy="744" r="7" fill="url(#ambient-star-glow)"/>
+      <circle cx="289" cy="338" r="4" fill="url(#ambient-star-glow)"/>
+      <circle cx="1287" cy="215" r="10" fill="url(#ambient-star-glow)"/>
+      <circle cx="1452" cy="682" r="8" fill="url(#ambient-star-glow)"/>
+    </g>
+    <use href="#ambient-near-counter-tile" x="1600"/>
+    <use href="#ambient-near-counter-tile" y="1000"/>
+    <use href="#ambient-near-counter-tile" x="1600" y="1000"/>
+  </g>
+</svg>
+<a href="#main" class="skip">Skip to the process</a>
+<svg class="illustration-library" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="lifecycle-spectrum" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop stop-color="var(--green)"/><stop offset=".35" stop-color="var(--blue)"/><stop offset=".65" stop-color="var(--purple)"/><stop offset="1" stop-color="var(--copper)"/>
+    </linearGradient>
+    <path id="supply-lifecycle-route" pathLength="1" d="M214.6875 133.125C298.125 61.875 480 97.5 600 240C760 430 1030 430 1030 240C1030 50 760 50 600 240C440 430 170 430 170 240C170 192.5 186.875 156.875 214.6875 133.125"/>
+    <symbol id="art-shelves" viewBox="0 0 180 170">
+      <rect x="7" y="6" width="166" height="155" rx="8" fill="var(--paper)" stroke="#789d95" stroke-width="2"/>
+      <path d="M16 57H164M16 108H164M16 158H164" stroke="#789d95" stroke-width="5"/>
+      <g fill="var(--sage)" stroke="var(--green)" stroke-width="2">
+        <rect x="24" y="21" width="27" height="33" rx="3"/><rect x="59" y="21" width="27" height="33" rx="3"/><rect x="94" y="21" width="27" height="33" rx="3"/>
+        <rect x="24" y="72" width="27" height="33" rx="3"/><rect x="59" y="72" width="27" height="33" rx="3"/>
+        <rect x="24" y="122" width="27" height="33" rx="3"/><rect x="59" y="122" width="27" height="33" rx="3"/><rect x="94" y="122" width="27" height="33" rx="3"/><rect x="129" y="122" width="27" height="33" rx="3"/>
+      </g>
+      <g stroke="var(--green)" stroke-width="3"><path d="M30 33H45M65 33H80M100 33H115M30 84H45M65 84H80M30 134H45M65 134H80M100 134H115M135 134H150"/></g>
+      <rect x="99" y="77" width="55" height="22" rx="4" fill="var(--sand)" stroke="var(--copper)" stroke-dasharray="4 3"/>
+    </symbol>
+    <symbol id="art-planner" viewBox="0 0 120 170">
+      <ellipse cx="62" cy="159" rx="47" ry="7" fill="var(--sage)"/>
+      <path d="M27 150L32 91Q36 70 60 70Q85 70 91 91L98 150Z" fill="#46795e"/>
+      <path d="M47 70L60 100L74 70" fill="var(--ink)"/>
+      <circle cx="60" cy="42" r="26" fill="#c79779"/>
+      <path d="M34 42Q28 9 57 9Q91 7 87 46L77 31Q56 38 43 26Z" fill="#324959"/>
+      <rect x="48" y="95" width="25" height="33" rx="3" fill="var(--ink)"/>
+      <path d="M53 103H67M53 110H64" stroke="#46795e" stroke-width="3"/>
+      <path d="M33 95L19 130L44 141M88 96L104 128L82 140" fill="none" stroke="#c79779" stroke-width="12" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="art-laptop" viewBox="0 0 220 160">
+      <rect x="20" y="9" width="180" height="126" rx="9" fill="#40594e"/>
+      <rect x="28" y="18" width="164" height="108" rx="3" fill="var(--paper)"/>
+      <path d="M28 18H65V126H28Z" fill="var(--sage)"/>
+      <path d="M36 35H55M36 49H55M36 63H51" stroke="#789d95" stroke-width="4"/>
+      <rect x="76" y="30" width="103" height="18" rx="4" fill="var(--sand)"/>
+      <path d="M82 39H164" stroke="var(--copper)" stroke-width="3"/>
+      <path d="M77 106H178M77 60V106" fill="none" stroke="#d6dce4" stroke-width="2"/>
+      <path d="M80 68L100 73L120 79L140 91L164 104L179 111" fill="none" stroke="var(--blue)" stroke-width="3"/>
+      <circle cx="155" cy="99" r="6" fill="var(--copper)"/>
+      <path d="M20 135H200L218 147Q218 154 207 154H12Q2 154 2 147Z" fill="#a9bec9"/>
+      <path d="M85 135H135L130 142H90Z" fill="#78909f"/>
+    </symbol>
+    <symbol id="art-warehouse" viewBox="0 0 180 150">
+      <path d="M9 49L90 9L171 49V141H9Z" fill="var(--paper)" stroke="#789d95" stroke-width="2"/>
+      <path d="M4 50L90 7L176 50" fill="none" stroke="var(--green)" stroke-width="6" stroke-linejoin="round"/>
+      <rect x="51" y="67" width="78" height="74" fill="var(--sage)" stroke="#789d95" stroke-width="2"/>
+      <path d="M52 80H128M52 94H128M52 108H128" stroke="#a9c5bf" stroke-width="2"/>
+      <rect x="21" y="68" width="19" height="23" fill="var(--blue-soft)"/><rect x="141" y="68" width="19" height="23" fill="var(--blue-soft)"/>
+      <rect x="113" y="112" width="35" height="29" fill="var(--sand)" stroke="var(--copper)" stroke-width="2"/><path d="M130 112V124" stroke="var(--copper)" stroke-width="4"/>
+    </symbol>
+    <symbol id="art-record" viewBox="0 0 130 160">
+      <path d="M15 5H91L119 33V151H15Z" fill="var(--paper)" stroke="#789d95" stroke-width="2"/>
+      <path d="M91 5V33H119" fill="var(--sage)" stroke="#789d95" stroke-width="2"/>
+      <path d="M30 47H99M30 62H99M30 77H81M30 92H90" stroke="#a9bec9" stroke-width="5"/>
+      <circle cx="88" cy="122" r="22" fill="var(--sage)" stroke="var(--green)" stroke-width="2"/>
+      <path d="M77 122L85 130L100 113" fill="none" stroke="var(--green)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="illustration-challenge" viewBox="0 0 600 360">
+      <rect class="hero-panel" x="8" y="10" width="584" height="340" rx="18"/>
+      <g class="hero-build">
+        <text class="hero-label" x="32" y="42">NORWEGIAN MEDICINES AGENCY / CASE STUDY 10</text>
+        <path class="business-link" d="M197 111H231V179H268M197 179H268M197 247H231V179"/>
+      </g>
+      <g class="hero-build" data-business-point="0">
+        <rect class="hero-card" x="30" y="80" width="167" height="54" rx="9"/>
+        <text class="hero-strong" x="46" y="112">MAHs</text>
+        <rect class="hero-card" x="30" y="152" width="167" height="54" rx="9"/>
+        <text class="hero-strong" x="46" y="184">Wholesalers</text>
+        <rect class="hero-card" x="30" y="224" width="167" height="54" rx="9"/>
+        <text class="hero-strong" x="46" y="256">Hospitals</text>
+      </g>
+      <g class="hero-build" data-business-point="1">
+        <rect class="hero-card" x="268" y="132" width="289" height="94" rx="12"/>
+        <text class="hero-label" x="290" y="159">MANUAL BOTTLENECK</text>
+        <text class="hero-heading" x="290" y="188">Slow triage &amp; sourcing</text>
+        <text class="hero-small" x="290" y="210">Criticality / Nordic-EU stock / allocation</text>
+      </g>
+      <g class="hero-build" data-business-point="2">
+        <path class="business-link" d="M413 226V265"/>
+        <rect class="hero-card" x="268" y="265" width="289" height="57" rx="10"/>
+        <text class="hero-strong" x="288" y="289">Patient care, 3–5× import cost &amp; EMA</text>
+        <text class="hero-small" x="288" y="309">Antibiotics, paediatrics &amp; public confidence</text>
+      </g>
+    </symbol>
+    <symbol id="illustration-today" viewBox="0 0 600 360">
+      <rect class="hero-panel" x="8" y="10" width="584" height="340" rx="18"/>
+      <g class="hero-build">
+        <text class="hero-label" x="32" y="42">REACTIVE WORKFLOW / MANUAL HAND-OFFS</text>
+        <path class="business-link" d="M57 89V293"/>
+      </g>
+      <g class="hero-build" data-business-point="0">
+        <rect class="hero-card" x="32" y="65" width="536" height="54" rx="9"/>
+        <text class="hero-label" x="47" y="98">01</text>
+        <text class="hero-strong" x="88" y="88">Receive notifications</text>
+        <text class="hero-small" x="88" y="108">Thousands of separate MAH, wholesaler &amp; hospital alerts</text>
+      </g>
+      <g class="hero-build" data-business-point="1">
+        <rect class="hero-card" x="32" y="133" width="536" height="54" rx="9"/>
+        <text class="hero-label" x="47" y="166">02</text>
+        <text class="hero-strong" x="88" y="156">Assess clinical criticality</text>
+        <text class="hero-small" x="88" y="176">Manual scoring against therapeutic alternatives</text>
+      </g>
+      <g class="hero-build" data-business-point="2">
+        <rect class="hero-card" x="32" y="201" width="536" height="54" rx="9"/>
+        <text class="hero-label" x="47" y="234">03</text>
+        <text class="hero-strong" x="88" y="224">Source &amp; allocate</text>
+        <text class="hero-small" x="88" y="244">Nordic/EU stock search &amp; regional hospital rationing</text>
+      </g>
+      <g class="hero-build" data-business-point="3">
+        <rect class="hero-card" x="32" y="269" width="536" height="54" rx="9"/>
+        <text class="hero-label" x="47" y="302">04</text>
+        <text class="hero-strong" x="88" y="292">Communicate &amp; report</text>
+        <text class="hero-small" x="88" y="312">Norwegian/English guidance &amp; new EMA ESMP formats</text>
+      </g>
+    </symbol>
+    <symbol id="illustration-outcomes" viewBox="0 0 600 360">
+      <rect class="hero-panel" x="8" y="10" width="584" height="340" rx="18"/>
+      <g class="hero-build" data-business-point="0">
+        <rect class="hero-card" x="30" y="30" width="540" height="165" rx="12"/>
+        <text class="hero-label" x="51" y="60">TARGET AMBITION / NOT A MEASURED RESULT</text>
+        <text class="business-number" x="49" y="143">6-8</text>
+        <text class="hero-heading" x="219" y="112">weeks earlier</text>
+        <text x="219" y="140">target shortage detection lead time</text>
+        <text class="hero-small" x="51" y="177">Earlier warning to assess criticality, source Nordic/EU supply &amp; coordinate</text>
+      </g>
+      <g class="hero-build" data-business-point="1">
+        <rect class="hero-card" x="30" y="214" width="167" height="107" rx="10"/>
+        <text class="hero-label" x="45" y="241">SOURCING</text>
+        <text class="hero-strong" x="45" y="269">Faster alternatives</text>
+        <text class="hero-small" x="45" y="294">Nordic &amp; EU options</text>
+      </g>
+      <g class="hero-build" data-business-point="2">
+        <rect class="hero-card" x="216" y="214" width="167" height="107" rx="10"/>
+        <text class="hero-label" x="231" y="241">GOVERNED AI</text>
+        <text class="hero-strong" x="231" y="269">5 specialist roles</text>
+        <text class="hero-small" x="231" y="294">Pharmacist sign-off</text>
+      </g>
+      <g class="hero-build" data-business-point="3">
+        <rect class="hero-card" x="402" y="214" width="167" height="107" rx="10"/>
+        <text class="hero-label" x="417" y="241">TRUST &amp; AUDIT</text>
+        <text class="hero-strong" x="417" y="269">Traceable record</text>
+        <text class="hero-small" x="417" y="294">No patient data</text>
+      </g>
+    </symbol>
+    <symbol id="illustration-forecast" viewBox="0 0 600 360">
+      <rect class="hero-panel" x="8" y="10" width="584" height="340" rx="18"/>
+      <g class="hero-build">
+        <text class="hero-label" x="32" y="40">FABRIC / LOOKING AHEAD</text>
+        <text class="hero-heading" x="32" y="72">Where could supply fall short?</text>
+        <text class="hero-small" x="32" y="94">Illustrative stock outlook, not measured availability</text>
+      </g>
+      <path class="hero-line" d="M56 115V276H554M56 164H554M56 218H554"/>
+      <text class="hero-small" x="28" y="222">0</text>
+      <path d="M56 218H554" fill="none" stroke="var(--copper)" stroke-dasharray="5 6" opacity=".6"/>
+      <path class="hero-trace" pathLength="1" d="M60 126L134 139L208 153L282 172L356 195L430 218L510 261"/>
+      <g class="hero-build" style="--hero-tone:var(--copper)">
+        <circle class="hero-halo" cx="430" cy="218" r="19"/>
+        <circle cx="430" cy="218" r="5" fill="var(--copper)"/>
+        <text class="hero-small" x="435" y="193">Potential gap</text>
+        <text class="hero-small" x="56" y="296">Today</text>
+        <text class="hero-small" x="454" y="296">Future weeks</text>
+      </g>
+      <g class="hero-build">
+        <g data-forecast-cue="0"><rect x="25" y="313" width="126" height="26" rx="6"/><text class="hero-small" x="38" y="331">01 Past usage</text></g>
+        <g data-forecast-cue="1"><rect x="165" y="313" width="126" height="26" rx="6"/><text class="hero-small" x="178" y="331">02 Estimate need</text></g>
+        <g data-forecast-cue="2"><rect x="305" y="313" width="126" height="26" rx="6"/><text class="hero-small" x="318" y="331">03 Stock balance</text></g>
+        <g data-forecast-cue="3"><rect x="445" y="313" width="126" height="26" rx="6"/><text class="hero-small" x="458" y="331">04 Flag the gap</text></g>
+      </g>
+    </symbol>
+    <symbol id="illustration-warning" viewBox="0 0 600 360">
+      <rect class="hero-panel" x="16" y="18" width="568" height="324" rx="18"/>
+      <g class="hero-build">
+        <text class="hero-label" x="38" y="49">APP SERVICE / PLANNER WORKSPACE</text>
+        <path class="hero-line" d="M16 66H584"/>
+        <text class="hero-heading" x="38" y="99">Your attention is needed.</text>
+      </g>
+      <g class="hero-build">
+        <rect class="hero-card" x="38" y="119" width="524" height="119" rx="12"/>
+        <circle cx="65" cy="151" r="5" fill="var(--copper)"/>
+        <circle class="hero-halo" cx="65" cy="151" r="13" style="--hero-tone:var(--copper)"/>
+        <text class="hero-strong" x="88" y="155">Medicine A</text>
+        <text x="58" y="184">Projected shortfall</text>
+        <text class="hero-small" x="58" y="211">Review the forecast assumptions</text>
+        <path d="M318 194H541" stroke="var(--copper)" stroke-dasharray="4 5" opacity=".5"/>
+        <path class="hero-trace" pathLength="1" d="M320 141L361 151L402 165L443 182L484 199L534 218" style="--hero-tone:var(--blue)"/>
+      </g>
+      <g class="hero-build">
+        <rect class="hero-card" x="38" y="258" width="524" height="62" rx="10"/>
+        <text class="hero-label" x="57" y="282">NEXT / HUMAN JUDGEMENT</text>
+        <text x="57" y="305">Inspect the warning. Decide whether to investigate.</text>
+      </g>
+    </symbol>
+    <symbol id="illustration-facts" viewBox="0 0 600 360">
+      <rect class="hero-panel" x="16" y="18" width="568" height="324" rx="18"/>
+      <g class="hero-build">
+        <text class="hero-label" x="38" y="49">CONVERSATION / POTENTIAL EXPERIENCE</text>
+        <rect class="hero-card" x="57" y="73" width="505" height="66" rx="14"/>
+        <text class="hero-strong" x="78" y="101">Why is Medicine A at risk?</text>
+        <text x="78" y="124">Show me the facts behind the warning.</text>
+      </g>
+      <g class="hero-build" style="--hero-tone:var(--purple)">
+        <rect class="hero-proposed" x="38" y="167" width="524" height="153" rx="12"/>
+        <text class="hero-strong" x="58" y="196">A source-grounded answer would need:</text>
+        <g><rect class="hero-card" x="58" y="220" width="145" height="45" rx="8"/><text x="76" y="248">Stock evidence</text></g>
+        <g><rect class="hero-card" x="225" y="220" width="145" height="45" rx="8"/><text x="242" y="248">Demand history</text></g>
+        <g><rect class="hero-card" x="392" y="220" width="150" height="45" rx="8"/><text x="408" y="248">Assumptions</text></g>
+        <rect class="hero-evidence-focus" x="58" y="220" width="145" height="45" rx="8"/>
+        <text class="hero-small" x="58" y="298">Live Fabric conversation is not connected. No answer is fetched.</text>
+      </g>
+    </symbol>
+    <symbol id="illustration-news" viewBox="0 0 600 360">
+      <rect class="hero-panel" x="16" y="18" width="568" height="324" rx="18"/>
+      <text class="hero-label" x="38" y="49">RESEARCH / POTENTIAL EXPERIENCE</text>
+      <g class="hero-build">
+        <rect class="hero-proposed" x="38" y="74" width="242" height="208" rx="12"/>
+        <text class="hero-strong" x="58" y="105">Supplier notice</text>
+        <text class="hero-small" x="58" y="127">Illustrative source, not a fetched article</text>
+        <path class="hero-line" d="M58 156H256M58 179H236M58 202H249M58 225H213M58 248H244"/>
+        <rect class="hero-scan" x="59" y="144" width="54" height="118" rx="5"/>
+      </g>
+      <g class="hero-build">
+        <text class="hero-heading" x="312" y="107">Check before trusting.</text>
+        <g class="hero-focus" style="--order:0"><circle cx="323" cy="151" r="5" fill="var(--copper)"/><text x="343" y="156">Who published it?</text></g>
+        <g class="hero-focus" style="--order:1"><circle cx="323" cy="199" r="5" fill="var(--copper)"/><text x="343" y="204">When was it published?</text></g>
+        <g class="hero-focus" style="--order:2"><circle cx="323" cy="247" r="5" fill="var(--copper)"/><text x="343" y="252">Does it apply here?</text></g>
+        <text class="hero-small" x="38" y="314">No search connector. No real-time news is retrieved.</text>
+      </g>
+    </symbol>
+    <symbol id="illustration-investigate" viewBox="0 0 600 360">
+      <rect class="hero-panel" x="8" y="10" width="584" height="340" rx="18"/>
+      <text class="hero-label" x="30" y="43">BOUNDED INVESTIGATION / READ-ONLY TOOLS</text>
+      <path class="hero-route" d="M177 171H223M374 150H422M422 190H374M300 226V272"/>
+      <path class="hero-flow" d="M177 171H223M374 150H422M422 190H374M300 226V272"/>
+      <g class="hero-build">
+        <rect class="hero-card" x="28" y="103" width="149" height="123" rx="12"/>
+        <text class="hero-strong" x="46" y="136">Supplier facts</text>
+        <text class="hero-small" x="46" y="163">Pinned case source</text>
+        <text class="hero-small" x="46" y="185">Via App Service</text>
+        <text class="hero-small" x="46" y="209">No supplier contact</text>
+      </g>
+      <g class="hero-build">
+        <rect class="hero-card" x="223" y="103" width="151" height="123" rx="12"/>
+        <text class="hero-strong" x="242" y="136">Functions</text>
+        <text class="hero-small" x="242" y="163">Executes tools</text>
+        <text class="hero-small" x="242" y="185">Checks suitability</text>
+        <text class="hero-small" x="242" y="209">Validates allocation</text>
+      </g>
+      <g class="hero-build" style="--hero-tone:var(--purple)">
+        <rect x="422" y="79" width="151" height="147" rx="12" fill="var(--purple-soft)" stroke="var(--purple)"/>
+        <circle class="hero-orbit" cx="497" cy="118" r="23"/>
+        <circle cx="497" cy="118" r="9" fill="none" stroke="var(--purple)" stroke-width="2"/>
+        <text class="hero-strong" x="441" y="166">Azure OpenAI</text>
+        <text class="hero-small" x="441" y="190">Chooses lookups</text>
+        <text class="hero-small" x="441" y="212">Drafts from facts</text>
+      </g>
+      <g class="hero-build">
+        <rect class="hero-card" x="166" y="272" width="407" height="56" rx="10"/>
+        <text class="hero-label" x="184" y="295">CHECKED PROPOSAL</text>
+        <text x="184" y="316">Ready for human review, not permission to act.</text>
+      </g>
+    </symbol>
+    <symbol id="illustration-review" viewBox="0 0 600 360">
+      <rect class="hero-panel" x="16" y="18" width="568" height="324" rx="18"/>
+      <text class="hero-label" x="38" y="49">REVIEW / HUMAN AUTHORITY</text>
+      <g class="hero-build">
+        <rect class="hero-card" x="38" y="76" width="218" height="242" rx="12"/>
+        <text class="hero-heading" x="58" y="108">The proposal</text>
+        <text class="hero-small" x="58" y="132">Bound to its evidence + version</text>
+        <g class="hero-focus" style="--order:0"><path class="hero-line" d="M58 167H234"/><text x="58" y="189">Supplier suitability</text></g>
+        <g class="hero-focus" style="--order:1"><path class="hero-line" d="M58 214H234"/><text x="58" y="236">Checked allocation</text></g>
+        <g class="hero-focus" style="--order:2"><path class="hero-line" d="M58 261H234"/><text x="58" y="283">Communication drafts</text></g>
+      </g>
+      <g class="hero-build" style="--hero-tone:var(--copper)">
+        <circle class="hero-halo" cx="422" cy="116" r="30"/>
+        <circle cx="422" cy="106" r="10" fill="none" stroke="var(--copper)" stroke-width="2"/>
+        <path d="M402 135Q402 119 422 119Q442 119 442 135" fill="none" stroke="var(--copper)" stroke-width="2"/>
+        <text class="hero-strong" x="308" y="178">Awaiting a human decision</text>
+        <rect x="291" y="204" width="121" height="43" rx="9" fill="var(--sage)" stroke="var(--green)"/>
+        <text x="321" y="231">Approve</text>
+        <rect x="430" y="204" width="121" height="43" rx="9" fill="var(--sand)" stroke="var(--copper)"/>
+        <text x="469" y="231">Reject</text>
+        <text class="hero-small" x="291" y="278">Illustrated choices, not action buttons.</text>
+        <text class="hero-small" x="291" y="301">Only an authorised reviewer can decide.</text>
+      </g>
+    </symbol>
+    <symbol id="illustration-receipt" viewBox="0 0 600 360">
+      <rect class="hero-panel" x="16" y="18" width="568" height="324" rx="18"/>
+      <text class="hero-label" x="38" y="49">DECISION RECORD / TRACEABLE SIMULATION</text>
+      <path class="hero-route" d="M59 106V272"/>
+      <path class="hero-flow" d="M59 106V272"/>
+      <g class="hero-build">
+        <circle cx="59" cy="112" r="7" fill="var(--green)"/>
+        <text class="hero-strong" x="83" y="108">Proposal + evidence</text>
+        <text class="hero-small" x="83" y="131">The exact version reviewed</text>
+      </g>
+      <g class="hero-build">
+        <circle cx="59" cy="190" r="7" fill="var(--green)"/>
+        <text class="hero-strong" x="83" y="186">Reviewer decision</text>
+        <text class="hero-small" x="83" y="209">Approval checked again</text>
+      </g>
+      <g class="hero-build">
+        <circle cx="59" cy="268" r="7" fill="var(--copper)"/>
+        <circle class="hero-halo" cx="59" cy="268" r="16" style="--hero-tone:var(--copper)"/>
+        <text class="hero-strong" x="83" y="264">One simulated receipt</text>
+        <text class="hero-small" x="83" y="287">No duplicate execution</text>
+      </g>
+      <g class="hero-build">
+        <rect class="hero-card" x="346" y="83" width="211" height="218" rx="12"/>
+        <path class="hero-line" d="M368 113H535M368 139H523M368 165H533"/>
+        <rect x="366" y="192" width="171" height="48" rx="8" fill="var(--sand)" stroke="var(--copper)"/>
+        <text class="hero-label" x="390" y="221">SIMULATED</text>
+        <text class="hero-small" x="374" y="275">No order or message is sent.</text>
+      </g>
+    </symbol>
+    <symbol id="illustration-whole" viewBox="0 0 600 360">
+      <path class="hero-route" d="M167 74H233M368 74H433M500 109V154M300 109V154M340 109V129H405V300H433M167 300H233M300 267V244H202V94H233"/>
+      <path class="hero-flow" d="M167 74H233M368 74H433M500 109V154M300 109V154M340 109V129H405V300H433M167 300H233M300 267V244H202V94H233"/>
+      <g class="hero-build">
+        <rect class="hero-card" x="32" y="42" width="135" height="67" rx="11"/><text class="hero-strong" x="50" y="70">The planner</text><text class="hero-small" x="50" y="92">Reviews + decides</text>
+        <rect class="hero-card" x="233" y="42" width="135" height="67" rx="11"/><text class="hero-strong" x="249" y="70">App Service</text><text class="hero-small" x="249" y="92">Web app + API</text>
+      </g>
+      <g class="hero-build">
+        <rect class="hero-card" x="433" y="42" width="135" height="67" rx="11"/><text class="hero-strong" x="449" y="70">Functions</text><text class="hero-small" x="449" y="92">Coordinates work</text>
+        <rect x="433" y="154" width="135" height="67" rx="11" fill="var(--purple-soft)" stroke="var(--purple)"/><text class="hero-strong" x="447" y="182">Azure OpenAI</text><text class="hero-small" x="447" y="204">Read-only tools</text>
+      </g>
+      <g class="hero-build">
+        <rect class="hero-card" x="233" y="154" width="135" height="67" rx="11"/><text class="hero-strong" x="249" y="182">SQL ledger</text><text class="hero-small" x="249" y="204">Decision history</text>
+        <rect class="hero-card" x="32" y="267" width="135" height="67" rx="11"/><text class="hero-strong" x="50" y="295">Fabric</text><text class="hero-small" x="50" y="317">Analytical facts</text>
+        <rect class="hero-card" x="233" y="267" width="135" height="67" rx="11"/><text class="hero-strong" x="249" y="295">Serving Blob</text><text class="hero-small" x="249" y="317">Published release</text>
+        <rect class="hero-card" x="433" y="267" width="135" height="67" rx="11"/><text class="hero-strong" x="449" y="295">Storage</text><text class="hero-small" x="449" y="317">Sources + evidence</text>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+<header>
+  <div class="brand-row">
+    <div class="brand">
+      <svg class="shield" viewBox="0 0 38 44" aria-hidden="true">
+        <defs><clipPath id="shield"><path d="M2 2H36V24Q36 34 19 42Q2 34 2 24Z"/></clipPath></defs>
+        <g clip-path="url(#shield)"><path fill="#ba3039" d="M0 0H38V44H0Z"/><path fill="#fff" d="M10 0H19V44H10ZM0 13H38V22H0Z"/><path fill="#173e65" d="M12 0H17V44H12ZM0 15H38V20H0Z"/></g>
+        <path d="M2 2H36V24Q36 34 19 42Q2 34 2 24Z" fill="none" stroke="#bfd0d8"/>
+      </svg>
+      <div>SupplyGuard<small>Powered by Copilot</small></div>
+    </div>
+    <span class="chapter-label">Foresight. Evidence. Human judgement.</span>
+    <div class="header-actions">
+      <a class="classic-link" href="supplyguard-process-explorer-classic.html">Classic version</a>
+      <button type="button" class="control" id="motion" aria-pressed="false">Pause motion</button>
+      <button type="button" class="control" id="fullscreen" aria-pressed="false">Full screen</button>
+    </div>
+  </div>
+  <h1 class="sr-only">SupplyGuard Copilot / the supply story</h1>
+  <p class="presentation-status" id="presentation-status" role="alert" hidden></p>
+</header>
+<main id="main" tabindex="-1">
+  <div class="content">
+    <div id="error" class="error" role="alert" hidden></div>
+    <noscript><p class="error">Enable JavaScript to step through the story. This is a presentation, not a connected application.</p></noscript>
+    <section class="story" id="story" aria-labelledby="story-title">
+      <div class="story-main">
+        <div class="story-copy">
+          <div role="status" aria-atomic="true">
+            <p class="story-eyebrow" id="story-eyebrow"></p>
+            <h2 id="story-title"></h2>
+            <p id="story-description"></p>
+          </div>
+          <div class="story-value"><strong>Why it matters</strong><span id="story-value"></span></div>
+          <aside class="ai-contribution" aria-labelledby="ai-contribution-title"><strong id="ai-contribution-title"></strong><p id="ai-contribution-copy"></p></aside>
+        </div>
+        <div class="story-visual" id="story-visual">
+          <div class="visual-label">
+            <strong id="visual-title">Planner experience</strong>
+            <svg class="chapter-lifecycle lifecycle-lines" viewBox="0 0 1200 480" aria-hidden="true" focusable="false">
+              <use class="lifecycle-ribbon route-build" href="#supply-lifecycle-route"/>
+              <use class="lifecycle-flow" href="#supply-lifecycle-route"/>
+              <g id="chapter-stops"></g>
+            </svg>
+          </div>
+          <figure class="context-image">
+            <svg class="animated-art" viewBox="0 0 600 360" role="img" aria-labelledby="context-art-title"><title id="context-art-title"></title><g id="context-art"></g></svg>
+            <figcaption><span id="context-art-caption"></span><small>Illustrative walkthrough / not live telemetry</small></figcaption>
+          </figure>
+        </div>
+      </div>
+      <section class="business-context" id="business-context" aria-label="Explore the business context" hidden>
+        <div class="business-points" id="business-points" role="group" aria-label="Choose a point to explore"></div>
+        <div class="business-explanation" role="status" aria-atomic="true"><strong id="business-detail-title"></strong><span id="business-detail-copy"></span></div>
+        <p class="business-source" id="business-source"></p>
+      </section>
+      <div class="challenge-stage" id="challenge-stage" hidden>
+        <svg viewBox="0 0 1160 430" role="img" aria-labelledby="challenge-stage-title">
+          <title id="challenge-stage-title">Thousands of annual shortage notifications from marketing-authorisation holders, wholesalers and hospitals converge into a slow manual four-step agency bottleneck, leading to winter antibiotic and paediatric shortages, public criticism and new European Medicines Agency reporting pressure.</title>
+          <text class="zone-kicker" x="42" y="34">01 / Thousands of notifications a year</text>
+          <text class="zone-kicker" x="425" y="34">02 / Manual &amp; slow agency response</text>
+          <text class="zone-kicker" x="828" y="34">03 / Public fallout &amp; new mandate</text>
+
+          <!-- Fast inbound tracks from 3 sender groups into the manual choke point -->
+          <path class="track-base" d="M292 104 C355 104, 362 222, 420 222"/>
+          <path class="track-base" d="M292 222 H420"/>
+          <path class="track-base" d="M292 340 C355 340, 362 222, 420 222"/>
+          <path class="track-fast lane-1" pathLength="1" d="M292 104 C355 104, 362 222, 420 222"/>
+          <path class="track-fast lane-2" pathLength="1" d="M292 222 H420"/>
+          <path class="track-fast lane-3" pathLength="1" d="M292 340 C355 340, 362 222, 420 222"/>
+
+          <!-- Outbound tracks from bottleneck to consequences -->
+          <path class="track-base" d="M740 222 C782 222, 786 142, 828 142"/>
+          <path class="track-base" d="M740 222 C782 222, 786 312, 828 312"/>
+          <path class="track-slow" pathLength="1" d="M740 222 C782 222, 786 142, 828 142"/>
+          <path class="track-ema" pathLength="1" d="M740 222 C782 222, 786 312, 828 312"/>
+
+          <!-- Left column: 3 notification sources -->
+          <g>
+            <rect class="source-box" x="40" y="64" width="252" height="80" rx="12"/>
+            <text class="pill-tag" x="58" y="88" fill="var(--copper)">Manufacturers</text>
+            <text class="node-title" x="58" y="111">MAHs</text>
+            <text class="node-sub" x="58" y="130">Marketing-authorisation holders</text>
+          </g>
+          <g>
+            <rect class="source-box" x="40" y="182" width="252" height="80" rx="12"/>
+            <text class="pill-tag" x="58" y="206" fill="var(--copper)">Supply chain</text>
+            <text class="node-title" x="58" y="229">Wholesalers</text>
+            <text class="node-sub" x="58" y="248">Depot stock &amp; delivery notices</text>
+          </g>
+          <g>
+            <rect class="source-box" x="40" y="300" width="252" height="80" rx="12"/>
+            <text class="pill-tag" x="58" y="324" fill="var(--copper)">Frontline care</text>
+            <text class="node-title" x="58" y="347">Hospitals</text>
+            <text class="node-sub" x="58" y="366">Urgent ward &amp; pharmacy alerts</text>
+          </g>
+
+          <!-- Queue pile-up indicator at bottleneck entry -->
+          <g>
+            <rect x="342" y="186" width="66" height="72" rx="10" fill="#1b1612e6" stroke="#7d5930"/>
+            <text class="pill-tag" x="375" y="206" text-anchor="middle" fill="var(--copper)">Queue</text>
+            <circle class="queue-dot" style="--q:0" cx="360" cy="226" r="4.5"/>
+            <circle class="queue-dot" style="--q:1" cx="375" cy="226" r="4.5"/>
+            <circle class="queue-dot" style="--q:2" cx="390" cy="226" r="4.5"/>
+            <circle class="queue-dot" style="--q:3" cx="367" cy="242" r="4.5"/>
+            <circle class="queue-dot" style="--q:4" cx="383" cy="242" r="4.5"/>
+          </g>
+
+          <!-- Centre column: The manual agency bottleneck -->
+          <g>
+            <rect class="hub-box" x="420" y="56" width="320" height="332" rx="16"/>
+            <text class="pill-tag" x="444" y="84" fill="var(--copper)">National medicines agency</text>
+            <text class="node-title" x="444" y="106">Manual bottleneck</text>
+            <circle class="hero-orbit" cx="702" cy="92" r="16" fill="none" stroke="var(--copper)" stroke-width="2" stroke-dasharray="4 7"/>
+            <g class="bottleneck-step" style="--step:0">
+              <rect x="442" y="124" width="276" height="52" rx="10"/>
+              <text class="pill-tag" x="460" y="145" fill="var(--copper)">01 / Manual review</text>
+              <text class="node-title" x="460" y="165">Assess clinical criticality</text>
+            </g>
+            <g class="bottleneck-step" style="--step:1">
+              <rect x="442" y="186" width="276" height="52" rx="10"/>
+              <text class="pill-tag" x="460" y="207" fill="var(--copper)">02 / Manual search</text>
+              <text class="node-title" x="460" y="227">Find Nordic &amp; EU alternatives</text>
+            </g>
+            <g class="bottleneck-step" style="--step:2">
+              <rect x="442" y="248" width="276" height="52" rx="10"/>
+              <text class="pill-tag" x="460" y="269" fill="var(--copper)">03 / Manual hand-offs</text>
+              <text class="node-title" x="460" y="289">Coordinate with pharmacies</text>
+            </g>
+            <g class="bottleneck-step" style="--step:3">
+              <rect x="442" y="310" width="276" height="52" rx="10"/>
+              <text class="pill-tag" x="460" y="331" fill="var(--copper)">04 / Manual drafting</text>
+              <text class="node-title" x="460" y="351">Communicate with clinicians</text>
+            </g>
+          </g>
+
+          <!-- Right column: Consequences & EMA mandate -->
+          <g>
+            <rect class="impact-box" x="828" y="68" width="292" height="148" rx="14"/>
+            <circle class="impact-halo" cx="1090" cy="98" r="11"/>
+            <circle cx="1090" cy="98" r="4.5" fill="var(--copper)"/>
+            <text class="pill-tag" x="850" y="96" fill="var(--copper)">Winter shortages</text>
+            <text class="node-title" x="850" y="122">Antibiotics &amp; paediatrics</text>
+            <text class="node-sub" x="850" y="147">Led to public criticism, cancelled care</text>
+            <text class="node-sub" x="850" y="167">&amp; 3–5× emergency import costs</text>
+            <rect x="850" y="181" width="194" height="22" rx="6" fill="#b77c2424"/>
+            <text class="pill-tag" x="860" y="196" fill="var(--copper)">Parliamentary escalation</text>
+          </g>
+          <g>
+            <rect class="ema-box" x="828" y="238" width="292" height="148" rx="14"/>
+            <circle class="ema-halo" cx="1090" cy="268" r="11"/>
+            <circle cx="1090" cy="268" r="4.5" fill="var(--purple)"/>
+            <text class="pill-tag" x="850" y="266" fill="var(--purple)">European mandate</text>
+            <text class="node-title" x="850" y="292">EMA shortage platform</text>
+            <text class="node-sub" x="850" y="317">Mandatory reporting to the European</text>
+            <text class="node-sub" x="850" y="337">Shortages Monitoring Platform (ESMP)</text>
+            <rect x="850" y="351" width="168" height="22" rx="6" fill="#7a3fb829"/>
+            <text class="pill-tag" x="860" y="366" fill="var(--purple)">New reporting formats</text>
+          </g>
+        </svg>
+      </div>
+      <div class="bcase-stage stakes-theme" id="business-case-stage" hidden>
+        <div class="bcase-hero-grid" aria-label="Value at stake and cost of inaction">
+          <article class="bcase-hero-card">
+            <span class="bcase-kicker">Cost of inaction</span>
+            <span class="bcase-hero-value">3–5×</span>
+            <strong>Emergency import cost</strong>
+            <p>Cancelled care &amp; emergency imports.</p>
+          </article>
+          <article class="bcase-hero-card">
+            <span class="bcase-kicker">Rising pressure</span>
+            <span class="bcase-hero-value">3×</span>
+            <strong>Shortage alerts tripled</strong>
+            <p>Surging alerts against flat specialist capacity.</p>
+          </article>
+          <article class="bcase-hero-card">
+            <span class="bcase-kicker">Executive stake</span>
+            <span class="bcase-hero-value">Mandate</span>
+            <strong>Public &amp; political trust</strong>
+            <p>Agency funding depends on visible responsiveness.</p>
+          </article>
+        </div>
+        <section class="bcase-strip" aria-label="Why now matters (2025 to 2028)">
+          <div class="bcase-header-row">
+            <span class="bcase-kicker">Why now matters · 2025–2028 inflection window</span>
+            <span class="bcase-sponsor">Sponsor: Director-General &amp; Ministry of Health</span>
+          </div>
+          <div class="bcase-strip-grid">
+            <div class="bcase-step">
+              <span>Feb 2025 · EU mandate</span>
+              <strong>EMA ESMP platform live</strong>
+              <p>Mandatory European shortage reporting.</p>
+            </div>
+            <div class="bcase-step">
+              <span>Winter · Political issue</span>
+              <strong>Parliamentary scrutiny</strong>
+              <p>Nordic antibiotic &amp; paediatric shortages.</p>
+            </div>
+            <div class="bcase-step">
+              <span>2026 · National reform</span>
+              <strong>New DMP intake process</strong>
+              <p>Modernising national shortage triage.</p>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="bcase-stage outcome-theme" id="target-outcome-stage" hidden>
+        <div class="bcase-hero-grid" aria-label="Target outcomes and board success measures">
+          <article class="bcase-hero-card">
+            <span class="bcase-kicker">Target lead time</span>
+            <span class="bcase-hero-value">6–8 wks</span>
+            <strong>Earlier shortage detection</strong>
+            <p>Spot supply gaps weeks before shelves run dry.</p>
+          </article>
+          <article class="bcase-hero-card">
+            <span class="bcase-kicker">Speed to supply</span>
+            <span class="bcase-hero-value">Nordic &amp; EU</span>
+            <strong>Faster alternative sourcing</strong>
+            <p>Rapid cross-border stock &amp; hospital rationing.</p>
+          </article>
+          <article class="bcase-hero-card">
+            <span class="bcase-kicker">Board measure</span>
+            <span class="bcase-hero-value">Governed</span>
+            <strong>ESMP compliance &amp; trust</strong>
+            <p>Validated EMA reporting with zero patient data.</p>
+            <p>DMP new notification processes.</p>
+          </article>
+        </div>
+        <section class="bcase-strip" aria-label="SupplyGuard Copilot: the tool to deliver the target outcome">
+          <div class="bcase-header-row">
+            <div class="bcase-tool-header">
+              <span class="bcase-kicker">The tool to get us there</span>
+              <div class="bcase-tool-brand" aria-label="SupplyGuard Powered by Copilot">
+                <svg class="shield" viewBox="0 0 38 44" aria-hidden="true">
+                  <g clip-path="url(#shield)"><path fill="#ba3039" d="M0 0H38V44H0Z"/><path fill="#fff" d="M10 0H19V44H10ZM0 13H38V22H0Z"/><path fill="#173e65" d="M12 0H17V44H12ZM0 15H38V20H0Z"/></g>
+                  <path d="M2 2H36V24Q36 34 19 42Q2 34 2 24Z" fill="none" stroke="#bfd0d8"/>
+                </svg>
+                <div>SupplyGuard<small>Powered by Copilot</small></div>
+              </div>
+            </div>
+          </div>
+          <div class="bcase-strip-grid five-up">
+            <div class="bcase-step">
+              <span>01 · Predict</span>
+              <strong>Spot gaps</strong>
+              <p>6–8 wk demand vs stock.</p>
+            </div>
+            <div class="bcase-step">
+              <span>02 · Criticality</span>
+              <strong>Score risk</strong>
+              <p>Clinical &amp; patient impact.</p>
+            </div>
+            <div class="bcase-step">
+              <span>03 · Sourcing</span>
+              <strong>Find supply</strong>
+              <p>Nordic &amp; EU alternatives.</p>
+            </div>
+            <div class="bcase-step">
+              <span>04 · Allocation</span>
+              <strong>Balance stock</strong>
+              <p>Hospital rationing plan.</p>
+            </div>
+            <div class="bcase-step">
+              <span>05 · Comms</span>
+              <strong>Draft NO/EN</strong>
+              <p>Alerts &amp; ESMP reports.</p>
+            </div>
+            <div class="bcase-step human-gate">
+              <div class="bcase-gate-main">
+                <span>Human gate</span>
+                <strong>For anything outside of standard practice</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+      <div class="agent-venn-stage" id="agent-network-stage" hidden>
+        <svg viewBox="0 0 1200 515" role="img" aria-labelledby="agent-network-stage-title">
+          <title id="agent-network-stage-title">SupplyGuard Copilot sits at the intersection of five specialist AI agents, tiered autonomy levels from L2 to L4, and clinical governance guardrails, coordinated between the shortage case supervisor and the clinical pharmacist approval authority.</title>
+          <defs>
+            <radialGradient id="venn-glow-left" cx="44%" cy="46%" r="54%">
+              <stop offset="0%" stop-color="#b77c24" stop-opacity="0"/>
+              <stop offset="68%" stop-color="#b77c24" stop-opacity=".03"/>
+              <stop offset="88%" stop-color="#b77c24" stop-opacity=".16"/>
+              <stop offset="100%" stop-color="#d89b48" stop-opacity=".32"/>
+            </radialGradient>
+            <radialGradient id="venn-glow-right" cx="56%" cy="46%" r="54%">
+              <stop offset="0%" stop-color="#b77c24" stop-opacity="0"/>
+              <stop offset="68%" stop-color="#b77c24" stop-opacity=".03"/>
+              <stop offset="88%" stop-color="#b77c24" stop-opacity=".16"/>
+              <stop offset="100%" stop-color="#d89b48" stop-opacity=".32"/>
+            </radialGradient>
+            <radialGradient id="venn-glow-bottom" cx="50%" cy="54%" r="54%">
+              <stop offset="0%" stop-color="#b77c24" stop-opacity="0"/>
+              <stop offset="68%" stop-color="#b77c24" stop-opacity=".03"/>
+              <stop offset="88%" stop-color="#b77c24" stop-opacity=".15"/>
+              <stop offset="100%" stop-color="#d89b48" stop-opacity=".3"/>
+            </radialGradient>
+            <radialGradient id="venn-center-aura" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#228be6" stop-opacity=".34"/>
+              <stop offset="55%" stop-color="#b77c24" stop-opacity=".12"/>
+              <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+
+          <!-- Three overlapping Venn circles -->
+          <circle class="venn-ring" cx="356" cy="192" r="312" fill="url(#venn-glow-left)"/>
+          <circle class="venn-ring" cx="844" cy="192" r="312" fill="url(#venn-glow-right)"/>
+          <circle class="venn-ring" cx="600" cy="404" r="276" fill="url(#venn-glow-bottom)"/>
+
+          <!-- Left lobe: Every specialist agent -->
+          <g>
+            <text class="venn-heading" x="116" y="88">Every <tspan>specialist agent</tspan></text>
+
+            <g transform="translate(116, 122)">
+              <path class="venn-icon" d="M2 13L7 8L11 11L17 4M13 4H17V8"/>
+              <text class="venn-item" x="28" y="14">Shortage Prediction</text>
+              <rect x="184" y="-1" width="30" height="19" rx="5" fill="#112922" stroke="#2f7a63"/>
+              <text class="venn-badge" x="199" y="12" text-anchor="middle" fill="#6fd6b3">L4</text>
+            </g>
+
+            <g transform="translate(116, 159)">
+              <path class="venn-icon" d="M9.5 3L16 6V11.5C16 15.2 13.2 18.2 9.5 19.5C5.8 18.2 3 15.2 3 11.5V6L9.5 3ZM6.5 11.5H8.5L9.8 8.5L11.2 14L12.5 11.5H13.5"/>
+              <text class="venn-item" x="28" y="15">Criticality Assessment</text>
+              <rect x="196" y="0" width="30" height="19" rx="5" fill="#132230" stroke="#356894"/>
+              <text class="venn-badge" x="211" y="13" text-anchor="middle" fill="#7cc3f7">L2</text>
+            </g>
+
+            <g transform="translate(116, 196)">
+              <circle class="venn-icon" cx="9.5" cy="10.5" r="7.5"/>
+              <path class="venn-icon" d="M2 10.5H17M9.5 3C11.7 5.2 12.7 7.8 12.7 10.5C12.7 13.2 11.7 15.8 9.5 18C7.3 15.8 6.3 13.2 6.3 10.5C6.3 7.8 7.3 5.2 9.5 3Z"/>
+              <text class="venn-item" x="28" y="15">Alternative Sourcing</text>
+              <rect x="184" y="0" width="30" height="19" rx="5" fill="#271c12" stroke="#8c6236"/>
+              <text class="venn-badge" x="199" y="13" text-anchor="middle" fill="#f5b578">L3</text>
+            </g>
+
+            <g transform="translate(116, 233)">
+              <path class="venn-icon" d="M3 6H16M3 14H16M7 3V9M12 11V17"/>
+              <text class="venn-item" x="28" y="15">Allocation Coordination</text>
+              <rect x="208" y="0" width="30" height="19" rx="5" fill="#132230" stroke="#356894"/>
+              <text class="venn-badge" x="223" y="13" text-anchor="middle" fill="#7cc3f7">L2</text>
+            </g>
+
+            <g transform="translate(116, 270)">
+              <path class="venn-icon" d="M3 5.5C3 4.7 3.7 4 4.5 4H14.5C15.3 4 16 4.7 16 5.5V12.5C16 13.3 15.3 14 14.5 14H8L4.5 17V14H4.5C3.7 14 3 13.3 3 12.5V5.5Z"/>
+              <text class="venn-item" x="28" y="14">Communication (NO/EN)</text>
+              <rect x="214" y="-1" width="30" height="19" rx="5" fill="#271c12" stroke="#8c6236"/>
+              <text class="venn-badge" x="229" y="12" text-anchor="middle" fill="#f5b578">L3</text>
+            </g>
+          </g>
+
+          <!-- Right lobe: Every autonomy tier -->
+          <g>
+            <text class="venn-heading" x="836" y="88">Every <tspan>autonomy tier</tspan></text>
+
+            <g transform="translate(836, 124)">
+              <circle class="venn-icon" cx="9.5" cy="10" r="7.5"/>
+              <path class="venn-icon" d="M9.5 6V10.5L12.5 12.5"/>
+              <text class="venn-item" x="28" y="14">L4 · Autonomous forecast</text>
+            </g>
+
+            <g transform="translate(836, 166)">
+              <path class="venn-icon" d="M3 7H15M11 3L15 7L11 11M16 14H4M8 10L4 14L8 18"/>
+              <text class="venn-item" x="28" y="15">L3 · EU wholesaler sourcing</text>
+            </g>
+
+            <g transform="translate(836, 208)">
+              <path class="venn-icon" d="M5 3H12L16 7V17H5V3ZM11.5 3V7.5H16M7.5 11H13.5M7.5 14H12"/>
+              <text class="venn-item" x="28" y="15">L3 · Bilingual notice drafts</text>
+            </g>
+
+            <g transform="translate(836, 250)">
+              <path class="venn-icon" d="M4 10.5L8 14.5L16 6.5"/>
+              <text class="venn-item" x="28" y="15">L2 · Clinical &amp; rationing</text>
+            </g>
+          </g>
+
+          <!-- Centre intersection lens: Case supervisor <-> SupplyGuard <-> Pharmacist panel -->
+          <g>
+            <circle class="venn-core-glow" cx="600" cy="248" r="66" fill="url(#venn-center-aura)"/>
+            <text class="venn-pole" x="600" y="160" text-anchor="middle">Case supervisor</text>
+            <path class="venn-arrow" d="M600 196V170M593 177L600 170L607 177"/>
+
+            <!-- Central SupplyGuard Shield & Brand -->
+            <g transform="translate(577, 204)">
+              <svg width="46" height="54" viewBox="0 0 38 44" aria-hidden="true">
+                <g clip-path="url(#shield)">
+                  <path fill="#ba3039" d="M0 0H38V44H0Z"/>
+                  <path fill="#fff" d="M10 0H19V44H10ZM0 13H38V22H0Z"/>
+                  <path fill="#173e65" d="M12 0H17V44H12ZM0 15H38V20H0Z"/>
+                </g>
+                <path d="M2 2H36V24Q36 34 19 42Q2 34 2 24Z" fill="none" stroke="#dce7ee" stroke-width="1.4"/>
+              </svg>
+            </g>
+            <text class="venn-brand-title" x="600" y="278" text-anchor="middle">SupplyGuard</text>
+            <text class="venn-brand-sub" x="600" y="293" text-anchor="middle">Powered by Copilot</text>
+
+            <path class="venn-arrow" d="M600 304V330M593 323L600 330L607 323"/>
+            <text class="venn-pole" x="600" y="352" text-anchor="middle">Pharmacist panel</text>
+          </g>
+
+          <!-- Bottom lobe: Every guardrail -->
+          <g>
+            <text class="venn-heading" x="600" y="438" text-anchor="middle">Every <tspan>guardrail</tspan></text>
+
+            <g transform="translate(316, 464)">
+              <path class="venn-icon" d="M9 2L15 4.8V9.8C15 13.3 12.4 16.1 9 17.3C5.6 16.1 3 13.3 3 9.8V4.8L9 2ZM6.3 9.8L8.2 11.7L12 7.8"/>
+              <text class="venn-guard-label" x="22" y="14">Human approval</text>
+            </g>
+
+            <g transform="translate(472, 464)">
+              <path class="venn-icon" d="M6 6L2 10L6 14M13 6L17 10L13 14M10.5 4L8.5 16"/>
+              <text class="venn-guard-label" x="22" y="14">Partner APIs</text>
+            </g>
+
+            <g transform="translate(602, 464)">
+              <rect class="venn-icon" x="3" y="3" width="13" height="14" rx="2"/>
+              <path class="venn-icon" d="M6.5 7.5H12.5M6.5 10.5H12.5M6.5 13.5H10"/>
+              <text class="venn-guard-label" x="21" y="14">ESMP formats</text>
+            </g>
+
+            <g transform="translate(744, 464)">
+              <rect class="venn-icon" x="3.5" y="8.5" width="12" height="8.5" rx="2"/>
+              <path class="venn-icon" d="M6.5 8.5V6C6.5 4.3 7.8 3 9.5 3C11.2 3 12.5 4.3 12.5 6V8.5"/>
+              <text class="venn-guard-label" x="21" y="14">Zero patient data</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="lifecycle-map" id="lifecycle-map" hidden>
+        <svg class="lifecycle-lines" viewBox="0 0 1200 480" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+          <use class="lifecycle-aura" href="#supply-lifecycle-route"/>
+          <use class="lifecycle-ribbon route-build" href="#supply-lifecycle-route"/>
+          <use class="lifecycle-gleam route-build" href="#supply-lifecycle-route"/>
+          <use class="lifecycle-flow" href="#supply-lifecycle-route"/>
+        </svg>
+        <ol class="overview-list" id="overview-topics" role="list" aria-label="SupplyGuard story stages and business needs"></ol>
+      </div>
+      <div class="stage-panel" id="stage-panel">
+          <div class="scene" data-scene="forecast">
+            <h3 class="forecast-heading">How the prediction is built <span class="forecast-example">/ select each step</span></h3>
+            <div class="forecast-controls" role="group" aria-label="Explore the shortage calculation">
+              <button type="button" data-forecast="0" aria-pressed="true" aria-controls="forecast-explanation"><span>01</span>Read past usage</button>
+              <button type="button" data-forecast="1" aria-pressed="false" aria-controls="forecast-explanation"><span>02</span>Estimate future need</button>
+              <button type="button" data-forecast="2" aria-pressed="false" aria-controls="forecast-explanation"><span>03</span>Balance the stock</button>
+              <button type="button" data-forecast="3" aria-pressed="false" aria-controls="forecast-explanation"><span>04</span>Flag the gap</button>
+            </div>
+            <div class="forecast-explanation" id="forecast-explanation">
+              <div role="status" aria-atomic="true"><h4 id="forecast-detail-title"></h4><p id="forecast-detail-copy"></p></div>
+              <svg class="forecast-chart" viewBox="0 0 520 132" role="img" aria-labelledby="forecast-chart-title">
+                <title id="forecast-chart-title"></title>
+                <g data-forecast-art="0">
+                  <rect x="58" y="18" width="89" height="80" rx="5" fill="#e6f1fb"/><rect x="365" y="18" width="111" height="80" rx="5" fill="#e2f1ee"/>
+                  <path d="M28 98H494" stroke="#a9bec9"/>
+                  <path d="M30 78L60 65L90 43L120 39L150 57L180 78L210 88L240 81L270 59L300 43L330 45L360 64L390 58L420 35L450 30L480 42" fill="none" stroke="#0768ae" stroke-width="3"/>
+                  <text x="64" y="120">Earlier seasonal pattern</text><text x="370" y="120">Recent demand</text>
+                </g>
+                <g data-forecast-art="1" hidden>
+                  <path d="M28 98H494M220 17V104" fill="none" stroke="#a9bec9" stroke-dasharray="4 4"/>
+                  <path d="M30 82L68 62L106 73L144 45L182 54L220 39" fill="none" stroke="#0768ae" stroke-width="3"/>
+                  <path d="M220 39L258 31L296 40L334 52L372 44L410 33L448 37L488 49" fill="none" stroke="#7a3fb8" stroke-width="3" stroke-dasharray="6 4"/>
+                  <text x="35" y="120">Observed usage</text><text x="266" y="120">Estimated future usage / 26 weeks</text>
+                </g>
+                <g data-forecast-art="2" hidden>
+                  <rect x="19" y="27" width="108" height="61" rx="6" fill="#e2f1ee"/><rect x="151" y="27" width="108" height="61" rx="6" fill="#e6f1fb"/>
+                  <rect x="283" y="27" width="108" height="61" rx="6" fill="#f2eafb"/><rect x="415" y="27" width="87" height="61" rx="6" fill="#f7ede0"/>
+                  <text x="34" y="52" class="chart-label">Stock now</text><text x="164" y="52" class="chart-label">Assumed</text><text x="164" y="71">deliveries</text>
+                  <text x="297" y="52" class="chart-label">Expected</text><text x="297" y="71">usage</text><text x="428" y="52" class="chart-label">Future</text><text x="428" y="71">balance</text>
+                  <text x="133" y="61" class="chart-label">+</text><text x="266" y="61" class="chart-label">-</text><text x="398" y="61" class="chart-label">=</text>
+                  <text x="66" y="115">Repeat week by week. Delivery assumptions are not guarantees.</text>
+                </g>
+                <g data-forecast-art="3" hidden>
+                  <path d="M28 76H494" stroke="#805029" stroke-width="2" stroke-dasharray="5 4"/>
+                  <path d="M30 19L95 27L160 37L225 55L290 76L355 91L420 104L488 112" fill="none" stroke="#0768ae" stroke-width="3"/>
+                  <circle cx="290" cy="76" r="8" fill="#f7ede0" stroke="#805029" stroke-width="3"/>
+                  <text x="316" y="43" class="chart-label">First projected shortfall</text><path d="M310 46L294 65" stroke="#805029" stroke-width="2"/>
+                  <text x="31" y="68">Zero available balance</text><text x="31" y="126">Today</text><text x="420" y="126">Future weeks</text>
+                </g>
+              </svg>
+            </div>
+            <p class="forecast-example">Conceptual shapes, not measured data. A warning is not a guaranteed shortage.</p>
+          </div>
+          <div class="scene" data-scene="warning">
+            <div class="scene-card active"><span class="scene-label">Sign in / supply dashboard</span><strong>Medicine A / system-flagged potential shortage</strong>The warning is calculated from the loaded forecast, not entered by the planner.
+              <svg class="mini-chart" viewBox="0 0 300 45" role="img" aria-label="Illustrative stock projection falling below a dashed zero-balance line; no measured values."><path d="M5 25H295" stroke="#805029" stroke-dasharray="4 4"/><path d="M5 4L65 8L125 15L185 22L245 34L295 40" fill="none" stroke="#0768ae" stroke-width="3"/></svg>
+              <span class="scene-pill">Generated observations / no real availability claim</span>
+            </div>
+          </div>
+          <div class="scene" data-scene="facts" hidden>
+            <div class="research-question">"Why is Medicine A at risk, and which facts support that warning?"</div>
+            <div class="research-answer"><strong>Intended grounded-answer experience</strong>Explain the stock position, demand assumptions and planned deliveries, with references to the source dataset.
+              <div class="source-tags"><span>Stock evidence</span><span>Demand history</span><span>Data release + observation time</span></div>
+            </div>
+            <span class="scene-pill">Live conversational data agent is not connected</span>
+          </div>
+          <div class="scene" data-scene="news" hidden>
+            <div class="research-question">"Are there recent supplier announcements or news reports relevant to this shortage?"</div>
+            <div class="research-answer"><strong>Proposed research result / no articles fetched</strong>A connected search tool could return source-linked findings for the planner to inspect.
+              <div class="source-tags"><span>Publisher + source link</span><span>Publication time</span><span>Retrieval time</span><span>Relevance + uncertainty</span></div>
+            </div>
+            <span class="scene-pill">Not implemented / no real-time news feed today</span>
+          </div>
+          <div class="scene" data-scene="investigate" hidden>
+            <div class="scene-card active"><span class="scene-label">Explicit case investigation</span><strong>AI requests supplier facts; code checks suitability</strong>
+              <div class="scene-pair"><span><b>Supplier A / eligible</b>Matching product; fresh evidence.</span><span><b>Supplier B / excluded</b>Incompatible formulation.</span></div>
+            </div>
+            <div class="source-tags"><span>Pinned case source</span><span>Read-only tool calls</span><span>Checked allocation</span></div>
+          </div>
+          <div class="scene" data-scene="review" hidden>
+            <div class="scene-card active"><span class="scene-label">Human review</span><strong>Proposal V1 / evidence from Release R1</strong>Inspect supplier suitability, allocation and English/Norwegian drafts.</div>
+            <div class="scene-pair"><span><b>Approve this proposal</b>Decision binds its version and evidence.</span><span><b>Reject or let it expire</b>No permission to execute.</span></div>
+            <span class="scene-pill">Illustration only / these are not action buttons</span>
+          </div>
+          <div class="scene" data-scene="receipt" hidden>
+            <div class="scene-card active"><span class="scene-label">Simulated outcome</span><strong>One receipt. A traceable decision.</strong>Approval is rechecked before a separate simulated execution is recorded.</div>
+            <div class="source-tags"><span>Proposal version</span><span>Evidence reference</span><span>Reviewer decision</span><span>Simulated receipt</span></div>
+            <span class="scene-pill">No order, stock transfer or message is sent</span>
+          </div>
+      </div>
+      <div class="story-navigation">
+        <button type="button" class="control" id="story-previous" aria-label="Previous story step">Previous</button>
+        <div class="chapter-slider" role="group" aria-label="Browse story chapters">
+          <button type="button" class="control chapter-shift" id="chapters-back" aria-label="Previous chapter" aria-controls="story"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8L10 13" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+          <nav class="chapter-nav" id="chapter-nav" aria-label="Story chapters"></nav>
+          <button type="button" class="control chapter-shift" id="chapters-forward" aria-label="Next chapter" aria-controls="story"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L11 8L6 13" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+        </div>
+        <button type="button" class="overview-return" id="story-overview"><strong id="story-progress"></strong><span>Overview</span></button>
+        <button type="button" class="control" id="story-next" aria-label="Next story step">Next step</button>
+      </div>
+      <div class="story-rail" aria-hidden="true"><span id="story-rail"></span></div>
+    </section>
+    <div id="architecture">
+    <div class="architecture-heading"><div><h2 id="architecture-title">Parts in use at this stage</h2><p id="architecture-hint">Only the relevant products are shown. Select a card for details.</p></div></div>
+    <section class="journey" id="journey" aria-label="User request and supporting Azure products">
+      <svg class="connections" id="connections" aria-hidden="true"></svg>
+      <div class="runtime">
+        <button type="button" class="product human" id="user" aria-expanded="false" aria-controls="detail">
+          <span class="product-kicker">01 / Interact</span><span class="product-title">End user</span><span class="product-role">Browser / web interface</span>
+          <span class="activities"><span>Select a medicine and inspect its forecast</span><span>Start a shortage investigation</span><span>Review and approve or reject the plan</span></span>
+        </button>
+        <button type="button" class="product" id="web" aria-expanded="false" aria-controls="detail">
+          <span class="product-kicker">02 / Serve &amp; control</span><span class="product-title">Azure App Service</span><span class="product-role">React UI + ASP.NET Core API</span>
+          <span class="activities"><span>Check identity and source freshness</span><span>Create a release-bound case</span><span>Validate and return the proposal</span></span>
+        </button>
+        <button type="button" class="product" id="workflow" aria-expanded="false" aria-controls="detail">
+          <span class="product-kicker">03 / Coordinate</span><span class="product-title">Azure Functions</span><span class="product-role">Durable workflow + activities</span>
+          <span class="activities"><span>Run the investigation activity</span><span>Execute authorised supplier tools</span><span>Wait for a decision or expiry</span></span>
+        </button>
+        <button type="button" class="product ai" id="ai" aria-expanded="false" aria-controls="detail">
+          <span class="product-kicker">04 / Investigate &amp; draft</span><span class="product-title">Azure OpenAI</span><span class="product-role">Model inference / Microsoft Foundry</span>
+          <span class="activities"><span>Select read-only tool calls</span><span>Use returned facts to investigate</span><span>Draft a grounded summary and messages</span></span>
+        </button>
+      </div>
+      <div class="foundation-heading"><h2>Data &amp; decision foundation</h2><p>Fabric supplies data. The API owns store access.</p></div>
+      <div class="foundation">
+        <button type="button" class="product data" id="fabric" aria-expanded="false" aria-controls="detail">
+          <span class="product-kicker">Analytical source</span><span class="product-title">Microsoft Fabric</span><span class="product-role">Notebook + Lakehouse / OneLake</span>
+          <span class="activities"><span>Store generated stock, demand and supplier history</span><span>Curate forecasts and validate tables</span><span>Publish a verified serving release</span></span>
+        </button>
+        <button type="button" class="product data" id="serving" aria-expanded="false" aria-controls="detail">
+          <span class="product-kicker">App-facing data</span><span class="product-title">Azure Blob Storage</span><span class="product-role">Private, immutable serving copy</span>
+          <span class="activities"><span>Hold the Fabric publication and manifest</span><span>Supply the API with verified release data</span><span>No always-on Fabric compute needed for reads</span></span>
+        </button>
+        <button type="button" class="product human" id="sql" aria-expanded="false" aria-controls="detail">
+          <span class="product-kicker">Business state</span><span class="product-title">Azure SQL Database</span><span class="product-role">Case + approval ledger</span>
+          <span class="activities"><span>Persist case and proposal versions</span><span>Bind human decisions to evidence</span><span>Record one simulated execution receipt</span></span>
+        </button>
+        <button type="button" class="product data" id="evidence" aria-expanded="false" aria-controls="detail">
+          <span class="product-kicker">Case provenance</span><span class="product-title">Azure Storage</span><span class="product-role">Data Lake Gen2 + separate evidence Blob</span>
+          <span class="activities"><span>Stage versioned, hashed case sources in the lake</span><span>Keep case exports and attachments in Blob</span><span>Separate from the Fabric serving copy</span></span>
+        </button>
+      </div>
+    </section>
+    <section class="planned-components" id="planned-components" aria-labelledby="planned-title" hidden>
+      <h3 id="planned-title">Needed for this experience / not connected</h3>
+      <div class="planned-grid" id="planned-grid"></div>
+    </section>
+    <p class="stage-flow-note" id="stage-flow-note"></p>
+    <div id="architecture-notes" hidden>
+    <div class="legend"><span><i></i>Web / workflow requests &amp; responses</span><span><i style="border-color:var(--purple)"></i>AI tool-call loop</span><span><i style="border-color:var(--green)"></i>Data publication &amp; evidence</span><span><i style="border-color:var(--copper)"></i>Case / approval state</span></div>
+    <section class="tool-loop" aria-label="How the AI makes tool calls">
+      <div><h2>AI chooses. Application code executes and checks.</h2><p>The model requests a tool; the Functions activity runs it against the pinned case source and returns facts. The model does not query Fabric directly. Select any product above for more detail.</p>
+        <div class="tool-names"><code>supplier_catalogue</code><code>supplier_list</code><code>supplier_read</code></div>
+      </div>
+      <p class="capabilities"><strong>Five capabilities / one shared investigation</strong>Prediction / Criticality / Sourcing / Allocation / Communication<br>Stock cover, eligibility and allocation are calculated and validated by code, not invented by the model.</p>
+    </section>
+    <p class="outcome"><strong>Back to the user:</strong> proposal in the web app &rarr; human approval &rarr; separate simulated execution request &rarr; receipt in SQL and export to evidence storage. Rejection, expiry or failed checks stop the action path.</p>
+    <div class="platform"><span><b>Microsoft Entra ID</b> / user sign-in + workload identity</span><span><b>Azure Monitor</b> / application telemetry</span><span><b>Key Vault + private endpoints</b> / protected dependencies</span></div>
+    <div class="boundary"><span><strong>Generated data. Simulated actions only.</strong></span></div>
+    </div>
+    <p class="sr-only" id="selection" role="status" aria-atomic="true"></p>
+    <section class="detail" id="detail" aria-labelledby="detail-title" hidden>
+      <div class="detail-top"><h2 id="detail-title"></h2><button type="button" class="control" id="close">Close details</button></div>
+      <p id="detail-description"></p><p class="guard" id="detail-guard"></p>
+      <details id="technical"><summary>Implementation &amp; safeguards</summary>
+        <div class="technical"><div><h3>What happens</h3><p id="detail-technical"></p></div><div><h3>Control boundary</h3><p id="detail-control"></p></div></div>
+        <div class="sources">Repository source<code id="detail-source"></code><a id="detail-doc" href="../README.md">Supporting documentation</a></div>
+      </details>
+    </section>
+    <details class="extras" id="extras" data-finale hidden><summary>Separate capabilities: what-if planning and chat</summary>
+      <div class="extra-grid">
+        <section><h2>What-if planning in Fabric</h2><p>A dedicated notebook is designed to model demand or delivery disruptions against a pinned baseline. Outputs remain isolated from operational data and case approvals.</p><span class="status">Implemented locally; hosted execution remains gated.</span><a href="../docs/scenario-planning.md">Scenario planning documentation</a></section>
+        <section><h2>Ask SupplyGuard</h2><p>The read-only chat UI is distinct from the case-investigation model shown above. A conversational Fabric data agent is a separate integration.</p><span class="status">Chat interface exists; the Live conversational agent is not connected.</span><a href="../README.md">Chat documentation</a></section>
+      </div>
+    </details>
+    <details class="extras"><summary>Text equivalent: connections shown at this stage</summary>
+      <table class="flow-table"><thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">What travels</th></tr></thead><tbody id="flow-table"></tbody></table>
+    </details>
+    </div>
+  </div>
+</main>
+<footer><span>SupplyGuard Copilot / application journey</span><span><a href="https://learn.microsoft.com/en-us/azure/azure-functions/durable/durable-functions-overview">Durable workflow</a> / <a href="https://learn.microsoft.com/en-us/fabric/data-engineering/lakehouse-overview">Fabric Lakehouse</a></span></footer>
+<script>
+"use strict";
+(() => {
+  const stages = {
+    user: {
+      title: "End user / the web experience",
+      description: "The user starts with the medicine portfolio and forecast in the browser, then explicitly creates a case. The completed proposal returns to the same web interface for review.",
+      guard: "Selecting a medicine is not case creation. Approval is not execution.",
+      technical: "The React frontend is served by App Service at the same origin as the API. Forecast, case review, simulations and persistent chat are separate views or panels.",
+      control: "The hosted app uses Microsoft Entra ID. No model credentials are sent to the browser.",
+      source: "frontend\\src\\App.tsx; frontend\\src\\ExecutiveOverview.tsx", doc: "../README.md"
+    },
+    web: {
+      title: "Azure App Service / web interface and API",
+      description: "App Service hosts the React frontend and ASP.NET Core API. The API reads the verified Fabric serving copy, stages case source evidence, dispatches the workflow and validates the returned output before showing a proposal.",
+      guard: "Only the API accesses the case ledger, source lake and evidence store. The model has no direct database authority.",
+      technical: "Creation carries the displayed dataset release ID. A unique case source pins that release and hash. Authenticated workflow callbacks return completion or failure to the API.",
+      control: "Identity, same-origin request checks, source freshness and version comparisons protect state changes. The API persists human approval and rechecks it for a separate simulated execution request.",
+      source: "src\\SupplyGuard.Api\\Infrastructure\\CaseInvestigator.cs; docs\\fabric-extension.md", doc: "../docs/fabric-extension.md"
+    },
+    workflow: {
+      title: "Azure Functions / Durable orchestration and tool execution",
+      description: "Durable Functions controls the investigation and approval wait. A Functions activity obtains the pinned case source from the API and runs the shared model/tool loop. Model requests never execute themselves.",
+      guard: "Functions calls the model and the API; it does not read SQL, the source lake or evidence storage directly.",
+      technical: "The activity sends facts and tool schemas to Azure OpenAI, executes authorised supplier calls, returns tool results and posts the completed output to the API. The orchestrator waits for approve/reject or a four-hour expiry.",
+      control: "The supplier tools read only the provided synthetic source. Six rounds, 12 tool calls, 16,000 reported tokens and 90 seconds bound the model loop. Durable backing storage is process history, not the business ledger.",
+      source: "src\\SupplyGuard.Functions\\SupplyGuardWorkflow.cs; src\\SupplyGuard.Core\\AzureOpenAiAgentService.cs", doc: "../docs/decisions.md"
+    },
+    ai: {
+      title: "Azure OpenAI / model inference in Microsoft Foundry",
+      description: "The model can choose supplier tools, use their returned facts and draft a structured summary plus English and Norwegian messages. Deterministic supplier-catalogue results supply the forecast, synthetic criticality, eligibility and allocation values.",
+      guard: "This is direct model inference, not five Foundry Agent Service deployments or a Fabric data-agent connection.",
+      technical: "Tool calling returns a function name and arguments to the Functions activity. Application code executes supplier_catalogue, supplier_list or supplier_read and sends the results back before accepting final output.",
+      control: "Allowlisted tools, validated arguments, schema checks and deterministic output validation constrain the model. The AI cannot approve, place orders, send drafts or directly query Fabric.",
+      source: "src\\SupplyGuard.Core\\AzureOpenAiAgentService.cs", doc: "../docs/decisions.md"
+    },
+    fabric: {
+      title: "Microsoft Fabric / where the analytical data lives",
+      description: "Generated stock, demand, supplier, order and receipt history lives in Lakehouse Delta tables in OneLake. A notebook curates the analytical tables and forecasts, validates them and manually publishes a compact serving release.",
+      guard: "The data remains in Fabric, but the live app reads a verified published copy in private Azure Blob Storage, not a live Lakehouse query.",
+      technical: "The hosted source contains 156 weeks of generated history and a 26-week outlook. The notebook publishes an immutable payload, manifest and latest pointer to the serving container.",
+      control: "No real business feed or authorised medicine master is connected. Publication is manual, not recurring. Reading the published copy does not require continuously running Fabric capacity.",
+      source: "fabric\\notebook.py; fabric\\scenario.py; docs\\fabric-extension.md", doc: "../docs/fabric-extension.md"
+    },
+    serving: {
+      title: "Azure Blob Storage / the Fabric serving copy",
+      description: "Private Blob Storage holds the immutable app-facing publication from Fabric. The API checks the manifest, exact payload hash, approved workspace/Lakehouse identity, chronology and freshness before using it.",
+      guard: "A serving copy is not the case ledger, evidence export store or a conversational data agent.",
+      technical: "Workspace views, new cases and evidence refresh share a verified release. Case creation must carry the release ID displayed to the user; stale or changed IDs are rejected.",
+      control: "Missing, corrupt or expired data fails explicitly, with no silent Replay fallback. Hypothetical scenario outputs cannot replace the operational publication.",
+      source: "docs\\fabric-extension.md: Application serving and case provenance", doc: "../docs/fabric-extension.md"
+    },
+    sql: {
+      title: "Azure SQL Database / authoritative business state",
+      description: "The API writes case versions, proposals, human approval decisions, activity and simulated execution receipts to SQL. Approval binds the current proposal hash and expiry rather than authorising arbitrary model output.",
+      guard: "Changed evidence invalidates approval. Rejection, expiry or SQL failure cannot turn into a successful execution.",
+      technical: "Version comparisons reject stale writes. Execution rechecks current approval and evidence and preserves idempotency, so repeated requests record one simulated receipt.",
+      control: "Durable process history and model conversation state cannot replace the transactional ledger. No real purchasing or stock movement occurs.",
+      source: "docs\\decisions.md: SQL is the operational ledger; Failure boundaries", doc: "../docs/decisions.md"
+    },
+    evidence: {
+      title: "Azure Storage / case sources and evidence",
+      description: "The source lake stages versioned raw, validated and curated case-source releases with hashes and manifests. Separate non-hierarchical Blob Storage holds case exports and approved attachments.",
+      guard: "Case sources, evidence exports, analytical serving and Durable backing storage serve different purposes.",
+      technical: "The API publishes or reads case evidence and manages export state. The Functions activity receives its case source through an authenticated API request, not by opening the lake directly.",
+      control: "An unavailable export store leaves an explicit pending/error result, never a falsely sealed export. Source changes invalidate the previous proposal; receipted cases remain immutable.",
+      source: "docs\\decisions.md: Separate evidence and workflow storage; docs\\fabric-extension.md", doc: "../docs/decisions.md"
+    }
+  };
+  const connections = [
+    { from: "user", to: "web", kind: "blue", label: "request", meaning: "Medicine selection, explicit case creation, review and simulated-execution requests.", side: "across" },
+    { from: "web", to: "user", kind: "blue", label: "view", meaning: "Forecasts, case progress, evidence and reviewable proposals.", side: "return" },
+    { from: "web", to: "workflow", kind: "blue", label: "start", meaning: "Authenticated workflow dispatch and approve/reject signals.", side: "across" },
+    { from: "workflow", to: "web", kind: "blue", label: "result", meaning: "Source requests and completion/failure callbacks; the API validates and persists.", side: "return" },
+    { from: "workflow", to: "ai", kind: "purple", label: "facts", meaning: "Pinned source facts, authorised tool schemas and executed tool results.", side: "across" },
+    { from: "ai", to: "workflow", kind: "purple", label: "tools", meaning: "Requested function names/arguments, then the final structured output.", side: "return" },
+    { from: "fabric", to: "serving", kind: "green", label: "publish", meaning: "Manual publication of the immutable data payload, hash and manifest.", side: "across" },
+    { from: "serving", to: "web", kind: "green", label: "verified read", meaning: "The API reads the published Fabric serving copy through private Blob access.", side: "up" },
+    { from: "web", to: "sql", kind: "copper", label: "case / approval state", meaning: "Versioned cases, proposals, decisions and idempotent simulated receipts.", side: "store", lane: 26 },
+    { from: "web", to: "evidence", kind: "green", label: "source / export", meaning: "Stage pinned case sources and retain separate case exports/attachments.", side: "store", lane: 56 }
+  ];
+  const journey = document.getElementById("journey"), svg = document.getElementById("connections");
+  const cards = [...document.querySelectorAll(".product")], detail = document.getElementById("detail");
+  const defaultActivities = new Map(cards.map(card => [card.id, [...card.querySelector(".activities").children].map(item => item.textContent)]));
+  const motion = document.getElementById("motion"), ambient = document.getElementById("ambient-background");
+  const artwork = document.querySelector(".animated-art"), preference = matchMedia("(prefers-reduced-motion: reduce)");
+  const forecastSteps = [
+    { title: "1. Read demand patterns",
+      description: "Compares recent usage with prior seasonal history (generated demo records, not live pharmacy data).",
+      graphic: "Illustrative demand history with an earlier seasonal pattern and recent demand highlighted." },
+    { title: "2. Project 26-week need",
+      description: "Statistical forecasting projects weekly demand over 26 weeks—no generative AI guesswork.",
+      graphic: "Observed demand shown as a solid line, followed by a dashed estimate of future usage." },
+    { title: "3. Balance stock and supply",
+      description: "Tracks current stock plus assumed replenishment minus expected demand week by week.",
+      graphic: "Stock now plus assumed deliveries minus expected usage equals future stock balance." },
+    { title: "4. Flag the 8-week warning window",
+      description: "Flags the first projected zero-balance week; shortfalls within eight weeks surface for planner review.",
+      graphic: "An illustrative projected stock line crosses zero; a circle and label identify the first potential shortfall." }
+  ];
+  const story = [
+    { introduction: true, statement: "challenge", chapter: "The challenge", label: "Business challenge", title: "Why we are here",
+      accent: "Thousands of shortage alerts. A slow manual response.",
+      topic: "Why we are here" },
+    { introduction: true, statement: "business-case", chapter: "Business case", label: "Business case & why now", title: "The business case",
+      accent: "Avoided shortages protect patient care, budgets and public trust.",
+      topic: "The business case" },
+    { introduction: true, statement: "target-outcome", chapter: "Target outcome", label: "Target outcome & SupplyGuard Copilot", title: "Target outcome",
+      accent: "Earlier warning and faster response—powered by SupplyGuard Copilot.",
+      topic: "Target outcome" },
+    { introduction: true, statement: "agent-network", chapter: "AI agents", label: "Agentic architecture brief", title: "The agent network",
+      accent: "Five specialist agents coordinated per molecule under pharmacist authority.",
+      topic: "The agent network" },
+    { kind: "overview", chapter: "Overview", label: "The operational flow / before the tech", title: "Protect supply.", accent: "Keep people in control.",
+      description: "Eight steps from early warning to audited decision. Select any stage to step gradually into the workflow and supporting Azure services." },
+    { scene: "forecast", chapter: "Anticipate", label: "Step 1 / Early detection", title: "Spot the gap.", accent: "Before the shelf is empty.",
+      topic: "Anticipate shortages", need: "Spot potential supply gaps early.",
+      description: "Statistical forecasting compares projected 26-week demand against stock and assumed deliveries before a planner even signs in.",
+      value: "Surface risk up to eight weeks out so planners act before shelves run dry.",
+      automation: { title: "Statistical forecasting, not a chatbot",
+        description: "A Fabric notebook calculates the outlook and publishes a verified release; no generative AI runs here." },
+      image: { alt: "Illustrative projected stock line reaching zero, with the possible future gap marked and four forecast calculation steps.",
+        caption: "Project future stock balance week by week to flag shortfalls early." },
+      products: { fabric: ["Curate generated demand and stock history.", "Project 26-week demand and stock balance."], serving: ["Store immutable forecast release and hash.", "Let the API verify freshness before reading."] },
+      edges: [6],
+      flow: "Fabric notebook calculates the forecast and manually publishes a verified release to private Blob Storage." },
+    { scene: "warning", chapter: "Prioritise", label: "Step 2 / Planner triage", title: "Start the day with", accent: "a clear priority list.",
+      topic: "Prioritise attention", need: "Focus planners on at-risk medicines.",
+      description: "On sign-in, the web workspace highlights medicines projected to hit zero stock within the eight-week warning window.",
+      value: "Specialists start with a prioritised risk queue instead of hunting through raw notifications.",
+      automation: { title: "Deterministic triage; human decides when to open a case",
+        description: "Application rules flag the shortfall on load; viewing a warning never triggers an AI run automatically." },
+      image: { alt: "Illustrative planner workspace showing Medicine A's calculated shortage warning, its stock outlook and a prompt to review assumptions.",
+        caption: "The planner inspects the flagged shortfall and decides whether to launch an investigation." },
+      products: { user: "Sign in, inspect flagged medicines and decide whether to investigate.", web: "Verify the published release and highlight eight-week shortfalls.", serving: "Supply the immutable forecast publication to the API." },
+      edges: [0, 1, 7],
+      flow: "App Service reads the verified serving copy and surfaces eight-week shortfall warnings in the browser." },
+    { scene: "facts", chapter: "Understand", label: "Step 3 / Conversational evidence", title: "Ask why. Inspect", accent: "the supporting facts.",
+      topic: "Understand the evidence", need: "Explain the facts behind a warning.",
+      future: true,
+      description: "Planners can ask why a medicine is flagged and inspect the underlying stock, demand and delivery assumptions.",
+      value: "Fast, source-backed answers without digging through raw tables.",
+      automation: { title: "Status: Replay local chat works; Live Fabric agent not connected",
+        description: "The chat UI is built, but Live conversational queries against Fabric are currently disabled pending table discovery." },
+      image: { alt: "Proposed evidence question alongside required stock, demand and assumption sources. The Live Fabric conversation is not connected.",
+        caption: "Potential experience: ask a question and verify the exact data release behind the answer." },
+      products: { user: "Ask why the medicine is at risk.", web: "Host the chat UI; Live Fabric answers remain disabled.", fabric: "Holds the analytical tables; conversational MCP query is not connected." },
+      edges: [0, 1],
+      planned: [
+        ["Fabric conversational data agent", "Would answer questions from Lakehouse tables. Currently blocked on table metadata discovery."],
+        ["Delegated user token path", "Configured for read-only user identity, kept disabled until grounded queries pass."]
+      ],
+      flow: "Only the web UI path is active today; the direct conversational query to Fabric remains unconnected." },
+    { scene: "news", chapter: "Research", label: "Step 4 / External regulatory context", title: "Look beyond stock.", accent: "Check regulator alerts.",
+      topic: "Add outside context", need: "Find relevant shortage news.",
+      future: true,
+      description: "Check external regulator notices and supplier announcements alongside internal stock projections.",
+      value: "Add external context without letting unverified news alter clinical evidence.",
+      automation: { title: "Status: Read-only alert lookup requires human relevance review",
+        description: "External notices are advisory context for the planner—never an automatic input to case approval or stock maths." },
+      image: { alt: "Proposed notice research with publisher, date and relevance checks. No news connector is implemented and no article is retrieved.",
+        caption: "Inspect dated publisher notices directly; external context never mutates case evidence." },
+      products: { user: "Check for external regulator or supplier notices.", web: "Keep external research isolated from the case ledger." },
+      edges: [0, 1],
+      planned: [
+        ["External notice & news connector", "Provides dated links for human review; not connected to live shortage feeds in this walkthrough."],
+        ["Regulator & supplier sources", "Advisory only—cannot alter case stock figures or trigger actions."]
+      ],
+      flow: "External research stays read-only and separate from the operational case investigation." },
+    { scene: "investigate", chapter: "Investigate", label: "Step 5 / Bounded AI investigation", title: "Turn supplier facts into", accent: "a checked response plan.",
+      topic: "Investigate the options", need: "Build a checked response plan.",
+      description: "When the planner opens a case, Durable Functions runs the five specialist roles in one bounded loop over pinned supplier data.",
+      value: "Assemble criticality, Nordic/EU sourcing, allocation and bilingual drafts in seconds—validated by code.",
+      automation: { title: "AI selects read-only tools; code validates every number",
+        description: "Azure OpenAI calls allowlisted supplier tools and drafts guidance; deterministic C# rules verify suitability and allocation." },
+      image: { alt: "Pinned supplier facts pass through Functions to Azure OpenAI, with tool requests returned to Functions and a checked proposal awaiting human review.",
+        caption: "AI requests read-only facts, application code validates eligibility and quantities, and a checked proposal is saved." },
+      products: { user: "Explicitly launch a case investigation.", web: "Pin the dataset release and validate the returned proposal.", workflow: "Orchestrate the bounded model/tool loop.", ai: "Call read-only supplier tools and draft EN/NO communications.", sql: "Save the versioned case and proposal.", evidence: "Serve the pinned, hashed case source via the API." },
+      edges: [0, 1, 2, 3, 4, 5, 8, 9],
+      flow: "App Service pins the source and starts Durable Functions, which runs the read-only Azure OpenAI tool loop and writes the checked proposal via the API." },
+    { scene: "review", chapter: "Decide", label: "Step 6 / Clinical pharmacist authority", title: "AI recommends.", accent: "A person decides.",
+      topic: "Keep human control", need: "Keep approval in human hands.",
+      description: "The reviewer inspects supplier eligibility, regional allocation and bilingual drafts, then approves or rejects the exact proposal version.",
+      value: "Clinical accountability stays with named professionals—never delegated to a model.",
+      automation: { title: "Approval binds the exact proposal version and evidence hash",
+        description: "If underlying evidence changes or the four-hour window expires, approval is invalidated automatically." },
+      image: { alt: "A proposal's suitability, allocation and drafts await human review. Approve and reject are illustrated choices, never automatic decisions.",
+        caption: "The clinical reviewer approves or rejects the version-pinned proposal." },
+      products: { user: "Review evidence, allocation and drafts; approve or reject.", web: "Verify reviewer identity and bind decision to evidence hash.", workflow: "Pause orchestration until human decision or expiry.", sql: "Record the approval against the exact proposal version.", evidence: "Preserve the immutable evidence snapshot reviewed." },
+      edges: [0, 1, 2, 3, 8, 9],
+      flow: "The reviewer's decision flows through App Service to Durable Functions and the SQL ledger, bound to the exact evidence hash." },
+    { scene: "receipt", chapter: "Record", label: "Step 7 / Audited outcome", title: "Keep the decision.", accent: "Trace the evidence.",
+      topic: "Retain the decision record", need: "Retain the decision, evidence and simulated receipt.",
+      description: "After approval, a separate action re-verifies the decision, records one idempotent simulated receipt in SQL and exports the audit pack.",
+      value: "Complete public-sector traceability from initial warning to final decision—with zero real-world side effects in demo mode.",
+      automation: { title: "Idempotent ledger and sealed evidence export",
+        description: "The API rechecks approval before recording a single simulated receipt; no real orders or external messages are sent." },
+      image: { alt: "A trace links the proposal and evidence to the reviewer decision and one simulated receipt. No order or message is sent.",
+        caption: "Every case retains its evidence snapshot, human reviewer decision and simulated execution receipt." },
+      products: { user: "Trigger simulated execution after approval.", web: "Re-verify approval and enforce single-receipt idempotency.", sql: "Persist the immutable decision and simulated receipt.", evidence: "Write the sealed case export to separate Blob storage." },
+      edges: [0, 1, 8, 9],
+      flow: "App Service rechecks approval in SQL, records one simulated receipt and writes the audit export to evidence storage." },
+    { scene: null, chapter: "Connect", label: "Step 8 / Complete technical architecture", title: "One application.", accent: "Every layer governed.",
+      topic: "Connect the whole application", need: "See how people, AI and Azure work together.",
+      description: "End-to-end view: Fabric curates analytical data, App Service owns the ledger and API boundary, and Functions runs bounded AI tool calls under human sign-off.",
+      value: "",
+      automation: { title: "Forecasting + bounded AI + human authority",
+        description: "Five specialist capabilities run inside one governed workflow, backed by immutable evidence and transactional SQL state." },
+      image: { alt: "Connected application map: planner, App Service, Functions, Azure OpenAI, SQL ledger, Fabric, serving Blob and source/evidence storage. The model has no direct Fabric connection.",
+        caption: "The complete architecture: analytical data in Fabric, governed workflow in Functions and Azure OpenAI, state in SQL." },
+      flow: "Full architecture view: click any Azure service below to inspect its implementation details, code paths and control boundaries." }
+  ];
+  const lifecycleStops = [
+    { x: 214.6875, y: 133.125, tone: "green", above: true },
+    { x: 465.3125, y: 133.125, tone: "blue", above: true },
+    { x: 734.6875, y: 346.875, tone: "purple" },
+    { x: 985.3125, y: 346.875, tone: "purple" },
+    { x: 985.3125, y: 133.125, tone: "purple", above: true },
+    { x: 734.6875, y: 133.125, tone: "copper", above: true },
+    { x: 465.3125, y: 346.875, tone: "green" },
+    { x: 214.6875, y: 346.875, tone: "ink" }
+  ];
+  const overviewStep = story.findIndex(step => step.kind === "overview");
+  const chapterNumber = index => String(index + 1).padStart(2, "0");
+  let selected = null, paused = false, drawPending = false, storyStep = 0, entrances = [], forecastEntrance = null;
+  function stopEntrances() {
+    entrances.forEach(animation => animation.cancel());
+    entrances = [];
+    forecastEntrance?.cancel();
+    document.getElementById("lifecycle-map").classList.remove("lifecycle-starting");
+  }
+  function updateChapterSlider() {
+    const back = document.getElementById("chapters-back"), forward = document.getElementById("chapters-forward");
+    back.disabled = storyStep === 0;
+    forward.disabled = storyStep === story.length - 1;
+    if (back.disabled && document.activeElement === back) forward.focus({ preventScroll: true });
+    else if (forward.disabled && document.activeElement === forward) back.focus({ preventScroll: true });
+  }
+  function centreCurrentChapter(animate = true) {
+    const nav = document.getElementById("chapter-nav"), current = nav.querySelector('[aria-current="step"]');
+    if (current) nav.scrollTo({
+      left: current.offsetLeft - (nav.clientWidth - current.offsetWidth) / 2,
+      behavior: animate && !paused && !preference.matches && !document.hidden ? "smooth" : "instant"
+    });
+    updateChapterSlider();
+  }
+  function animateChapter(direction) {
+    if (paused || preference.matches || document.hidden) return;
+    const reveal = (element, delay, transform, duration = 650, opacity = 1) => {
+      const animation = element.animate(
+        [{ opacity: 0, transform }, { opacity, transform: "none" }],
+        { duration, delay, easing: "cubic-bezier(.16,1,.3,1)", fill: "backwards" }
+      );
+      entrances.push(animation);
+      return animation;
+    };
+    const trace = (element, delay, duration) => {
+      if (element.tagName === "path") element.setAttribute("pathLength", "1");
+      entrances.push(element.animate(
+        [{ strokeDasharray: "1", strokeDashoffset: "1" }, { strokeDasharray: "1", strokeDashoffset: "0" }],
+        { duration, delay, easing: "cubic-bezier(.45,0,.2,1)", fill: "backwards" }
+      ));
+    };
+    [...document.querySelectorAll(".story-eyebrow, #story-title, #story-description, .story-value, .ai-contribution")]
+      .filter(element => !element.hidden)
+      .forEach((element, index) => reveal(element, index * 95, "translateY(20px)"));
+    if (storyStep === overviewStep) {
+      reveal(document.getElementById("lifecycle-map"), 180, "scale(.97)", 900);
+      document.querySelectorAll("#lifecycle-map .route-build").forEach(element => trace(element, 320, 1850));
+      document.querySelectorAll(".overview-topic").forEach((element, index) => {
+        const pill = element.querySelector(".topic-pill");
+        reveal(pill, 580 + index * 170, "scale(.75)", 600);
+        const above = lifecycleStops[index].above;
+        reveal(element.querySelector(".topic-need"), 760 + index * 170, `translateY(${above ? 10 : -10}px)`, 650);
+        entrances.push(pill.animate(
+          [{ visibility: "hidden" }, { visibility: "visible" }],
+          { delay: 2100, duration: 500, fill: "backwards", pseudoElement: "::after" }
+        ));
+      });
+      const lightEntrance = reveal(document.querySelector("#lifecycle-map .lifecycle-flow"), 2100, "none", 500);
+      lightEntrance.onfinish = () => {
+        if (entrances.includes(lightEntrance)) document.getElementById("lifecycle-map").classList.remove("lifecycle-starting");
+      };
+    } else if (story[storyStep].statement) {
+      const stageMap = { challenge: "challenge-stage", "business-case": "business-case-stage", "target-outcome": "target-outcome-stage", "agent-network": "agent-network-stage" };
+      reveal(document.querySelector("#story-title em"), 140, "translateY(12px)", 600);
+      reveal(document.getElementById(stageMap[story[storyStep].statement]), 240, "scale(.97)", 800);
+    } else {
+      if (!story[storyStep].introduction) {
+        document.querySelectorAll(".chapter-lifecycle .route-build").forEach(element => trace(element, 100, 1000));
+        reveal(document.querySelector(".chapter-stop.is-current"), 450, "scale(.35)", 750);
+      }
+      reveal(document.querySelector(".context-image"), 180, `translateX(${direction * 32}px) scale(.96)`, 1000);
+      document.querySelectorAll("#context-art .hero-build").forEach((element, index) => reveal(element, 430 + index * 170, "translateY(16px)", 700));
+      document.querySelectorAll("#context-art .hero-route").forEach(element => trace(element, 450, 1150));
+      document.querySelectorAll("#context-art .hero-flow").forEach(element => reveal(element, 1350, "none", 500));
+      if (story[storyStep].introduction) reveal(document.getElementById("business-context"), 600, "translateY(12px)", 750);
+    }
+  }
+  function selectBusinessPoint(index) {
+    const point = story[storyStep].points[index];
+    document.getElementById("business-detail-title").textContent = `${point.title}. `;
+    document.getElementById("business-detail-copy").textContent = point.detail;
+    document.querySelectorAll("[data-business-choice]").forEach(button => {
+      button.setAttribute("aria-pressed", String(Number(button.dataset.businessChoice) === index));
+    });
+    document.querySelectorAll("#context-art [data-business-point]").forEach(group => {
+      group.classList.toggle("business-selected", Number(group.dataset.businessPoint) === index);
+    });
+  }
+  function renderForecast(index, animate = false) {
+    const step = forecastSteps[index];
+    document.getElementById("forecast-detail-title").textContent = step.title;
+    document.getElementById("forecast-detail-copy").textContent = step.description;
+    document.getElementById("forecast-chart-title").textContent = step.graphic;
+    document.querySelectorAll("[data-forecast]").forEach(button => button.setAttribute("aria-pressed", String(Number(button.dataset.forecast) === index)));
+    document.querySelectorAll("[data-forecast-art]").forEach(group => group.toggleAttribute("hidden", Number(group.dataset.forecastArt) !== index));
+    document.querySelectorAll("#context-art [data-forecast-cue]").forEach(group => group.classList.toggle("hero-current", Number(group.dataset.forecastCue) === index));
+    forecastEntrance?.cancel();
+    if (animate && !paused && !preference.matches && !document.hidden) {
+      forecastEntrance = document.getElementById("forecast-explanation").animate(
+        [{ opacity: .25, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }],
+        { duration: 450, easing: "cubic-bezier(.16,1,.3,1)" }
+      );
+    }
+  }
+  function renderStory(direction = 1) {
+    stopEntrances();
+    const step = story[storyStep], overview = storyStep === overviewStep, introduction = Boolean(step.introduction), statement = Boolean(step.statement), final = storyStep === story.length - 1;
+    document.getElementById("story-eyebrow").textContent = step.label;
+    document.getElementById("story-eyebrow").dataset.number = chapterNumber(storyStep);
+    document.getElementById("story-eyebrow").hidden = statement;
+    const accent = document.createElement("em");
+    accent.textContent = step.accent;
+    document.getElementById("story-title").replaceChildren(document.createTextNode(`${step.title} `), accent);
+    document.getElementById("story-description").textContent = step.description || "";
+    document.getElementById("story-description").hidden = statement;
+    document.getElementById("story-progress").textContent = `${chapterNumber(storyStep)} / ${story.length}`;
+    const overviewButton = document.getElementById("story-overview");
+    overviewButton.disabled = overview;
+    overviewButton.setAttribute("aria-label", overview ? `Overview of ${lifecycleStops.length} lifecycle topics` : `Chapter ${storyStep + 1} of ${story.length}. Go to lifecycle overview`);
+    document.querySelectorAll("[data-chapter]").forEach(button => {
+      if (Number(button.dataset.chapter) === storyStep) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+    });
+    document.getElementById("story-rail").style.transform = `scaleX(${storyStep / (story.length - 1)})`;
+    document.getElementById("story-previous").disabled = storyStep === 0;
+    const next = document.getElementById("story-next");
+    next.textContent = storyStep === overviewStep - 1 ? "Explore the app" : overview ? "Follow the process" : final ? "Start again" : storyStep === story.length - 2 ? "See it all" : "Next chapter";
+    next.setAttribute("aria-label", final ? "Start again from the business challenge" : `Next: ${story[storyStep + 1].topic || story[storyStep + 1].chapter}`);
+    if ((storyStep === 0 && document.activeElement === document.getElementById("story-previous")) || (overview && document.activeElement === overviewButton)) next.focus();
+    document.getElementById("story").classList.toggle("final", final);
+    document.getElementById("story").classList.toggle("overview", overview);
+    document.getElementById("story").classList.toggle("introduction", introduction);
+    document.getElementById("story").classList.toggle("statement", statement);
+    centreCurrentChapter();
+    const lifecycleMap = document.getElementById("lifecycle-map");
+    lifecycleMap.classList.toggle("lifecycle-starting", overview && !paused && !preference.matches && !document.hidden);
+    lifecycleMap.hidden = !overview;
+    document.getElementById("challenge-stage").hidden = step.statement !== "challenge";
+    document.getElementById("business-case-stage").hidden = step.statement !== "business-case";
+    document.getElementById("target-outcome-stage").hidden = step.statement !== "target-outcome";
+    document.getElementById("agent-network-stage").hidden = step.statement !== "agent-network";
+    if (overview) {
+      lifecycleMap.getAnimations({ subtree: true }).forEach(animation => {
+        if (animation.animationName === "lifecycle-travel" || animation.animationName === "lifecycle-pass") animation.currentTime = 0;
+      });
+    }
+    document.getElementById("story-visual").hidden = overview || statement;
+    document.querySelector(".story-value").hidden = overview || statement;
+    document.querySelector(".ai-contribution").hidden = overview || introduction;
+    document.getElementById("architecture").hidden = overview || introduction;
+    document.getElementById("stage-panel").hidden = overview || introduction || final;
+    document.getElementById("business-context").hidden = !introduction || statement;
+    detail.hidden = true; selected = null;
+    document.getElementById("selection").textContent = "";
+    cards.forEach(card => card.setAttribute("aria-expanded", "false"));
+    document.querySelectorAll(".chapter-stop").forEach(circle => {
+      const current = Number(circle.dataset.stage) === storyStep;
+      circle.classList.toggle("is-current", current);
+      circle.setAttribute("r", current ? "23" : "12");
+    });
+    if (!final) document.querySelectorAll("#architecture details").forEach(section => { section.open = false; });
+    if (overview || statement) {
+      document.getElementById("business-points").replaceChildren();
+      document.getElementById("context-art").replaceChildren();
+      svg.replaceChildren(); animateChapter(direction); return;
+    }
+    document.getElementById("story-value").textContent = step.value;
+    const illustration = document.getElementById(`illustration-${step.scene || "whole"}`);
+    document.getElementById("context-art").replaceChildren(...[...illustration.children].map(element => element.cloneNode(true)));
+    artwork.classList.toggle("is-still", paused || preference.matches || document.hidden);
+    document.getElementById("context-art-title").textContent = step.image.alt;
+    document.getElementById("context-art-caption").textContent = step.image.caption;
+    if (introduction) {
+      document.getElementById("visual-title").textContent = step.label;
+      const points = document.getElementById("business-points");
+      points.style.setProperty("--point-count", step.points.length);
+      points.replaceChildren(...step.points.map((point, index) => {
+        const button = document.createElement("button"), number = document.createElement("span");
+        button.type = "button"; button.className = "business-point"; button.dataset.businessChoice = String(index);
+        number.textContent = String(index + 1).padStart(2, "0"); number.setAttribute("aria-hidden", "true");
+        button.append(number, document.createTextNode(point.title));
+        button.setAttribute("aria-controls", "business-detail-title business-detail-copy");
+        button.addEventListener("click", () => selectBusinessPoint(index));
+        return button;
+      }));
+      document.getElementById("business-source").textContent = step.sourceNote;
+      selectBusinessPoint(0);
+      svg.replaceChildren();
+      animateChapter(direction);
+      return;
+    }
+    document.getElementById("ai-contribution-title").textContent = step.automation.title;
+    document.getElementById("ai-contribution-copy").textContent = step.automation.description;
+    document.getElementById("architecture-title").textContent = final ? "Complete Azure architecture" : step.future ? "Technology status at this step" : "Technology in play at this step";
+    document.getElementById("architecture-hint").textContent = step.future ? "Existing services below; unconnected integrations are marked separately." : final ? "All eight services connected end to end. Select any card for technical safeguards." : "Introduced progressively — only the services active in this step are shown. Select any card for technical detail.";
+    document.getElementById("architecture-notes").hidden = !final;
+    document.querySelectorAll("[data-finale]").forEach(section => { section.hidden = !final; });
+    document.getElementById("stage-flow-note").textContent = step.flow;
+    journey.classList.toggle("focused", !final);
+    cards.forEach(card => {
+      card.hidden = !final && !Object.hasOwn(step.products, card.id);
+      const activities = document.createDocumentFragment();
+      const description = !final && !card.hidden ? step.products[card.id] : [];
+      const descriptions = final ? defaultActivities.get(card.id) : Array.isArray(description) ? description : [description];
+      descriptions.forEach(description => {
+        const item = document.createElement("span"); item.textContent = description; activities.append(item);
+      });
+      card.querySelector(".activities").replaceChildren(activities);
+    });
+    journey.querySelectorAll(".runtime, .foundation").forEach(row => {
+      const count = [...row.children].filter(card => !card.hidden).length;
+      row.hidden = count === 0;
+      row.style.setProperty("--columns", count);
+    });
+    journey.querySelector(".foundation-heading").hidden = journey.querySelector(".foundation").hidden || journey.querySelector(".runtime").hidden;
+    const planned = document.getElementById("planned-components"), grid = document.getElementById("planned-grid");
+    planned.hidden = !step.planned;
+    grid.replaceChildren();
+    (step.planned || []).forEach(([title, description]) => {
+      const card = document.createElement("article"), heading = document.createElement("strong"), copy = document.createElement("p");
+      heading.textContent = title; copy.textContent = description; card.append(heading, copy); grid.append(card);
+    });
+    document.getElementById("visual-title").textContent = step.future ? "Potential experience / not connected" : step.scene === "forecast" ? "Automated forecasting" : "Planner experience";
+    document.querySelectorAll("[data-scene]").forEach(scene => {
+      scene.hidden = scene.dataset.scene !== step.scene;
+    });
+    const table = document.getElementById("flow-table");
+    [...table.children].forEach((row, index) => { row.hidden = !activeEdges().has(index); });
+    renderForecast(0);
+    scheduleDraw();
+    animateChapter(direction);
+  }
+  function navigateStory(index) {
+    const fromTopic = document.activeElement?.closest("#overview-topics");
+    const restoreFocus = document.activeElement?.closest("#architecture, #stage-panel, #story-overview, #business-context");
+    const direction = index < storyStep ? -1 : 1;
+    storyStep = index;
+    renderStory(direction);
+    if (restoreFocus || fromTopic) document.getElementById("story-next").focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  function activeEdges() { return new Set(story[storyStep].edges || connections.map((_, index) => index)); }
+  function highlight() {
+    svg.querySelectorAll("[data-connection]").forEach(part => {
+      const index = Number(part.dataset.connection), link = connections[index];
+      part.classList.toggle("selected", part.classList.contains("edge") && (link.from === selected || link.to === selected));
+    });
+  }
+  function show(id) {
+    const stage = stages[id]; selected = id;
+    for (const [field, value] of Object.entries({ title: stage.title, description: stage.description, guard: stage.guard,
+      technical: stage.technical, control: stage.control, source: stage.source })) document.getElementById(`detail-${field}`).textContent = value;
+    document.getElementById("detail-doc").href = stage.doc;
+    document.getElementById("technical").open = false;
+    cards.forEach(card => card.setAttribute("aria-expanded", String(card.id === id)));
+    detail.hidden = false; highlight();
+    document.getElementById("selection").textContent = `${stage.title}. ${stage.description} Details are below the diagram.`;
+  }
+  function updateMotion() {
+    const reduced = preference.matches, blocked = reduced || paused || document.hidden;
+    if (blocked) {
+      stopEntrances();
+      centreCurrentChapter(false);
+    }
+    else artwork.classList.remove("is-still");
+    document.body.classList.toggle("motion-blocked", blocked);
+    journey.classList.toggle("paused", paused); journey.classList.toggle("motion-blocked", reduced || document.hidden);
+    ambient.classList.toggle("motion-blocked", blocked);
+    motion.disabled = reduced; motion.setAttribute("aria-pressed", String(paused || reduced));
+    motion.textContent = reduced ? "Reduced motion" : paused ? "Resume motion" : "Pause motion";
+    motion.setAttribute("aria-label", reduced ? "Reduced motion enabled" : `${paused ? "Resume" : "Pause"} all story and background animations`);
+  }
+  function draw() {
+    drawPending = false;
+    if (document.getElementById("architecture").hidden) return;
+    const bounds = journey.getBoundingClientRect();
+    const rects = new Map(cards.filter(card => !card.hidden).map(card => {
+      const r = card.getBoundingClientRect();
+      return [card.id, { x: r.left - bounds.left, y: r.top - bounds.top, w: r.width, h: r.height }];
+    }));
+    const [first, second] = rects.values();
+    const stacked = second.y > first.y + first.h / 2;
+    svg.setAttribute("viewBox", `0 0 ${bounds.width} ${bounds.height}`);
+    const ns = "http://www.w3.org/2000/svg", fragment = document.createDocumentFragment(), defs = document.createElementNS(ns, "defs");
+    ["blue", "purple", "green", "copper"].forEach(colour => {
+      const marker = document.createElementNS(ns, "marker");
+      for (const [name, value] of Object.entries({ id: `arrow-${colour}`, viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "5", markerHeight: "5", orient: "auto" })) marker.setAttribute(name, value);
+      const arrow = document.createElementNS(ns, "path");
+      arrow.setAttribute("d", "M0 0L10 5L0 10Z"); arrow.setAttribute("fill", `var(--${colour})`);
+      marker.append(arrow); defs.append(marker);
+    });
+    fragment.append(defs);
+    const visibleEdges = activeEdges();
+    connections.forEach((link, index) => {
+      if (!visibleEdges.has(index)) return;
+      const from = rects.get(link.from), to = rects.get(link.to);
+      let d, lx, ly, anchor = "middle";
+      if (stacked && ["store", "up"].includes(link.side)) {
+        const lane = 2 + (link.side === "up" ? 0 : link.lane / 14);
+        const sy = from.y + from.h / 2, ey = to.y + to.h / 2;
+        d = `M${from.x} ${sy}H${lane}V${ey}H${to.x}`;
+      } else if (stacked) {
+        const reverse = link.side === "return", offset = reverse ? 14 : -14;
+        const sx = from.x + from.w / 2 + offset, ex = to.x + to.w / 2 + offset;
+        const sy = reverse ? from.y : from.y + from.h, ey = reverse ? to.y + to.h : to.y;
+        d = `M${sx} ${sy}L${ex} ${ey}`; lx = sx + (reverse ? 8 : -8); ly = (sy + ey) / 2 + 3; anchor = reverse ? "start" : "end";
+      } else if (link.side === "up") {
+        const sx = from.x + from.w / 2, ex = to.x + to.w / 2, lane = (from.y + to.y + to.h) / 2;
+        d = `M${sx} ${from.y}V${lane}H${ex}V${to.y + to.h}`;
+        lx = sx === ex ? sx - 8 : (sx + ex) / 2; ly = lane - 7; anchor = sx === ex ? "end" : "middle";
+      } else if (link.side === "store") {
+        const sx = from.x + from.w * (link.to === "sql" ? .75 : .93), sy = from.y + from.h;
+        const ex = to.x + to.w / 2, ey = to.y, lane = sy + link.lane;
+        d = `M${sx} ${sy}V${lane}H${ex}V${ey}`; lx = (sx + ex) / 2; ly = lane - 7;
+      } else {
+        const reverse = link.side === "return", offset = reverse ? 14 : -14;
+        const sx = reverse ? from.x : from.x + from.w, ex = reverse ? to.x + to.w : to.x;
+        const y = from.y + from.h / 2 + offset;
+        d = `M${sx} ${y}H${ex}`; lx = (sx + ex) / 2; ly = y + (reverse ? 15 : -7);
+      }
+      for (const base of [true, false]) {
+        const line = document.createElementNS(ns, "path");
+        line.setAttribute("d", d); line.setAttribute("class", base ? "edge-base" : "edge");
+        line.setAttribute("stroke", `var(--${link.kind})`);
+        line.dataset.connection = String(index);
+        if (!base) { line.setAttribute("marker-end", `url(#arrow-${link.kind})`); line.dataset.connection = String(index); }
+        fragment.append(line);
+      }
+      if (lx !== undefined) {
+        const label = document.createElementNS(ns, "text");
+        label.setAttribute("x", lx); label.setAttribute("y", ly); label.setAttribute("text-anchor", anchor);
+        label.setAttribute("class", "edge-label"); label.textContent = link.label; fragment.append(label);
+        label.dataset.connection = String(index);
+      }
+    });
+    svg.replaceChildren(fragment); highlight();
+  }
+  function scheduleDraw() { if (!drawPending) { drawPending = true; requestAnimationFrame(draw); } }
+  try {
+    const chapterNav = document.getElementById("chapter-nav");
+    story.forEach((step, index) => {
+      const button = document.createElement("button"), number = document.createElement("span"), title = document.createElement("span");
+      button.type = "button"; button.dataset.chapter = String(index);
+      button.setAttribute("aria-label", `Chapter ${index + 1}: ${step.label}`);
+      number.textContent = chapterNumber(index);
+      number.className = "chapter-number";
+      title.className = "chapter-title"; title.textContent = step.topic || step.chapter;
+      button.append(number, title);
+      button.addEventListener("click", () => navigateStory(index));
+      chapterNav.append(button);
+    });
+    chapterNav.addEventListener("scroll", updateChapterSlider, { passive: true });
+    [["chapters-back", -1], ["chapters-forward", 1]].forEach(([id, direction]) => {
+      document.getElementById(id).addEventListener("click", () => {
+        const target = storyStep + direction;
+        if (target >= 0 && target < story.length) navigateStory(target);
+      });
+    });
+    new ResizeObserver(() => centreCurrentChapter(false)).observe(chapterNav);
+    const topics = document.getElementById("overview-topics");
+    const route = document.getElementById("supply-lifecycle-route"), routeLength = route.getTotalLength();
+    // The light follows arc length, not evenly spaced chapter numbers.
+    const routeSamples = Array.from({ length: 1001 }, (_, index) => route.getPointAtLength(routeLength * index / 1000));
+    const halfTrail = parseFloat(getComputedStyle(document.querySelector("#lifecycle-map .lifecycle-flow")).strokeDasharray) / 2;
+    topics.addEventListener("focusin", stopEntrances);
+    story.slice(overviewStep + 1).forEach((step, index) => {
+      const chapter = overviewStep + index + 1, item = document.createElement("li"), button = document.createElement("button");
+      const title = document.createElement("strong"), need = document.createElement("span"), pill = document.createElement("span"), stop = lifecycleStops[index];
+      item.className = `lifecycle-stop${stop.above ? " above" : ""}${step.future ? " future" : ""}`;
+      item.style.setProperty("--x", `${stop.x / 12}%`);
+      item.style.setProperty("--y", `${stop.y / 4.8}%`);
+      item.style.setProperty("--stop-tone", `var(--${stop.tone})`);
+      let closest = 0, closestDistance = Infinity;
+      routeSamples.forEach((point, sample) => {
+        const distance = (point.x - stop.x) ** 2 + (point.y - stop.y) ** 2;
+        if (distance < closestDistance) { closest = sample; closestDistance = distance; }
+      });
+      item.style.setProperty("--pass-offset", String(closest / (routeSamples.length - 1) - 1 - halfTrail));
+      if (index === lifecycleStops.length - 1) {
+        // Begin just beyond Connect, the final stage on the loop.
+        document.documentElement.style.setProperty("--lifecycle-start",
+          String((closest / (routeSamples.length - 1) + halfTrail * 2) % 1));
+      }
+      button.type = "button"; button.className = "overview-topic"; button.dataset.topic = String(chapter);
+      button.setAttribute("aria-controls", "story");
+      button.setAttribute("aria-label", `${chapterNumber(chapter)}: ${step.topic}. ${step.need}${step.future ? " Potential experience; not connected." : ""}`);
+      const arrow = document.createElementNS("http://www.w3.org/2000/svg", "svg"), path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      arrow.setAttribute("class", "topic-arrow");
+      arrow.setAttribute("viewBox", "0 0 16 16"); arrow.setAttribute("width", "16"); arrow.setAttribute("height", "16"); arrow.setAttribute("aria-hidden", "true");
+      path.setAttribute("d", "M3 8H13M9 4L13 8L9 12"); path.setAttribute("fill", "none"); path.setAttribute("stroke", "currentColor");
+      arrow.append(path);
+      title.className = "topic-title"; title.textContent = step.chapter;
+      need.className = "topic-need"; need.textContent = step.need;
+      pill.className = "topic-pill"; pill.append(title, arrow);
+      button.append(pill, need);
+      if (step.future) {
+        const note = document.createElement("small");
+        note.className = "topic-future"; note.textContent = "Potential / not connected";
+        need.append(note);
+      }
+      button.addEventListener("click", () => navigateStory(chapter));
+      item.append(button); topics.append(item);
+      const marker = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      marker.setAttribute("class", `chapter-stop${step.future ? " future" : ""}`);
+      marker.setAttribute("cx", stop.x); marker.setAttribute("cy", stop.y); marker.setAttribute("r", "12");
+      marker.style.setProperty("--stop-tone", `var(--${stop.tone})`);
+      marker.dataset.stage = String(chapter);
+      document.getElementById("chapter-stops").append(marker);
+    });
+    const table = document.getElementById("flow-table");
+    connections.forEach(link => {
+      const row = document.createElement("tr");
+      [document.getElementById(link.from).querySelector(".product-title").textContent,
+        document.getElementById(link.to).querySelector(".product-title").textContent, link.meaning].forEach(value => {
+        const cell = document.createElement("td"); cell.textContent = value; row.append(cell);
+      });
+      table.append(row);
+    });
+    cards.forEach(card => card.addEventListener("click", () => show(card.id)));
+    document.querySelectorAll("[data-forecast]").forEach(button => button.addEventListener("click", () => renderForecast(Number(button.dataset.forecast), true)));
+    document.getElementById("story-previous").addEventListener("click", () => {
+      if (storyStep > 0) navigateStory(storyStep - 1);
+    });
+    document.getElementById("story-next").addEventListener("click", () => {
+      navigateStory(storyStep === story.length - 1 ? 0 : storyStep + 1);
+    });
+    document.getElementById("story-overview").addEventListener("click", () => navigateStory(overviewStep));
+    document.addEventListener("keydown", event => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+          event.target.closest("input, textarea, select, [contenteditable], .forecast-controls, .business-points, summary")) return;
+      if (event.key === "ArrowRight" && storyStep < story.length - 1) {
+        event.preventDefault(); navigateStory(storyStep + 1);
+      } else if (event.key === "ArrowLeft" && storyStep > 0) {
+        event.preventDefault(); navigateStory(storyStep - 1);
+      }
+    });
+    const fullscreen = document.getElementById("fullscreen");
+    fullscreen.disabled = !document.fullscreenEnabled;
+    if (fullscreen.disabled) fullscreen.title = "Full screen is unavailable in this browser context.";
+    fullscreen.addEventListener("click", async () => {
+      const status = document.getElementById("presentation-status");
+      status.hidden = true;
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch (error) {
+        status.textContent = `Full screen could not start: ${error.message}. You can still use the story in this window.`;
+        status.hidden = false;
+        console.error(error);
+      }
+    });
+    document.addEventListener("fullscreenchange", () => {
+      const active = Boolean(document.fullscreenElement);
+      fullscreen.textContent = active ? "Exit full screen" : "Full screen";
+      fullscreen.setAttribute("aria-pressed", String(active));
+      scheduleDraw();
+    });
+    document.getElementById("close").addEventListener("click", () => {
+      detail.hidden = true; cards.forEach(card => card.setAttribute("aria-expanded", "false"));
+      document.getElementById(selected).focus(); selected = null; highlight();
+      document.getElementById("selection").textContent = "Details closed.";
+    });
+    motion.addEventListener("click", () => { paused = !paused; updateMotion(); });
+    preference.addEventListener("change", updateMotion); document.addEventListener("visibilitychange", updateMotion);
+    window.addEventListener("pageshow", event => {
+      if (event.persisted && storyStep === overviewStep) { renderStory(); updateMotion(); }
+    });
+    new ResizeObserver(scheduleDraw).observe(journey); window.addEventListener("resize", scheduleDraw);
+    renderStory(); updateMotion();
+  } catch (error) {
+    const message = document.getElementById("error");
+    message.textContent = `The interactive story could not initialise: ${error.message}. Reload the page to try again.`;
+    message.hidden = false; console.error(error);
+  }
+})();
+</script>
+</body>
+</html>

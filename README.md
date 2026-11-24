@@ -6,6 +6,10 @@ SupplyGuard separates five specialist capabilities from the authority to act: in
 
 **Prevention-first release (deployed):** The updated generator separates recorded stock from prospective risk: 35 stable medicines, 10 warnings in weeks 6–8, three near-term risks and two existing shortages. The worklist shows stock, projected shortfall, dated source signals and an illustrative review deadline. New dataset-bound cases use the same receipt-aware outlook as the dashboard. Explicit read-only history keeps verified expired observations visible without making them actionable. This is a designed synthetic demo mix, not measured prediction accuracy; see [local preview and release boundaries](#prevention-first-local-preview).
 
+**Earlier integration checkpoint (16 November 2026):** An initial Fabric data-agent
+query failed despite configured table selection; research passed a local GOV.UK query.
+The later chat recovery is recorded below. See the [integration history](docs/fabric-extension.md#read-only-data-agent-and-regulator-research).
+
 **Availability update (18 November 2026):** Lab governance paused F2 overnight,
 which disabled Fabric chat, not the non-expiring dataset. The approved daytime
 resume restored chat and Always On is enabled on the existing B1 website.
@@ -202,6 +206,8 @@ browser component, not the approval ledger or browser storage. Changing workspac
 does not erase the conversation. No real patient/personal data should be entered.
 See [Fabric pause/resume](https://learn.microsoft.com/fabric/enterprise/pause-resume)
 and the [dated deployment record](docs/azure-deployment.md).
+
+The panel's **Research alerts** tab searches the Medicines and Healthcare products Regulatory Agency (MHRA) via the fixed official GOV.UK endpoint. It sends only the selected catalogue medicine name, displays publisher descriptions, source links, publication/retrieval times, and explicit empty/error states. A match can concern a related medicine, batch or formulation; it does not establish a shortage or clinical relevance. This is not general web search or generative summarisation. Authenticated `GET /api/research` accepts a catalogue medicine ID, not arbitrary URLs or search text. Research cannot write case evidence or approvals.
 
 Local HTTP checks: `C:\src\supplyguard-copilot\scripts\Test-Chat.ps1 -BaseUri http://127.0.0.1:5192` against a separately started, isolated Development + Replay instance on that port. The script rejects non-local targets and verifies that chat leaves case state unchanged.
 

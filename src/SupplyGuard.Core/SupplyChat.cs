@@ -45,7 +45,7 @@ public static class SupplyChat
                 return $"Each message must contain between 1 and {MaxMessageLength} characters.";
         }
         if (knownMedicineIds is null ? !MedicineCatalog.IsValid(request.MedicineId) :
-            request.MedicineId is not null && !knownMedicineIds.Contains(request.MedicineId))
+            request.MedicineId is not null && !knownMedicineIds.Contains(request.MedicineId, StringComparer.Ordinal))
             return "Choose a medicine from the synthetic catalogue.";
         return null;
     }

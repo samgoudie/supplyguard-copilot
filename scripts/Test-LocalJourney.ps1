@@ -39,9 +39,15 @@ function Assert-Denied([string]$Path, [object]$Body, [string]$Description) {
 $workspace = Invoke-Api '/api/workspace'
 Assert ($workspace.runtime.profile -match 'Replay|Development|Local') 'Explicit local/replay runtime is disclosed'
 Assert (@($workspace.scenarios).Count -ge 4) 'Four source scenarios available'
+$scenarioMedicines = @{
+    'normal-shortage' = 'MED-1042'
+    'stale-supplier' = 'MED-2057'
+    'incompatible-formulation' = 'MED-4289'
+    'no-alternative' = 'MED-5391'
+}
 $results = [System.Collections.Generic.List[object]]::new()
 foreach ($scenario in @('normal-shortage','stale-supplier','incompatible-formulation','no-alternative')) {
-    $case = Invoke-Api '/api/cases' @{ scenario = $scenario }
+    $case = Invoke-Api '/api/cases' @{ scenario = $scenario; medicineId = $scenarioMedicines[$scenario] }
     Assert ($case.evidence.Count -gt 0) "$scenario persists source evidence before investigation"
     Assert ($null -eq $case.proposal) "$scenario does not fabricate a proposal at creation"
     Invoke-Api "/api/cases/$($case.id)/investigate" @{ version=$case.version } | Out-Null
@@ -75,8 +81,17 @@ foreach ($scenario in @('normal-shortage','stale-supplier','incompatible-formula
         Assert (@($case.candidates | Where-Object { -not $_.eligible }).Count -gt 0) "$scenario exposes rejected evidence"
         Assert ($null -eq $case.proposal) "$scenario cannot produce an actionable proposal from rejected evidence"
     }
+    if ($scenario -eq 'stale-supplier') {
+        $status = $null
+        try {
+            Invoke-Api '/api/cases' @{ scenario = 'incompatible-formulation'; medicineId = $scenarioMedicines[$scenario] } | Out-Null
+        } catch {
+            if ($_.Exception.Response) { $status = [int]$_.Exception.Response.StatusCode } else { throw }
+        }
+        Assert ($status -eq 409) 'A second current case for the same medicine is rejected'
+    }
 }
-$case = Invoke-Api '/api/cases' @{scenario='normal-shortage'}
+$case = Invoke-Api '/api/cases' @{scenario='normal-shortage'; medicineId=$scenarioMedicines['normal-shortage']}
 Invoke-Api "/api/cases/$($case.id)/investigate" @{version=$case.version} | Out-Null
 $case = Wait-Investigation $case.id
 $case = Invoke-Api "/api/cases/$($case.id)/decision" @{version=$case.version;proposalHash=$case.proposal.hash;decision='approve';note='Synthetic invalidation fixture'}

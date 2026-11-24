@@ -86,15 +86,19 @@ export interface ChatAnswer {
   sources: { id: string; label: string; detail: string; asOf: string }[];
 }
 
+export interface ResearchAnswer {
+  query: string;
+  publisher: string;
+  retrievedAt: string;
+  totalMatches: number;
+  articles: { title: string; summary: string; url: string; publishedAt: string }[];
+}
+
 export interface ScenarioParameters {
   runId: string; name: string; preset: 'pandemic' | 'cyber-outage'; medicineIds: string[];
   baselineReleaseId: string; baselineSha256: string; startDay: number; durationDays: number;
   demandIncreasePercent: number; receiptReductionPercent: number; recovery: 'lost' | 'catch-up';
   computeConsent: boolean;
-}
-export interface ResearchAnswer {
-  query: string; publisher: string; retrievedAt: string; totalMatches: number;
-  articles: { title: string; summary: string; url: string; publishedAt: string }[];
 }
 export interface NewsConfiguration {
   available: boolean;

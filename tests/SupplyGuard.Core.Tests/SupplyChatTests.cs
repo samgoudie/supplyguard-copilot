@@ -5,6 +5,15 @@ namespace SupplyGuard.Core.Tests;
 
 public sealed class SupplyChatTests
 {
+    [Fact]
+    public void HostedCatalogueValidationDoesNotAssumeTheSixReplayMedicines()
+    {
+        var request = new ChatRequest([new("user", "What is the stock cover?")], "FABRIC-050");
+        Assert.NotNull(SupplyChat.Validate(request));
+        Assert.Null(SupplyChat.Validate(request, ["FABRIC-050"]));
+        Assert.NotNull(SupplyChat.Validate(request, ["FABRIC-049"]));
+    }
+
     private static ChatRequest Ask(string question, string? medicineId = "MED-1042") =>
         new([new("user", question)], medicineId);
 
