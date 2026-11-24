@@ -9,8 +9,9 @@ original stock/forecast dates remain visible; this does not make old observation
 real current availability. Corrupt/incomplete/future/backdated publications still
 fail integrity checks. Explicit read-only history remains available by choice.
 Synthetic supplier eligibility is assessed at the original snapshot; evidence
-already stale then, incompatible products and expired real-time approvals remain
-blocked. No timer or native refresh schedule is enabled.
+already stale then and incompatible products remain blocked. Case reviews no
+longer expire; reopened legacy cases still require reassessment. No dataset
+refresh timer or native refresh schedule is enabled.
 
 Generator 2.1.0 retains schema 2 and supports actual intraday generation timestamps.
 Before promotion, SQL verification covers every baseline table's exact-release

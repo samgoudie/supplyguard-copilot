@@ -24,8 +24,12 @@ public sealed record FabricServingRelease(int SchemaVersion, string SourceKind, 
 public sealed class FabricScenarioData
 {
     public const string ScenarioId = "fabric-scenario";
+    public const string PriceShockScenarioId = "fabric-price-shock-review";
+    public const string PriceShockReleasePrefix = "price-shock-review-";
     public static readonly ScenarioInfo Scenario = new(ScenarioId, "Published Fabric dataset",
         "Investigate the selected medicine from the verified generated dataset; published facts are not changed.");
+    public static readonly ScenarioInfo PriceShockScenario = new(PriceShockScenarioId, "Synthetic supplier price shock (3x)",
+        "Synthetic human-review scenario. Choose a medicine with a published shortfall within 90 days; only the stocked supplier has a 3x usual-price quote.");
     public FabricServingManifest Manifest { get; }
     public FabricServingRelease Release { get; }
     public DataSourceInfo Source => new("Fabric", ScenarioId, "Fabric Lakehouse - generated operations",
@@ -141,6 +145,49 @@ public sealed class FabricScenarioData
             evidence.Select(x => x with { Hash = hash }).ToArray(), medicine.Outlook);
     }
 
+    public SourceRelease CreatePriceShockSource(string medicineId, DateTimeOffset now)
+    {
+        EnsureCurrent(now);
+        var medicine = Release.Medicines.SingleOrDefault(x => x.Id == medicineId)
+            ?? throw new ArgumentException("Choose a medicine in the published dataset.", nameof(medicineId));
+        if (!medicine.Outlook.Forecast.Any(week =>
+                week.NetStock <= 0 && week.WeekEnding <= medicine.Outlook.AsOf.AddDays(90)))
+            throw new ArgumentException("Choose a medicine with a published net-stock shortfall within 90 days.", nameof(medicineId));
+
+        var original = CreateSource(medicineId, now);
+        var onlyStocked = original.Suppliers
+            .Where(supplier => supplier.AvailableUnits > 0 && supplier.Quote is { UsualUnitPrice: > 0 })
+            .OrderByDescending(supplier => supplier.Quote!.OfferedUnitPrice)
+            .ThenBy(supplier => supplier.Id, StringComparer.Ordinal)
+            .FirstOrDefault()
+            ?? throw new InvalidDataException("A price-shock review requires a stocked supplier with a recorded usual price.");
+        var usualPrice = onlyStocked.Quote!.UsualUnitPrice;
+        var shockedPrice = checked(usualPrice * 3m);
+        var suppliers = original.Suppliers.Select(supplier => supplier with
+        {
+            AvailableUnits = supplier.Id == onlyStocked.Id ? onlyStocked.AvailableUnits : 0,
+            Quote = supplier.Id == onlyStocked.Id
+                ? new SupplierQuote("GBP", usualPrice, shockedPrice)
+                : null,
+            Eligible = false,
+            Reason = "Scenario evidence; eligibility is reassessed during investigation."
+        }).ToArray();
+        var releaseId = $"{PriceShockReleasePrefix}{Guid.NewGuid():N}";
+        var provenance = $"Synthetic price-shock scenario based on generated Fabric dataset {Manifest.ReleaseId}; SHA-256 {Manifest.Sha256}";
+        var evidence = new[]
+        {
+            new EvidenceInfo($"release-{releaseId}", "Synthetic supplier price-shock case source", provenance, "", now),
+            new EvidenceInfo($"stock-{releaseId}", "Generated inventory observation", provenance, "", original.Stock.ObservedAt)
+        };
+        var hash = SyntheticSourceGenerator.Fingerprint(ScenarioId, original.Product, original.Stock,
+            suppliers, original.RegionalDemand, evidence, original.Outlook);
+        return new SourceRelease(ScenarioId, releaseId, hash, now, original.Product, original.Stock, suppliers,
+            original.RegionalDemand, evidence.Select(item => item with { Hash = hash }).ToArray(), original.Outlook);
+    }
+
+    public static bool IsPriceShockRelease(string? releaseId) =>
+        releaseId?.StartsWith(PriceShockReleasePrefix, StringComparison.Ordinal) == true;
+
     private static bool IsHash(string? value) =>
         value is not null && Regex.IsMatch(value, "^[0-9a-f]{64}$", RegexOptions.CultureInvariant);
 
@@ -154,7 +201,8 @@ public sealed class FabricScenarioData
             medicine.Stock.DaysCover != (int)Math.Ceiling(medicine.Stock.OnHand / medicine.Stock.DailyDemand) ||
             medicine.Suppliers is null || medicine.Suppliers.Count != 5 ||
             medicine.Suppliers.Select(x => x.Id).Distinct(StringComparer.Ordinal).Count() != 5 ||
-            medicine.Suppliers.Any(x => x.AvailableUnits < 0 || x.LeadDays < 0 || x.ObservedAt > asOf) ||
+            medicine.Suppliers.Any(x => x.AvailableUnits < 0 || x.LeadDays < 0 || x.ObservedAt > asOf ||
+                x.Quote is { } quote && (quote.Currency != "GBP" || quote.UsualUnitPrice <= 0 || quote.OfferedUnitPrice <= 0)) ||
             medicine.RegionalDemand is null || medicine.RegionalDemand.Count != 5 ||
             medicine.RegionalDemand.Select(x => x.Region).Distinct(StringComparer.Ordinal).Count() != 5 ||
             medicine.RegionalDemand.Any(x => x.Demand < 0 || x.Allocated != 0) ||

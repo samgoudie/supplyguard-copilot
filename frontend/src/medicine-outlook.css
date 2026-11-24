@@ -1,0 +1,45 @@
+.medicine-outlook { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.medicine-picker { display: grid; gap: 6px; padding: 16px; background: var(--paper); color: var(--ink); border: 1px solid var(--border); border-radius: var(--radius); }
+.medicine-picker label { font-size: 14px; font-weight: 650; }
+.medicine-picker select { width: 100%; min-height: 44px; min-width: 0; font-size: 16px; }
+.medicine-outlook .runway-heading p, .outlook-caption { color: var(--muted); font-size: 13px; }
+.outlook-caption { margin-top: 6px; }
+.outlook-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 16px 0 24px; }
+.outlook-facts > div { padding: 14px; border: 1px solid var(--border); border-radius: 12px; }
+.outlook-facts .fact-stock { background: #e4f4ed; color: #15533e; }
+.outlook-facts .fact-risk, .outlook-approval { background: #fff0d5; color: #643b0d; }
+.outlook-facts .fact-delivery { background: #e6effc; color: #224b77; }
+.outlook-facts dt, .outlook-facts small { color: inherit; }
+.outlook-timeline, .outlook-insight { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; margin: 12px 0; background: var(--surface-soft); }
+.outlook-timeline { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; }
+.outlook-jumps { display: flex; flex-wrap: wrap; gap: 8px; }
+.outlook-timeline output { display: grid; align-content: center; gap: 4px; padding: 12px; color: var(--ink); background: var(--paper); border: 1px solid var(--border); border-radius: 8px; }
+.outlook-timeline output > span { font-weight: 700; }
+.outlook-timeline output > small { color: var(--muted); }
+.outlook-timeline input[type=range] { width: 100%; min-height: 44px; margin: 0; accent-color: #235d82; }
+.outlook-timeline .button, .outlook-insight .button { justify-self: start; min-height: 44px; }
+.outlook-insight h3, .outlook-insight p { margin: 0; }
+.outlook-approval { padding: 12px; border-radius: 10px; }
+.outlook-approval p { margin: 6px 0; }
+.chart-gap { stroke: #985013; stroke-width: 2; fill: #985013; }
+.chart-gap line { stroke-dasharray: 4 5; }
+.chart-focus { fill: none; stroke: #164b72; stroke-width: 2; }
+.chart-delivery { fill: white; stroke: #164b72; stroke-width: 1.5; }
+.outlook-facts dt, .outlook-facts small { font-size: 13px; }
+.outlook-facts dd { margin: 4px 0; font-size: 17px; font-weight: 700; }
+.outlook-chart { display: grid; grid-template-columns: auto minmax(0, 1fr); container-type: inline-size; margin-top: 16px; }
+.outlook-chart .runway-chart { grid-column: 2; margin-top: 0; }
+.outlook-axis-title { align-self: center; color: var(--ink); font-size: 15px; font-weight: 750; }
+.outlook-axis-title:not(.outlook-axis-title--time) { writing-mode: vertical-rl; transform: rotate(180deg); text-align: center; }
+.outlook-axis-title--time { grid-column: 2; text-align: center; }
+.outlook-axis { fill: none; stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.outlook-chart .chart-label { fill: var(--ink); font-size: 16px; font-weight: 600; }
+@container (max-width: 480px) { .outlook-chart .chart-label { font-size: 24px; } }
+.medicine-outlook .forecast-evidence summary { min-height: 44px; }
+@media (max-width: 680px) { .outlook-timeline { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) {
+  .outlook-facts { grid-template-columns: minmax(0, 1fr); }
+  .outlook-facts > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: baseline; }
+  .outlook-facts dd { margin: 0; text-align: right; }
+  .outlook-facts small { grid-column: 1 / -1; }
+}

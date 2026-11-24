@@ -9,8 +9,8 @@ This maps the capstone's evidence strategy without claiming a score. Inspect the
 | A3 Security and responsible AI | `threat-model.md`, runtime denial tests and `regulatory-boundaries.md`; no clinical certification |
 | A4 Completeness | Source, clean-clone build script and local journey tests; Azure completion must be separately evidenced |
 | A5 Operations and cost | Per-case metrics and `cost-model.md`; no unmeasured performance claims |
-| A6 AI evaluation | Live model comparison remains incomplete until actual deployments and held-out runs exist |
-| A7 Autonomy | Live bounded tool selection must be shown with observed tool traces; Replay cannot establish model autonomy |
+| A6 AI evaluation | Five role-specific Azure OpenAI inference steps and per-step usage traces are implemented. Model comparison and held-out evaluation remain incomplete until actual deployments and controlled runs exist. |
+| A7 Autonomy | The sourcing step has a bounded model-selected read-only tool loop; the other capabilities explain deterministic results or draft review text. Tests verify the trace contract, but a live run with observed tool traces is still required; Replay cannot establish model autonomy. |
 | B1 Argument | `presentation/demo-runbook.md`: problem, options, recommendation and decision |
 | B2 Audience | Main six-component drawing; implementation and production limits in appendix documents |
 | B3 Hook/demo | Outcome-first saved synthetic case, then genuine live run; explicit recovery announcement |
@@ -24,5 +24,11 @@ This maps the capstone's evidence strategy without claiming a score. Inspect the
 | D1 Original synthesis | Bounded autonomy plus version-bound approvals; real practitioner review still missing |
 | D2 Artifact | Private GitHub reference source, build/test scripts and docs; review current release status |
 | D3 Distribution | Creating a private repository is not dissemination beyond the cohort; approval and real delivery still required |
+
+The **AI agents** page can display a case's persisted specialist outputs, model and
+tool-call counts. Its workflow diagram is explanatory, not live step-by-step
+progress. Older cases without specialist records and rule-based Replay are labelled
+accordingly. Until a new hosted investigation completes and its trace is verified,
+the page is an interface for evidence, not proof that the new live flow succeeded.
 
 The protected assessment attachment is intentionally not in this repository. No fictitious interviews, endorsements, downloads, review counts or clinical benefit are recorded.

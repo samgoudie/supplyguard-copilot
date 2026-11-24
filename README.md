@@ -6,11 +6,18 @@ SupplyGuard separates five specialist capabilities from the authority to act: in
 
 **Prevention-first release (deployed):** The updated generator separates recorded stock from prospective risk: 35 stable medicines, 10 warnings in weeks 6–8, three near-term risks and two existing shortages. The worklist shows stock, projected shortfall, dated source signals and an illustrative review deadline. New dataset-bound cases use the same receipt-aware outlook as the dashboard. Explicit read-only history keeps verified expired observations visible without making them actionable. This is a designed synthetic demo mix, not measured prediction accuracy; see [local preview and release boundaries](#prevention-first-local-preview).
 
-**Current status (17 November 2026):** Verified synthetic datasets **do not expire**.
+**Availability update (18 November 2026):** Lab governance paused F2 overnight,
+which disabled Fabric chat, not the non-expiring dataset. The approved daytime
+resume restored chat and Always On is enabled on the existing B1 website.
+Overnight chat still needs a governance-owner-approved shutdown exemption;
+Always On cannot override paused Fabric. See [recovery and boundary](docs/azure-deployment.md#overnight-governance-shutdown-and-daytime-restore---18-november-2026).
+
+**Dataset policy (17 November 2026):** Verified synthetic datasets **do not expire**.
 Dashboard, chat, case assessment and manually consented simulations keep using the
 selected snapshot regardless of its age, with its original dates visible.
 Refreshes are **manual only**; no recurring schedule is enabled. Integrity,
-source/version binding, real-time approval deadlines and paid-run consent remain.
+source/version binding, evidence safeguards and paid-run consent remain. Case
+reviews do not expire; see the [case policy](docs/decisions.md#sql-is-the-operational-ledger).
 The deployed app is https://app-supplyguard-dev-def4.azurewebsites.net/.
 Current release `sg-a7f878db29368ed6475f3907` was generated at 18:31:17 UTC and
 published at 18:40:48 UTC. Its forecasts are relative to that snapshot, not today's
@@ -62,6 +69,12 @@ dotnet run --no-build --configuration Release --project C:\src\supplyguard-copil
 
 Open **http://localhost:5080**. The compiled React frontend is served by the API at the same origin. Local Replay uses a visibly labelled local development identity; it must not be exposed as a shared authenticated service. No Azure credentials or model access are needed.
 
+The experimental Scheduler host can also be compiled by supplying
+`-SchedulerArtifactsPath C:\sg-dts-artifacts` to `C:\src\supplyguard-copilot\scripts\Build.ps1`.
+Use the .NET 10 SDK with the .NET 8 runtime installed and a short local output
+path. This builds the separate host but does not enable its routing or deploy it.
+Compiling with a newer SDK does not upgrade the application's .NET 8 runtime.
+
 ### Prevention-first local preview
 
 After building, generate a full synthetic fixture and select the explicitly local
@@ -87,6 +100,17 @@ synthetic manifest exercises the private-read/write flag in the contract; that f
 is not evidence of a cloud connectivity check. Only Development+Replay can select
 this provider. Local chat is deterministic and uses these 50 medicines, not the
 separate six-medicine legacy catalogue.
+
+The local Nordic prototype opens on a supply overview and six-month outlook.
+Medicine outlook shows stock at the snapshot, projected shortfalls and review
+requirements; the AI agents page distinguishes recorded specialist activity from
+Replay. The redesigned interface and future-risk dataset have not been deployed.
+
+The prepared Fabric notebook generates the same in-stock future-risk variant as
+the local outlook demo. A full publication checks its 50 medicines, eight
+distributed shortfalls and viable premium alternatives before writing release
+tables. The variant is included in the publication source hash; the existing
+live Fabric release remains unchanged until a separately approved publication.
 
 The generator's version-2 publication has two additional tables, `supply_signals`
 and `planned_receipts`, alongside the existing 14. Signals have separate known-at
@@ -146,7 +170,9 @@ explicitly requiring the existing chatbot to be preserved.
 
 ### Ask SupplyGuard chat
 
-The dashboard includes an **Ask SupplyGuard** panel with six clickable starter questions: portfolio shortage risks, forecast drivers, stock cover, next delivery, demand history and forecast assumptions. Type questions and simple follow-ups, refer to a medicine by name/code, inspect source details, or start a new conversation. Chat keeps its medicine context when dashboard selection changes and explicitly indicates the difference. The existing `/outlook` and `/cases` routes, medicine/case query parameters and browser back/forward navigation are retained; the selected forecast horizon survives page changes.
+From Home, choose **Check a medicine**, or open **Medicine outlook** (`/outlook`). Select a medicine to see stock at the snapshot, the first projected supply gap, the next planned delivery and a six-month (26-week) forecast. The watchlist on the same page highlights medicines needing attention; detailed forecast evidence and weekly values are under the chart. The source does not cover months 7–12. Old `/worklist` bookmarks open the same view, and medicine links still support browser back/forward navigation.
+
+**Tools → Ask SupplyGuard** opens the read-only chat as a full workspace page; the floating launcher remains available on other pages. It includes six clickable starter questions: portfolio shortage risks, forecast drivers, stock cover, next delivery, demand history and forecast assumptions. Type questions and simple follow-ups, refer to a medicine by name/code, inspect source details, or start a new conversation. Chat keeps its medicine context when the selected medicine changes and explicitly indicates the difference.
 
 In **Development + Replay only**, the backend performs bounded, rule-based queries over the same generated catalogue and forecast as the dashboard. This is not general natural-language understanding, a language-model answer or a Fabric connection. Unsupported questions, location filters, supplier comparisons and what-if scenarios request clarification instead of inventing an answer. Snapshot reference times describe generated observations, not actual operational updates. Chat cannot change cases, approve proposals, send messages or execute purchases.
 
@@ -241,7 +267,9 @@ Rolling-origin backtests measure demand error at six and eight weeks ahead, refi
 
 For genuine deployment assurance, connect uncensored demand (including unmet requests), stock movements, dated purchase orders and actual delivery/lead-time records; obtain substantially longer real history, validate data quality and run held-out rolling-origin evaluations of both demand and shortage warning lead time. Compare trend/seasonal baselines before choosing a more complex model. See [Microsoft's time-series cross-validation guidance](https://learn.microsoft.com/azure/machine-learning/how-to-auto-train-forecast) for forecasting evaluation patterns.
 
-Locally with Application/Replay, choose **Normal shortage**, add a generated case and check shortage risk. Review the recommendation details and bilingual draft, then use the explicitly labelled simulation controls if you want to exercise the human decision flow. Try stale supplier, incompatible formulation and no-alternative cases. Hosted Fabric creates cases from the displayed, release-bound dataset instead. The architecture and operational details remain in this README and the linked deployment documentation for technical reviewers.
+Locally with Application/Replay, choose **Normal shortage**, add a generated case and check shortage risk. Review the recommendation details and bilingual draft; each language can be copied to the clipboard for review without sending anything. Then use the explicitly labelled simulation controls if you want to exercise the human decision flow. Try stale supplier, incompatible formulation and no-alternative cases. Hosted Fabric creates cases from the displayed, release-bound dataset instead. The architecture and operational details remain in this README and the linked deployment documentation for technical reviewers.
+
+**Shortage cases → Recommendation details → Supplier evaluation** scores the case’s recorded alternatives out of 100: delivery speed (40), stock against seven days of case demand (30), quoted price relative to the supplier’s usual unit price (20), and on-time delivery (10). The score breakdown labels assumed prices and reliability where the generated case does not supply them. Only eligible suppliers with stock and a complete score are ranked; the lead option is highlighted. An option arriving before the projected shortfall takes precedence over late options; a late option is a fallback, not a way to prevent the gap. This comparison does not modify the case proposal or approval.
 
 In another PowerShell window:
 

@@ -1,11 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readWorkspaceLocation, shouldHandleNavigation, workspacePageHref } from '../src/workspace-navigation.ts';
+import { readWorkspaceLocation, scenarioRunHref, scenarioRunId, shouldHandleNavigation, workspacePageHref } from '../src/workspace-navigation.ts';
 
 test('home opens the executive overview; each workspace page has its own path', () => {
-  for (const [path, page] of [['/', 'overview'], ['/outlook', 'outlook'], ['/cases', 'cases'], ['/cases/', 'cases'], ['/simulations', 'simulations'], ['/news', 'news']]) {
+  for (const [path, page] of [['/', 'overview'], ['/outlook', 'outlook'], ['/cases', 'cases'], ['/cases/', 'cases'], ['/agents', 'agents'], ['/simulations', 'simulations'], ['/news', 'news'], ['/ask', 'chat']]) {
     assert.equal(readWorkspaceLocation(new URL(path, 'https://supplyguard.example')).page, page);
   }
+});
+
+test('old worklist bookmarks open Medicine outlook and retain the selected medicine', () => {
+  assert.deepEqual(readWorkspaceLocation(new URL('https://supplyguard.example/worklist/?medicine=MED-1')), {
+    page: 'outlook', medicineId: 'MED-1', caseId: null,
+  });
 });
 
 test('old section bookmarks open the corresponding separate workspace page', () => {
@@ -26,7 +32,7 @@ test('medicine and case selection round-trip through directly accessible page UR
   });
   assert.equal(workspacePageHref('overview'), '/');
   assert.equal(workspacePageHref('outlook', 'MED-1'), '/outlook?medicine=MED-1');
-  for (const page of ['overview', 'outlook', 'cases', 'simulations', 'news'] as const) {
+  for (const page of ['overview', 'outlook', 'cases', 'agents', 'simulations', 'news', 'chat'] as const) {
     assert.deepEqual(readWorkspaceLocation(new URL(workspacePageHref(page, 'MED-1', 'case-1'), 'https://supplyguard.example')), {
       page, medicineId: 'MED-1', caseId: 'case-1',
     });
@@ -41,4 +47,15 @@ test('only unmodified primary clicks use in-app navigation', () => {
   }
   assert.equal(shouldHandleNavigation({ ...click, button: 1 }), false);
   assert.equal(shouldHandleNavigation({ ...click, button: 2 }), false);
+});
+
+test('scenario result links preserve workspace context and round-trip the run ID', () => {
+  const location = new URL('https://supplyguard.example/simulations?medicine=MED-1&case=case-1#history');
+  const href = scenarioRunHref(location, 'run / 1');
+  assert.equal(href, '/simulations?medicine=MED-1&case=case-1&scenarioRun=run+%2F+1#history');
+  const resultLocation = new URL(href, location);
+  assert.equal(scenarioRunId(resultLocation), 'run / 1');
+  assert.equal(scenarioRunHref(resultLocation, null), '/simulations?medicine=MED-1&case=case-1#history');
+  assert.equal(scenarioRunId(new URL('https://supplyguard.example/news?scenarioRun=run-1')), null);
+  assert.equal(scenarioRunId(new URL('https://supplyguard.example/simulations?scenarioRun=')), null);
 });

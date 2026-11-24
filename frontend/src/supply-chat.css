@@ -24,7 +24,7 @@
 .supply-chat {
   position: fixed;
   z-index: 30;
-  right: 24px;
+  left: 240px;
   bottom: 76px;
   width: min(540px, calc(100% - 32px));
   height: min(780px, calc(100dvh - 100px));
@@ -37,6 +37,21 @@
   box-shadow: 0 18px 64px #102c4033;
   overflow: hidden;
 }
+
+.supply-chat--page {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  height: calc(100dvh - 270px);
+  min-height: 480px;
+  margin: 0 auto 24px;
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+.supply-chat--page .chat-message { font-size: 14px; }
+.supply-chat--page .chat-prompts strong, .supply-chat--page .chat-prompts span,
+.supply-chat--page .chat-context { font-size: 13px; }
 
 .chat-heading {
   display: flex;
@@ -53,6 +68,10 @@
   align-items: center;
   gap: 10px;
 }
+
+.chat-drag-handle { flex: 1; min-width: 0; cursor: grab; touch-action: none; user-select: none; }
+.chat-drag-handle:active { cursor: grabbing; }
+.chat-drag-handle:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 
 .chat-heading h2 { font-size: 20px; letter-spacing: -.5px; }
 .chat-heading .eyebrow { color: var(--accent); }
@@ -117,12 +136,14 @@
 .chat-composer small { color: var(--muted); font-size: 12px; }
 
 @media (max-width: 1000px) {
-  .chat-launcher.primary { left: auto; right: 16px; bottom: 16px; width: auto; }
+  .chat-launcher.primary { left: 16px; bottom: 16px; width: auto; }
+  .supply-chat:not(.supply-chat--page) { left: 16px; }
 }
 
 @media (max-width: 540px) {
-  .supply-chat { right: 8px; bottom: 68px; width: calc(100% - 16px); height: calc(100dvh - 84px); }
-  .chat-launcher.primary { right: 12px; bottom: 12px; width: 48px; height: 48px; padding: 0; border-radius: 50%; }
+  .supply-chat:not(.supply-chat--page) { left: 8px; bottom: 68px; width: calc(100% - 16px); height: calc(100dvh - 84px); }
+  .supply-chat--page { inset: auto; width: 100%; height: calc(100dvh - 260px); min-height: 420px; margin-bottom: 16px; }
+  .chat-launcher.primary { left: 12px; bottom: 12px; width: 48px; height: 48px; padding: 0; border-radius: 50%; }
   .chat-launcher-label { display: none; }
   .chat-heading { padding: 12px; }
   .chat-heading h2 { font-size: 17px; }

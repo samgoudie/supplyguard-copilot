@@ -54,7 +54,8 @@ public sealed class InvestigationWorker(
         {
             Status = "failed", Version = item.Version + 1, UpdatedAt = DateTimeOffset.UtcNow,
             Error = message.Length > 500 ? message[..500] : message,
-            Specialists = item.Specialists.Select(s => s with { Status = "failed" }).ToArray(),
+            Specialists = item.Specialists.Select(s => new SpecialistInfo(s.Name, "notReported",
+                "Per-specialist activity was not retained for this failed investigation.", "Not recorded")).ToArray(),
             Activity = item.Activity.Append(new ActivityInfo(DateTimeOffset.UtcNow, "Workflow", "error", "Investigation stopped; no recommendation or action was generated.")).ToArray()
         };
         await store.ReplaceAsync(next, item.Version, ct);

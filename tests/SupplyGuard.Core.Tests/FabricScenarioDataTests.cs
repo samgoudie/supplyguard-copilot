@@ -92,7 +92,7 @@ public sealed class FabricScenarioDataTests
     }
 
     [Fact]
-    public void OldSyntheticCaseUsesSnapshotSupplierEvidenceButApprovalStillExpiresInRealTime()
+    public void OldSyntheticCaseUsesSnapshotSupplierEvidenceWithoutAnApprovalDeadline()
     {
         var (manifest, payload) = Package();
         var now = AsOf.AddYears(2);
@@ -105,19 +105,27 @@ public sealed class FabricScenarioDataTests
         var forecast = SupplyRules.ProjectForecast(source);
         var criticality = SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand.Count);
         SupplyRules.ValidateOutput(new AgentOutput(forecast, criticality, candidates, allocation,
-            new CommunicationInfo(source.Product.Name, source.Product.Name), "Synthetic snapshot", ["supplier_catalogue"]), source);
+            new CommunicationInfo(source.Product.Name, source.Product.Name), "Synthetic snapshot", [],
+            [
+                new SpecialistInfo("Prediction", "completed", "Rule-based replay.", "Replay · rule-based"),
+                new SpecialistInfo("Criticality", "completed", "Rule-based replay.", "Replay · rule-based"),
+                new SpecialistInfo("Sourcing", "completed", "Rule-based replay.", "Replay · rule-based"),
+                new SpecialistInfo("Allocation", "completed", "Rule-based replay.", "Replay · rule-based"),
+                new SpecialistInfo("Communication", "completed", "Rule-based replay.", "Replay · rule-based")
+            ]), source);
         var proposal = SupplyRules.BuildProposal(3, "Snapshot plan", new
         {
             sourceHash = source.Hash, Forecast = forecast, Criticality = criticality, Candidates = candidates, Allocation = allocation
-        }, now, TimeSpan.FromHours(1));
+        });
         var item = new SupplyCase("snapshot-case", "Snapshot case", source.Product, source.Scenario, "approved", 4,
             now, now, source.Stock, [], forecast, criticality, candidates, allocation, null, proposal,
             new ApprovalInfo("approved", "reviewer", now, "Reviewed"), null, source.Evidence, [],
             new MetricsInfo(0, 0, 0, 0, 0), null);
         Assert.True(SupplyRules.CanExecute(item, 4, proposal.Hash, now.AddMinutes(1)));
-        Assert.False(SupplyRules.CanExecute(item, 4, proposal.Hash, now.AddHours(2)));
+        Assert.Equal(DateTimeOffset.MaxValue, proposal.ExpiresAt);
+        Assert.True(SupplyRules.CanExecute(item, 4, proposal.Hash, now.AddHours(2)));
         Assert.False(SupplyRules.StockEvidenceIsUsable(source.Scenario, now.AddMinutes(6), now));
-        Assert.False(SupplyRules.StockEvidenceIsUsable("normal-shortage", AsOf, now));
+        Assert.True(SupplyRules.StockEvidenceIsUsable("normal-shortage", AsOf, now));
     }
 
     [Fact]
@@ -161,6 +169,71 @@ public sealed class FabricScenarioDataTests
         Assert.NotEqual(data.CreateSource("MED-7000", Now).ReleaseId, data.CreateSource("MED-7000", Now).ReleaseId);
         Assert.Throws<ArgumentException>(() => data.CreateSource("not-in-dataset", Now));
         Assert.Throws<ArgumentException>(() => SyntheticSourceGenerator.Create(FabricScenarioData.ScenarioId, Now));
+    }
+
+    [Fact]
+    public void PriceShockSourceIsCaseSpecificAndRequiresAForecastShortfallWithinNinetyDays()
+    {
+        var release = Fixture();
+        var medicine = release.Medicines[0];
+        var forecast = Enumerable.Range(1, 26).Select(week =>
+        {
+            var netStock = 100m - 70m * week;
+            return new SupplyForecastWeek(week, AsOf.AddDays(week * 7), 70, 60, 80, 0,
+                netStock, netStock - 10, netStock + 10);
+        }).ToArray();
+        var suppliers = medicine.Suppliers.Select((supplier, index) => supplier with
+        {
+            AvailableUnits = index == 0 ? 100 : 50,
+            Quote = index == 0 ? new SupplierQuote("GBP", 10m, 13m) : null
+        }).ToArray();
+        release = release with
+        {
+            Medicines = release.Medicines.Select(item => item.Id == medicine.Id
+                ? item with { Suppliers = suppliers, Outlook = item.Outlook with { Forecast = forecast } }
+                : item).ToArray()
+        };
+        var (manifest, payload) = Package(release);
+        var data = FabricScenarioData.Parse(manifest, payload, Now);
+
+        var source = data.CreatePriceShockSource(medicine.Id, Now);
+        var stocked = source.Suppliers.Where(supplier => supplier.AvailableUnits > 0).ToArray();
+
+        Assert.Equal(FabricScenarioData.ScenarioId, source.Scenario);
+        Assert.StartsWith(FabricScenarioData.PriceShockReleasePrefix, source.ReleaseId, StringComparison.Ordinal);
+        Assert.Single(stocked);
+        Assert.Equal("supplier-1", stocked[0].Id);
+        Assert.Equal(100, stocked[0].AvailableUnits);
+        var quote = stocked[0].Quote ?? throw new InvalidOperationException("The selected supplier should have a scenario quote.");
+        Assert.Equal(10m, quote.UsualUnitPrice);
+        Assert.Equal(30m, quote.OfferedUnitPrice);
+        Assert.Equal(100, data.Release.Medicines[0].Suppliers[0].AvailableUnits);
+        Assert.Equal(13m, data.Release.Medicines[0].Suppliers[0].Quote!.OfferedUnitPrice);
+        Assert.All(source.Suppliers.Where(supplier => supplier.Id != stocked[0].Id), supplier =>
+        {
+            Assert.Equal(0, supplier.AvailableUnits);
+            Assert.Null(supplier.Quote);
+        });
+        Assert.Equal(14, SupplyRules.ProjectForecast(source).DaysUntilStockout);
+        Assert.True(SyntheticSourceGenerator.Verify(source));
+        Assert.Contains(source.Evidence, evidence => evidence.Label == "Synthetic supplier price-shock case source");
+
+        var reason = SupplyRules.PriceShockReviewReason(source);
+        Assert.NotNull(reason);
+        Assert.Contains("Human review required", reason);
+        Assert.Contains("£30", reason);
+        Assert.Contains("£10", reason);
+        Assert.Contains("scenario assumptions", reason);
+        Assert.Null(SupplyRules.PriceShockReviewReason(data.CreateSource(medicine.Id, Now)));
+        Assert.Throws<InvalidDataException>(() => SupplyRules.PriceShockReviewReason(source with
+        {
+            Suppliers = source.Suppliers.Select((supplier, index) => index == 1
+                ? supplier with { AvailableUnits = 1 }
+                : supplier).ToArray()
+        }));
+
+        var noShortfall = data.CreateSource("MED-7001", Now);
+        Assert.Throws<ArgumentException>(() => data.CreatePriceShockSource(noShortfall.Product.Code, Now));
     }
 
     [Fact]

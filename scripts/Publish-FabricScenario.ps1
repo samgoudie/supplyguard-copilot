@@ -135,7 +135,7 @@ function Pause-Capacity {
 
 $source = Get-Content -LiteralPath (Join-Path $root 'fabric\scenario.py') -Raw
 $wrapper = Get-Content -LiteralPath (Join-Path $root 'fabric\notebook.py') -Raw
-$sourceHash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($source+"`n"+$wrapper))).ToLowerInvariant()
+$sourceHash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData([Text.Encoding]::UTF8.GetBytes($source+"`n"+$wrapper+"`noutlook-demo"))).ToLowerInvariant()
 $state.sourceHash = $sourceHash
 
 function New-NotebookDefinition([string]$Mode, [string]$WorkspaceId, [string]$LakehouseId) {

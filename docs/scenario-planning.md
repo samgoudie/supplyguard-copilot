@@ -61,6 +61,14 @@ They remain accessible in the new `/simulations` page under **Recorded case-acti
 The new Fabric what-if runs have their own IDs, inputs, states and results. Neither a
 completed run nor viewing its output approves a proposal, creates a case, sends a message,
 moves stock or promotes the hypothetical result into the operational dataset.
+Selecting a run in history opens its full-screen output or status, with a way back to
+the scenario builder. Completed results include a medicine comparison chart and impact table.
+Move the pointer across the chart, tap it, or focus it and use the arrow keys to inspect an
+exact forecast day and its baseline and scenario stock values.
+Medicine names in the impact table are colour-coded by the earliest first shortfall in
+either the baseline or scenario: red for days 0–7, yellow for days 8–29 and green for
+day 30 onwards. No shortfall within a forecast covering at least 29 days is also green;
+a shorter forecast with no shortfall remains unclassified.
 
 ## Presets, scope and arithmetic
 
@@ -188,7 +196,8 @@ Before enabling, separately approve and validate:
 The owner selected **manual dataset refresh only** and no age-based expiry for
 verified synthetic baselines. Old snapshots can be submitted or remain queued
 without a daily data renewal; their original dates and immutable identity remain.
-This does not extend run deadlines, proposal/approval expiry or billing attestation.
+This does not extend run deadlines or billing attestation. Case reviews separately
+have no expiry; evidence and reassessment safeguards still apply.
 No automatic baseline or scenario schedule is enabled.
 
 `ScenarioRunner__CostPolicy` defaults to `DailyOperatorCheck`, retaining the
@@ -206,8 +215,9 @@ pauses only after its work and other-job checks finish. The API waits behind an
 active baseline refresh using the same private owner record. Unknown owner states,
 malformed/repeated pagination tokens and unknown job statuses fail closed.
 
-The frontend notice identifies which policy is active and whether already-running
-chat capacity will stay on. Unknown policy values are errors, never a permissive
+The paid-compute consent identifies the active policy and whether already-active
+capacity will stay on; unavailable configurations are explained beside the form.
+Unknown policy values are errors, never a permissive
 default. Existing workflow callbacks and managed-identity scope are unchanged.
 To revoke new manual runs, set `ScenarioRunner__Enabled=false`; history, cancellation
 and owned-work cleanup remain available. Disable the separate native baseline

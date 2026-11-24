@@ -83,6 +83,11 @@ $case = Invoke-Api "/api/cases/$($case.id)/decision" @{version=$case.version;pro
 $oldHash = $case.proposal.hash
 $case = Invoke-Api "/api/cases/$($case.id)/invalidate" @{version=$case.version}
 Assert-Denied "/api/cases/$($case.id)/execute" @{version=$case.version;proposalHash=$oldHash} 'Changed source invalidates old approval'
+Assert (@($case.specialists | Where-Object {
+    $_.status -ne 'queued' -or $_.executionMode -ne 'Not run' -or $null -ne $_.model -or
+    $null -ne $_.toolsUsed -or $null -ne $_.metrics
+}).Count -eq 0) 'Invalidation clears previous specialist execution metadata'
+Assert ($case.metrics.modelCalls -eq 0 -and $case.metrics.toolCalls -eq 0) 'Invalidation clears previous run counters'
 $results.Add($case)
 New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
 $summary = @{profile=$workspace.runtime.profile;runAt=[datetime]::UtcNow.ToString('o');isSynthetic=$true;cases=$results;note='Local Replay engineering validation only. Not live model evaluation or clinical assurance.'}

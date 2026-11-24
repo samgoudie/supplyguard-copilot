@@ -26,6 +26,17 @@ App Service plan charges continue when the web application is stopped. Three sto
 
 ## Current model illustration
 
+Once deployed, the investigation trace displays a **dated Norwegian-krone estimate**
+for complete runs of the `gpt-5.4-mini` deployment. The 19 November 2026
+Azure Retail Prices API snapshot for Sweden Central Data Zone returned
+NOK 7.6483 per million uncached input tokens and NOK 45.89 per million output
+tokens. The estimate uses the recorded input and output counts and assumes
+uncached input; cached tokens are not recorded separately. It is not a bill
+and excludes tax, Fabric, hosting and other Azure services. Non-USD retail
+prices are reference estimates, and pricing, discounts and currency rates
+may change. Unknown deployments, incomplete traces and inconsistent token
+counts are not priced.
+
 Sweden Central EU Data Zone GPT-5.4 mini retail meters returned **£0.6227 per million uncached input tokens** and **£3.736 per million output tokens**. At 30,000 input + 10,000 output tokens per investigation, that is:
 
 `0.03 x 0.6227 + 0.01 x 3.736 = £0.056041`, about **5.6p** per case and **£28.02** for 500.

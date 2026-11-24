@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { createNewsBriefing, getNewsConfiguration } from './api';
+import { createNewsBriefing, getNewsConfiguration, RequestError } from './api';
 import type { NewsBriefing, NewsConfiguration } from './contracts';
 import './news.css';
 
@@ -7,7 +7,18 @@ const date = (value: string) => new Date(value).toLocaleDateString('en-GB', { da
 const time = (value: string) => new Date(value).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
 const describe = (error: unknown) => error instanceof Error ? error.message : 'News retrieval could not be confirmed.';
 
-export default function NewsPage({ active }: { active: boolean }) {
+export type NewsState = {
+  briefing: NewsBriefing | null;
+  configuration: NewsConfiguration | null;
+  busy: boolean;
+  error: string | null;
+};
+
+export default function NewsPage({ active, autoLoad, onNewsState }: {
+  active: boolean;
+  autoLoad: boolean;
+  onNewsState: (state: NewsState) => void;
+}) {
   const [configuration, setConfiguration] = useState<NewsConfiguration | null>(null);
   const [connectionError, setConnectionError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -21,27 +32,51 @@ export default function NewsPage({ active }: { active: boolean }) {
   const mounted = useRef(true);
   const controller = useRef<AbortController | null>(null);
   const feed = useRef<HTMLDivElement | null>(null);
+  const attempted = useRef(false);
 
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; controller.current?.abort(); }; }, []);
   useEffect(() => { feed.current?.scrollTo({ top: 0 }); }, [briefing]);
   useEffect(() => {
-    if (!active) return;
+    if (!active && !autoLoad) return;
     const abort = new AbortController();
     void getNewsConfiguration(abort.signal).then(value => {
       if (!abort.signal.aborted) { setConfiguration(value); setConnectionError(null); }
     }).catch(reason => { if (!abort.signal.aborted) setConnectionError(describe(reason)); });
     return () => abort.abort();
-  }, [active]);
+  }, [active, autoLoad]);
+  useEffect(() => {
+    if ((active || autoLoad) && configuration?.available && !briefing && !attempted.current && !controller.current) {
+      void load(true);
+    }
+  });
+  useEffect(() => {
+    onNewsState({ briefing, configuration, busy, error: connectionError ?? error });
+  }, [briefing, configuration, busy, connectionError, error, onNewsState]);
 
-  async function load() {
+  async function load(automatic = false) {
     if (busy || !configuration?.available || controller.current) return;
+    attempted.current = true;
     const abort = new AbortController();
     controller.current = abort;
     const timeout = setTimeout(() => abort.abort(), 75000);
     setBusy(true); setError(null); setRefreshFailed(false); setTrackingError(false);
     try {
-      const result = await createNewsBriefing({ topic, days }, abort.signal);
-      if (mounted.current) setBriefing(result);
+      for (let attempt = 0; ; attempt++) {
+        try {
+          const result = await createNewsBriefing({ topic, days }, abort.signal);
+          if (mounted.current) { setBriefing(result); setError(null); }
+          break;
+        } catch (reason) {
+          if (!automatic || attempt >= 2 || abort.signal.aborted ||
+              !(reason instanceof RequestError) || ![429, 503].includes(reason.status)) throw reason;
+          if (mounted.current) setError(`${describe(reason)} Retrying automatically.`);
+          await new Promise<void>((resolve, reject) => {
+            const timer = setTimeout(() => { abort.signal.removeEventListener('abort', stopped); resolve(); }, reason.status === 429 ? 15000 : (attempt + 1) * 5000);
+            function stopped() { clearTimeout(timer); reject(new DOMException('Request stopped', 'AbortError')); }
+            abort.signal.addEventListener('abort', stopped, { once: true });
+          });
+        }
+      }
     } catch (reason) {
       if (mounted.current) {
         setError(abort.signal.aborted ? 'News request stopped or timed out. No new briefing is confirmed.' : describe(reason));
@@ -80,7 +115,7 @@ export default function NewsPage({ active }: { active: boolean }) {
         {busy && <button className="button secondary" type="button" onClick={() => controller.current?.abort()}>Stop</button>}
         </form>
       </div>
-      <p className="news-cost-note">Manual, metered retrieval. Filtering stays in this browser; it does not make another search.</p>
+      <p className="news-cost-note">The briefing loads automatically using metered retrieval. Filtering stays in this browser; it does not make another search.</p>
       {connectionError && <p className="error" role="alert">{connectionError}</p>}
       {configuration && !configuration.available && <p className="news-connection" role="status">News retrieval is not connected yet. No example stories or fallback feed are presented as live news.</p>}
       {error && <p className="error" role="alert">{error}{briefing && ` Showing the previous briefing from ${time(briefing.retrievedAt)}.`}</p>}
@@ -97,7 +132,7 @@ export default function NewsPage({ active }: { active: boolean }) {
       </div>
       <div className="news-scroll" ref={feed} tabIndex={0} role="region" aria-label="Scrollable news reports" aria-busy={busy}>
         {!briefing ? <div className="news-empty"><h3>{busy ? 'Preparing your briefing' : 'Your news briefing will appear here'}</h3>
-          <p>Choose a topic and update window above, then request recent public reports. Matching source images appear where available.</p></div>
+          <p>The latest public reports load automatically. Choose a topic and update window above to request a different briefing.</p></div>
           : briefing.items.length === 0 ? <div className="news-empty"><h3>No reliably dated reports returned</h3>
             <p>This does not establish that no disruption exists.</p></div>
           : visible.length === 0 ? <div className="news-empty"><h3>No reports match this filter</h3>
@@ -124,7 +159,7 @@ export default function NewsPage({ active }: { active: boolean }) {
         {briefing && briefing.olderExcluded > 0 && ` ${briefing.olderExcluded} older matches excluded.`}
         {briefing && briefing.otherExcluded > 0 && ` ${briefing.otherExcluded} other unsuitable/future-dated matches excluded.`}</p>
       <p>Images are the matching thumbnails supplied for cited articles, loaded directly from their source/CDN. Missing or unavailable images are labelled; no stock photos are substituted. English-language coverage uses UK search ranking.</p>
-      <p>{configuration?.notice ?? 'Checking the protected news connection…'}</p>
+      <p>{configuration?.available ? 'Briefings use metered public-news retrieval and AI. No private stock, case or chat data is sent.' : configuration?.notice ?? 'Checking the protected news connection…'}</p>
     </details>
   </div>;
 }

@@ -1,0 +1,33 @@
+.supply-signals { margin: 8px 0 16px; padding: 24px; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.supply-signals-header, .supply-signals-meta, .supply-signals-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.supply-signals-header h2 { margin: 4px 0 0; font-size: 20px; }
+.supply-signals-story { display: grid; grid-template-columns: 180px minmax(0, 1fr); align-items: start; gap: 22px; margin-top: 16px; padding: 18px 20px; border: 1px solid var(--border); overflow-wrap: anywhere; }
+.supply-signals-picture { aspect-ratio: 3 / 2; overflow: hidden; border-radius: 6px; background: var(--surface-soft); border: 1px solid var(--border); }
+.supply-signals-picture img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.supply-signals-picture-empty { height: 100%; display: grid; align-content: center; justify-items: center; gap: 7px; color: var(--muted); padding: 8px; }
+.supply-signals-picture-empty svg { width: 26px; height: 26px; }
+.supply-signals-picture-empty span { font-size: 11px; text-align: center; }
+.supply-signals-copy { min-width: 0; }
+.supply-signals-meta { justify-content: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 6px; color: var(--muted); font-size: 12px; }
+.supply-signals-meta span:first-child { color: var(--accent-hover); font-weight: 650; }
+.supply-signals-story h3 { margin: 0 0 8px; font-size: 20px; line-height: 1.35; text-wrap: balance; }
+.supply-signals-story h3 a { color: var(--ink); text-decoration: none; }
+.supply-signals-story h3 a:hover { color: var(--copper-ink); text-decoration: underline; text-underline-offset: 3px; }
+.supply-signals-story p { margin: 0; font-size: 15px; line-height: 1.7; }
+.supply-signals-relevance { margin-top: 8px; color: var(--muted); font-size: 12px; }
+.supply-signals-relevance summary { min-height: 32px; align-content: center; cursor: pointer; font-weight: 650; }
+.supply-signals-relevance p { margin: 4px 0 10px; padding-left: 12px; border-left: 2px solid var(--copper-ink); color: var(--ink); font-size: 13px; }
+.supply-signals-source { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 16px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.supply-signals-source a { display: inline-flex; align-items: center; min-height: 32px; font-weight: 650; text-underline-offset: 3px; }
+.supply-signals-source span { margin-left: auto; }
+.supply-signals-bottom p, .supply-signals-status { color: var(--muted); font-size: 12px; }
+.supply-signals-bottom { flex-wrap: wrap; margin-top: 12px; }
+.supply-signals-bottom p { margin: 0; }
+.supply-signals-controls { display: flex; gap: 8px; }
+.supply-signals-controls button { min-width: 44px; min-height: 44px; padding: 8px 12px; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+.supply-signals-controls button:hover:not(:disabled) { background: var(--surface-soft); }
+.supply-signals-controls button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.supply-signals-controls button:disabled { opacity: .6; }
+.supply-signals-status { margin-top: 12px; line-height: 1.6; }
+@media (max-width: 700px) { .supply-signals-story { grid-template-columns: minmax(0, 1fr) 96px; gap: 8px 12px; padding: 16px; } .supply-signals-picture { grid-column: 2; grid-row: 1 / span 2; } .supply-signals-copy { display: contents; } .supply-signals-meta, .supply-signals-story h3 { grid-column: 1; } .supply-signals-story h3 { grid-row: 2; font-size: 18px; } .supply-signals-picture { grid-row: 1 / span 2; } .supply-signals-story > .supply-signals-copy > * { min-width: 0; } .supply-signals-story .supply-signals-relevance, .supply-signals-story .supply-signals-source { grid-column: 1 / -1; } .supply-signals-story p { font-size: 16px; } .supply-signals-relevance summary, .supply-signals-source a { min-height: 44px; } .supply-signals-source span { margin-left: 0; } }
+@media (max-width: 600px) { .supply-signals { padding: 16px; } .supply-signals-story { padding: 16px; } }

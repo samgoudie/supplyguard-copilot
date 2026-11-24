@@ -165,7 +165,11 @@ def prospective_signals(product_index, on_hand, history, as_of):
                  receiptFactor=0.0, demandMultiplier=multiplier)]
 
 
-def outlook(history, on_hand, daily_demand, receipt_factor, as_of, signals=None):
+DEMO_DELIVERY_WEEKS = (2, 7, 12, 17, 22)
+DEMO_MISSED_DELIVERIES = {"Warfarin": 7, "Budesonide": 12, "Cetirizine": 17, "Finasteride": 22}
+
+
+def outlook(history, on_hand, daily_demand, receipt_factor, as_of, signals=None, *, demo_deliveries=False):
     values = [x["demand"] for x in history]
     backtests = []
     for horizon in (6, 8):
@@ -185,8 +189,8 @@ def outlook(history, on_hand, daily_demand, receipt_factor, as_of, signals=None)
     scale = math.sqrt(sum(x*x for x in residuals)/max(1, len(residuals)))
     stock = low_stock = high_stock = float(on_hand)
     forecast = []
-    for week in range(1, 27):
-        base_demand = _prediction(values, len(values), week)
+    weekly_demand = [_prediction(values, len(values), week) for week in range(1, 27)]
+    for week, base_demand in enumerate(weekly_demand, 1):
         demand_factor = receipt_fraction = 0.0
         for day in range((week-1)*7+1, week*7+1):
             current = as_of+timedelta(days=day)
@@ -199,28 +203,43 @@ def outlook(history, on_hand, daily_demand, receipt_factor, as_of, signals=None)
         demand = round(base_demand*demand_factor, 2)
         spread = max(demand*0.12, 1.96*scale*math.sqrt(week)*demand_factor)
         low, high = round(max(0.0, demand-spread), 2), round(demand+spread, 2)
-        receipts = (round(daily_demand*7*receipt_factor) if signals is None
-                    else round(base_demand*1.03*receipt_fraction))
+        if demo_deliveries:
+            receipts = 0
+            if week == 1 and stock <= demand:
+                # The initial schedule includes a top-up if stock cannot bridge to week two.
+                receipts = math.ceil(demand + weekly_demand[1] / 2 - stock)
+            elif week in DEMO_DELIVERY_WEEKS and receipt_fraction > 0:
+                # Cover usage through the next due week, plus half a week of buffer.
+                next_due = min(week + 5, 26)
+                target = sum(weekly_demand[week-1:next_due])
+                if next_due < 26:
+                    target += weekly_demand[next_due] / 2
+                receipts = math.ceil(max(0, target-stock) * receipt_fraction)
+        else:
+            receipts = (round(daily_demand*7*receipt_factor) if signals is None
+                        else round(base_demand*1.03*receipt_fraction))
         stock += receipts-demand
         low_stock += receipts-high
         high_stock += receipts-low
         forecast.append(dict(week=week, weekEnding=f"{as_of+timedelta(days=7*week)}T00:00:00Z",
                              demand=demand, demandLow=low, demandHigh=high, plannedReceipts=receipts,
                              netStock=round(stock, 2), stockLow=round(low_stock, 2), stockHigh=round(high_stock, 2)))
-    return dict(method="Seasonal demand + dated known-signal supply balance" if signals is not None
+    return dict(method="Seasonal demand + planned delivery batches" if demo_deliveries
+                else "Seasonal demand + dated known-signal supply balance" if signals is not None
                 else "Seasonal historical demand baseline + conditional reorder-policy stock balance",
                 asOf=f"{as_of}T00:00:00Z", history=history, forecast=forecast, backtests=backtests,
                 weeklyTrend=round(values[-1]-values[-2], 2),
                 limitations="Generated scenario history, not business inventory or clinical validation. "
                 "One unit is the coded formulation, not a dose or interchangeable pack. "
-                "Forecasts use only observations available at each origin. Receipts assume continuing reorder policy "
-                "at recent fulfilment/current eligible-supply levels, not confirmed future deliveries. "
+                "Forecasts use only observations available at each origin. "
+                + ("Receipts use illustrative delivery batches, not confirmed future deliveries. " if demo_deliveries
+                   else "Receipts assume continuing reorder policy at recent fulfilment/current eligible-supply levels, not confirmed future deliveries. ") +
                 "Historical lead days are units-weighted actual receipt delays rounded up; zero means no receipts. "
                 "Demand bands and cumulative stock envelopes are not calibrated probabilities. "
                 "Rolling-origin WAPE on generated data does not establish real-world accuracy.")
 
 
-def generate(config):
+def generate(config, *, outlook_demo=False):
     as_of = date.fromisoformat(config.as_of)
     first = as_of-timedelta(days=config.days)
     products = catalogue(config.products)
@@ -253,11 +272,12 @@ def generate(config):
             day = first+timedelta(days=day_index)
             observed_at = f"{day}T23:59:00Z"
             # Ground-truth interruption labels are kept out of the forecasting inputs.
-            interrupted = (pi >= 48 and day >= as_of-timedelta(days=45) or
+            historical_shortage = not outlook_demo and pi >= 48
+            interrupted = (historical_shortage and day >= as_of-timedelta(days=45) or
                            pi % 11 == 0 and as_of-timedelta(days=80) <= day < as_of-timedelta(days=50))
             delayed = pi % 11 == 3 and as_of-timedelta(days=100) <= day < as_of-timedelta(days=86)
             if (day == max(first, as_of-timedelta(days=80)) and pi % 11 == 0 or
-                    day == max(first, as_of-timedelta(days=45)) and pi >= 48):
+                    day == max(first, as_of-timedelta(days=45)) and historical_shortage):
                 tables["scenario_events"].append(dict(medicine_id=mid, event_date=str(day),
                     event_type="generated-supplier-interruption", restricted_training_label=True))
             received = [0]*config.sites
@@ -399,8 +419,24 @@ def generate(config):
                         (("code", "medicine_id"), ("name", "name"), ("strength", "strength"),
                          ("formulation", "formulation"), ("route", "route"))}
         rate = round(sum(daily_rates), 4)
-        signals = prospective_signals(pi, sum(stock), history, as_of)
-        medicine_outlook = outlook(history, sum(stock), rate, receipt_factor, as_of, signals)
+        missed_week = DEMO_MISSED_DELIVERIES.get(product_info["name"]) if outlook_demo else None
+        if outlook_demo:
+            start_day = (missed_week-1)*7+1 if missed_week else 0
+            signals = [dict(id=f"signal-{pi}", kind="manufacturer-notice",
+                summary="Synthetic manufacturer notice: a planned delivery will not arrive.",
+                knownAt=f"{as_of}T00:00:00Z",
+                effectiveFrom=f"{as_of+timedelta(days=start_day)}T00:00:00Z",
+                effectiveUntil=f"{as_of+timedelta(days=start_day+6)}T00:00:00Z",
+                receiptFactor=0.0, demandMultiplier=1.0)] if missed_week else []
+        else:
+            signals = prospective_signals(pi, sum(stock), history, as_of)
+        medicine_outlook = outlook(history, sum(stock), rate, receipt_factor, as_of, signals,
+                                   demo_deliveries=outlook_demo)
+        if missed_week:
+            eligible = next(c for c in candidates if c["eligible"])
+            peak_gap = math.ceil(-min(w["netStock"] for w in medicine_outlook["forecast"]))
+            eligible.update(availableUnits=max(eligible["availableUnits"], peak_gap),
+                            quote=dict(currency="GBP", usualUnitPrice=10, offeredUnitPrice=13))
         medicine_outlook["asOf"] = config.snapshot_time
         if config.snapshot_at is not None:
             snapshot = datetime.fromisoformat(config.snapshot_at.replace("Z", "+00:00"))
@@ -409,8 +445,9 @@ def generate(config):
             for candidate in candidates:
                 candidate["observedAt"] = config.snapshot_time
         for site, site_stock, site_rate, weekly_history in site_inputs:
-            site_outlook = outlook(weekly_history, site_stock, site_rate, receipt_factor, as_of, signals)
-            regional[site["region"]] += max(0, math.ceil(-min(w["netStock"] for w in site_outlook["forecast"][:8])))
+            site_outlook = outlook(weekly_history, site_stock, site_rate, receipt_factor, as_of, signals,
+                                   demo_deliveries=outlook_demo)
+            regional[site["region"]] += max(0, math.ceil(-min(w["netStock"] for w in site_outlook["forecast"][:26 if outlook_demo else 8])))
             for row in site_outlook["forecast"]:
                 tables["forecast_weekly"].append(dict(medicine_id=mid, site_id=site["site_id"],
                     forecast_origin=config.as_of, week=row["week"], week_ending=row["weekEnding"][:10],
@@ -456,6 +493,32 @@ def generate(config):
                   rowCounts={k: len(v) for k, v in tables.items()})
     validate(tables, result, config)
     return tables, result
+
+
+def validate_outlook_demo(serving):
+    medicines = serving["medicines"]
+    gaps = {medicine["product"]["name"]: week for medicine in medicines if (week := next(
+        (w for w in medicine["outlook"]["forecast"] if w["netStock"] <= 0), None))}
+    if len(medicines) != 50 or any(
+            m["stock"]["onHand"] <= 0 or len(m["outlook"]["forecast"]) != 26
+            for m in medicines) or gaps.keys() != DEMO_MISSED_DELIVERIES.keys() or any(
+                w["week"] <= 5 for w in gaps.values()):
+        raise ValueError(f"Outlook demo requires 50 medicines in stock and four specified first gaps after week five: {[(name, week['week']) for name, week in gaps.items()]}.")
+    if not all(any(low <= w["week"] <= high for w in gaps.values())
+               for low, high in ((6, 8), (9, 17), (18, 26))):
+        raise ValueError("Outlook demo gaps must be distributed across all three future windows.")
+    for medicine in medicines:
+        forecast = medicine["outlook"]["forecast"]
+        if not any(w["plannedReceipts"] > w["demand"] for w in forecast) or not any(
+                w["plannedReceipts"] == 0 and w["demand"] > 0 for w in forecast):
+            raise ValueError(f"No visible consumption and replenishment cycle for {medicine['id']}.")
+        if gap := next((w for w in forecast if w["netStock"] <= 0), None):
+            peak_deficit = -min(w["netStock"] for w in forecast)
+            if not any(c["eligible"] and c["availableUnits"] >= peak_deficit and
+                       c["leadDays"] < (gap["week"] - 1) * 7 and
+                       (q := c.get("quote")) and q["offeredUnitPrice"] > q["usualUnitPrice"]
+                       for c in medicine["suppliers"]):
+                raise ValueError(f"No viable premium quote for {medicine['id']}.")
 
 
 def validate(tables, serving, config):

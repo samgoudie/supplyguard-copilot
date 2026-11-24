@@ -15,5 +15,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\SupplyGuard.Core\SupplyGuard.Core.csproj" />
+    <ProjectReference Include="..\..\src\SupplyGuard.Api\SupplyGuard.Api.csproj" />
   </ItemGroup>
 </Project>

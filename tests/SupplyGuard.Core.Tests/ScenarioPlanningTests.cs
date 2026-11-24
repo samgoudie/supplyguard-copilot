@@ -1,4 +1,8 @@
 using SupplyGuard.Core;
+using SupplyGuard.Api.Infrastructure;
+using Azure.Storage.Blobs;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Xunit;
 
 namespace SupplyGuard.Core.Tests;
@@ -11,6 +15,76 @@ public sealed class ScenarioPlanningTests
     private static ScenarioRun Run(string status = "queued", bool owns = false, string? job = null) =>
         new(Parameters().RunId, "owner", Parameters(), Now, Now, Now.AddHours(1), Now.Date,
             status, job, owns);
+
+    [Fact]
+    public void ScenarioDispatchAllowsLegacyHistoryButRejectsAnotherBackend()
+    {
+        var stored = JsonSerializer.SerializeToNode(Run() with { WorkflowBackend = "legacy" }, ScenarioRun.Json)!.AsObject();
+        var current = stored.Deserialize<ScenarioRun>(ScenarioRun.Json)!;
+        Assert.Equal("legacy", current.WorkflowBackend);
+        ScenarioRunner.EnsureBackendWorkflow(current, "legacy");
+        stored.Remove("workflowBackend");
+        var historical = stored.Deserialize<ScenarioRun>(ScenarioRun.Json)!;
+        Assert.Null(historical.WorkflowBackend);
+        ScenarioRunner.EnsureBackendWorkflow(historical, "legacy");
+        Assert.Throws<InvalidOperationException>(() =>
+            ScenarioRunner.EnsureBackendWorkflow(historical, "legacy", allowUnmappedLegacy: false));
+        Assert.Throws<InvalidOperationException>(() =>
+            ScenarioRunner.EnsureBackendWorkflow(Run() with { WorkflowBackend = "scheduler" }, "legacy"));
+        ScenarioRunner.EnsureBackendWorkflow(Run() with { WorkflowBackend = "scheduler" }, "scheduler");
+        Assert.Throws<InvalidOperationException>(() =>
+            ScenarioRunner.EnsureBackendWorkflow(Run() with { WorkflowBackend = "" }));
+    }
+
+    [AzuriteFact]
+    public async Task ScenarioStateWriteCannotOverwriteAConcurrentOwnerChange()
+    {
+        var service = new BlobServiceClient("UseDevelopmentStorage=true");
+        var container = service.GetBlobContainerClient("scenario-test-" + Guid.NewGuid().ToString("N"));
+        await container.CreateAsync();
+        try
+        {
+            var blob = container.GetBlobClient("state.json");
+            var original = Run() with { WorkflowBackend = "legacy" };
+            await blob.UploadAsync(BinaryData.FromObjectAsJson(original, ScenarioRun.Json));
+            var state = await ScenarioRunner.ReadRunVersionedAsync(blob, CancellationToken.None);
+            var firstVersion = await ScenarioRunner.SaveRunVersionedAsync(blob, state.Run with { Status = "resuming" },
+                original.Id, "legacy", state.Version, CancellationToken.None);
+            var current = await ScenarioRunner.ReadRunVersionedAsync(blob, CancellationToken.None);
+            Assert.Equal("resuming", current.Run.Status);
+            Assert.Equal(firstVersion, current.Version);
+            await Assert.ThrowsAsync<ScenarioConflictException>(() => ScenarioRunner.SaveRunVersionedAsync(
+                blob, state.Run with { Status = "running" }, original.Id, "legacy", state.Version,
+                CancellationToken.None));
+            await Assert.ThrowsAsync<ScenarioConflictException>(() => ScenarioRunner.SaveRunVersionedAsync(
+                blob, current.Run with { Id = new string('b', 32) }, original.Id, "legacy", current.Version,
+                CancellationToken.None));
+            await Assert.ThrowsAsync<ScenarioConflictException>(() => ScenarioRunner.SaveRunVersionedAsync(
+                blob, current.Run with { WorkflowBackend = "scheduler" }, original.Id, "legacy", current.Version,
+                CancellationToken.None));
+
+            var newOwner = current.Run with { WorkflowBackend = "scheduler" };
+            await blob.UploadAsync(BinaryData.FromObjectAsJson(newOwner, ScenarioRun.Json), overwrite: true);
+            await Assert.ThrowsAsync<ScenarioConflictException>(() => ScenarioRunner.SaveRunVersionedAsync(
+                blob, current.Run with { Status = "running" }, original.Id, "legacy", current.Version,
+                CancellationToken.None));
+            Assert.Equal(JsonSerializer.Serialize(newOwner, ScenarioRun.Json),
+                JsonSerializer.Serialize((await ScenarioRunner.ReadRunVersionedAsync(blob, CancellationToken.None)).Run, ScenarioRun.Json));
+        }
+        finally
+        {
+            await container.DeleteIfExistsAsync();
+        }
+    }
+
+    private sealed class AzuriteFactAttribute : FactAttribute
+    {
+        public AzuriteFactAttribute()
+        {
+            if (Environment.GetEnvironmentVariable("SUPPLYGUARD_TEST_AZURITE") != "1")
+                Skip = "Requires a disposable loopback-only Azurite instance.";
+        }
+    }
 
     [Fact]
     public void InputValidationBindsConsentLimitsAndMedicineSelection()

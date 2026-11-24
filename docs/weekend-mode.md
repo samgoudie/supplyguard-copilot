@@ -1,5 +1,34 @@
 # SupplyGuard reversible pause and resume
 
+## Chat recovery - 23 November 2026
+
+The owner approved resuming the existing F2 capacity and leaving it running for
+chat, with ongoing capacity charges. The previously enabled chat flag was not
+changed. Capacity overage and on-demand billing were observed Off; no billing,
+identity, permission or data settings were changed.
+
+The published Fabric agent became available through the signed-in user's
+delegated identity. One read-only synthetic stock question returned 8,980 units
+for Paracetamol, matching the verified snapshot for release
+`sg-6f0205ada0c919ca62c86bc7`. This snapshot is generated data, not current
+medicine availability. Governance has previously paused this capacity around
+00:37 UTC; the resume is not a permanent exemption or automatic restart.
+
+## Availability caveat and recovery - 18 November 2026
+
+MCAPSGovernance-AutomationApp explicitly paused F2 at 00:38 UTC despite the
+owner's leave-running preference. Non-expiring data and website access were
+unaffected, but delegated Fabric chat was unavailable. The owner approved a
+normal daytime resume and existing-B1 Always On; F2 is Active again and chat
+discovery is healthy. All case/data/result hashes and 42 app settings are intact.
+
+**Always On is not a governance exemption.** The lab can pause Fabric again.
+Unattended overnight chat needs a supported exemption approved by the governance
+owner, or an appropriately approved subscription. Do not remove governance
+permissions/tags, add automatic resume or claim the issue permanently fixed.
+No such exemption or workaround was applied. Capacity billing resumes while Active.
+See [audit and recovery](azure-deployment.md#overnight-governance-shutdown-and-daytime-restore---18-november-2026).
+
 ## Current acceptance checkpoint - non-expiring snapshots, 17 November 2026
 
 The verified synthetic dataset does not expire. Refreshes are **manual only**;

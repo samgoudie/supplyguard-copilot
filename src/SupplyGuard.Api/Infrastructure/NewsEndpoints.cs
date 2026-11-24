@@ -11,8 +11,8 @@ public static class NewsEndpoints
         app.MapGet("/api/news/configuration", (IConfiguration configuration, SupplyNewsService news) => Results.Ok(new
         {
             available = Enabled(configuration) && news.Configured,
-            notice = "Public-news briefings are requested manually and use metered news retrieval plus AI. " +
-                "No background polling, raw-article archive or private stock/case data is sent.",
+            notice = "Public-news briefings use metered news retrieval plus AI. " +
+                "No raw-article archive or private stock/case data is sent.",
             topics = SupplyNewsService.Topics
         })).RequireAuthorization();
         app.MapPost("/api/news/briefings", async (NewsBriefingRequest request, HttpContext http,

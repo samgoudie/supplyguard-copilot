@@ -1,5 +1,69 @@
 # Azure deployment record
 
+## Overnight governance recurrence - 19 November 2026
+
+Azure Activity Log records `MCAPSGovernance-AutomationApp` successfully
+suspending `fabsgdevdef4` at 00:36:38 UTC and writing
+`app-supplyguard-dev-def4` at 00:40:22 UTC. Azure Resource Graph records the
+website's `siteConfig.alwaysOn` changing from `true` to `false` at 00:40:22 UTC.
+Morning readback confirmed the F2 was Paused and Always On was false; the
+website's `/healthz` still returned 200. No settings or capacity state were
+changed during diagnosis.
+
+After the owner requested daytime restoration, the existing F2 was resumed
+once and read back as Active from both Azure and Fabric. The existing Spark
+pool and notebook settings matched the expected configuration, and neither
+notebook had an active job. The live web bundle matched the deployed package,
+and the existing Function App was running with all six functions registered.
+No App Service setting, application deployment or schedule was changed.
+
+The site can serve the last published private storage snapshot without a
+running capacity. Fabric chat and notebook runs require active Fabric compute.
+For persistent availability, request a governance-approved exception for both
+resources or use an approved environment that permits continuous operation.
+After the portal confirmed both optional billing settings were off, the
+manual Fabric publication promoted `sg-3e986be86919e1ab75daae46` at
+10:06:40 UTC. The live dashboard showed all 50 medicines in stock and eight
+first gaps across the three outlook windows (1/4/3), none in the first five
+weeks. The five case versions and statuses were unchanged. Fabric remained
+Active, the web and Functions packages were unchanged, and no refresh schedule
+or model run was started.
+
+## Overnight governance shutdown and daytime restore - 18 November 2026
+
+The morning chat warning was not dataset expiry. The authenticated workspace
+remained healthy with non-expiring release `sg-a7f878db29368ed6475f3907`.
+Azure activity records an explicit successful Fabric `capacities/suspend/action`
+at **00:38:27 UTC**, correlation `d03a9e3c-3f87-4d70-bac4-213d10887ed6`.
+The application's client ID resolves to **MCAPSGovernance-AutomationApp**,
+not either SupplyGuard managed identity. The same identity also attempted a web
+plan write shortly before the pause; that write failed. The evidence does not
+establish that this identity caused the separate Always On setting drift.
+
+The owner approved a normal daytime resume of the existing F2 and enabling
+Always On on the existing B1 website, leaving governance untouched. F2 was
+verified Active at **10:32:49 UTC**. B1 remains one worker; no plan upgrade.
+Always On is true, as the existing Bicep already declares. App Service normalised
+minimum-warm-instance/preload metadata and an inactive debugger-version default;
+remote debugging remains disabled, elastic scaling is not enabled, and all other
+configuration plus all 42 app settings/slot flags and five API roles are unchanged.
+
+Health/workspace/readiness are 200 and delegated Fabric MCP discovery is available
+without another sign-in or model question. Dataset, cases/user and all three saved
+runs/result hashes are unchanged. No code deployment, notebook, new model/News
+request, recurring schedule, permission expansion or network change was made.
+Evidence:
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\availability-20261118`.
+
+**Remaining dependency:** this restores today's service, not an overnight
+availability guarantee. The lab governance owner must approve a supported shutdown
+exemption for F2, or approve a suitable alternative subscription. Always On only
+prevents the website unloading while idle; it cannot keep paused Fabric running.
+Governance automation/tags/permissions were not changed and no resume loop added.
+Active F2 resumes capacity billing at the previously discussed base rate.
+See [Fabric pause/resume](https://learn.microsoft.com/fabric/enterprise/pause-resume)
+and [App Service Always On](https://learn.microsoft.com/azure/app-service/configure-common).
+
 ## Non-expiring snapshots and manual refresh - 17 November 2026
 
 The owner replaced the proposed twice-daily schedule with **manual refresh only**

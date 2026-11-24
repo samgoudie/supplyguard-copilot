@@ -1,12 +1,10 @@
 .news-page { display: grid; gap: 16px; }
 .news-page .news-controls { padding: 14px 18px; display: grid; gap: 8px; }
 .news-toolbar { display: grid; grid-template-columns: minmax(160px, .8fr) minmax(0, 2fr); gap: 16px; align-items: end; }
-.news-controls form { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; }
-.news-controls label { display: grid; gap: 5px; font-size: 12px; font-weight: 650; min-width: 0; }
-.news-controls form label:first-child { flex: 1 1 180px; }
-.news-controls form label:nth-child(2) { flex: 0 1 145px; }
+.news-controls form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(145px, .8fr) auto; align-items: end; gap: 10px; }
+.news-controls label { display: grid; gap: 5px; margin-bottom: 0; font-size: 12px; font-weight: 650; min-width: 0; }
 .news-controls input, .news-controls select { width: 100%; min-height: 44px; margin: 0; }
-.news-controls .button { min-height: 44px; white-space: nowrap; }
+.news-controls form .button { height: 44px; min-height: 44px; white-space: nowrap; }
 .news-cost-note { color: var(--muted); font-size: 12px; line-height: 1.6; margin: 0; }
 .news-connection { padding: 10px 12px; border: 1px solid var(--control-border); background: var(--surface-soft); border-radius: var(--radius); }
 .news-page .news-results { padding: 0; overflow: hidden; min-width: 0; }
@@ -43,7 +41,6 @@
 .news-empty p { max-width: 540px; line-height: 1.7; }
 @media (max-width: 1100px) {
   .news-toolbar { grid-template-columns: minmax(0, 1fr); }
-  .news-controls form label:first-child { flex-basis: 210px; }
 }
 @media (max-width: 600px) {
   .news-page .news-controls { padding: 14px; }

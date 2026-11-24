@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 
@@ -47,12 +48,32 @@ public static class MedicineCatalog
 public static class SupplyRules
 {
     public static bool StockEvidenceIsUsable(string scenario, DateTimeOffset observedAt, DateTimeOffset now) =>
-        observedAt <= now.AddMinutes(5) &&
-        (scenario == FabricScenarioData.ScenarioId || now - observedAt <= TimeSpan.FromHours(24));
+        observedAt <= now.AddMinutes(5);
 
-    // Supplier evidence in a fixed synthetic scenario is assessed at its recorded snapshot, not restamped.
+    // Assess supplier evidence against the immutable synthetic snapshot, not the current time.
     public static DateTimeOffset EvidenceTime(string scenario, DateTimeOffset observedAt, DateTimeOffset now) =>
-        scenario == FabricScenarioData.ScenarioId ? observedAt : now;
+        observedAt;
+
+    public static bool CanStartInvestigation(SupplyCase item) =>
+        item.Receipt is null && (item.Status is "open" or "failed" ||
+            (item.Status == "awaitingApproval" && item.Approval is { Status: "pending", RequiresReassessment: true }
+                && item.Proposal is not null));
+
+    public static bool IsCurrentCase(SupplyCase item) =>
+        item.Receipt is null && item.Status is not ("superseded" or "simulated" or "rejected" or "completed" or "expired");
+
+    public static SupplyCase SupersedeCase(SupplyCase item, SupplyCase retained, DateTimeOffset now, string actor)
+    {
+        if (item.Id == retained.Id || !string.Equals(item.Product.Code, retained.Product.Code, StringComparison.OrdinalIgnoreCase) ||
+            item.Status is not ("open" or "awaitingApproval") || !IsCurrentCase(retained) || item.Receipt is not null)
+            throw new InvalidOperationException("Only an open or pending duplicate of the retained current case can be superseded.");
+        return item with
+        {
+            Status = "superseded", Version = item.Version + 1, UpdatedAt = now,
+            Activity = item.Activity.Append(new ActivityInfo(now, actor, "superseded",
+                $"Case superseded by {retained.Id}; the original evidence, recommendation and history are retained.")).ToArray()
+        };
+    }
 
     public static IReadOnlyList<AllocationInfo> Allocate(IReadOnlyList<(string Region, int Demand)> demand, int available)
     {
@@ -130,24 +151,87 @@ public static class SupplyRules
 
     public static string Hash(object value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(value)))).ToLowerInvariant();
 
-    public static ProposalInfo BuildProposal(int version, string summary, object facts, DateTimeOffset now, TimeSpan ttl)
+    // Keep the legacy timestamp field readable by earlier API versions; it is not a deadline.
+    public static ProposalInfo BuildProposal(int version, string summary, object facts) =>
+        new(version, Hash(new { version, summary, facts }), DateTimeOffset.MaxValue, summary);
+
+    public static string? PriceShockReviewReason(SourceRelease source)
     {
-        if (ttl <= TimeSpan.Zero) throw new ArgumentOutOfRangeException(nameof(ttl));
-        return new ProposalInfo(version, Hash(new { version, summary, facts }), now.Add(ttl), summary);
+        if (FabricScenarioData.IsPriceShockRelease(source.ReleaseId))
+        {
+            var stocked = source.Suppliers.Where(supplier => supplier.AvailableUnits > 0).ToArray();
+            if (stocked.Length != 1 || stocked[0].Quote is not { } quote || quote.Currency != "GBP" ||
+                quote.UsualUnitPrice <= 0 || quote.UsualUnitPrice > decimal.MaxValue / 3m ||
+                quote.OfferedUnitPrice != quote.UsualUnitPrice * 3m ||
+                source.Suppliers.Any(supplier => supplier.Id != stocked[0].Id && supplier.AvailableUnits != 0))
+                throw new InvalidDataException("Price-shock evidence must contain one stocked supplier with a 3x usual-price quote.");
+
+            var offeredPrice = quote.OfferedUnitPrice.ToString("0.##", CultureInfo.InvariantCulture);
+            var usualPrice = quote.UsualUnitPrice.ToString("0.##", CultureInfo.InvariantCulture);
+            return $"Human review required: {stocked[0].Supplier} is the only supplier with available stock and its synthetic quote is £{offeredPrice} per unit, three times its usual price of £{usualPrice}. Availability and pricing are scenario assumptions, not supplier commitments or purchase authorisation.";
+        }
+
+        foreach (var supplier in source.Suppliers.Where(supplier => supplier.Quote is not null))
+        {
+            var quote = supplier.Quote!;
+            if (quote.Currency != "GBP" || quote.UsualUnitPrice <= 0 || quote.OfferedUnitPrice <= 0)
+                return $"Human review required: {supplier.Supplier} has an invalid recorded price. Check the source evidence.";
+            if (quote.UsualUnitPrice <= decimal.MaxValue / 3m && quote.OfferedUnitPrice >= quote.UsualUnitPrice * 3m)
+            {
+                var offeredPrice = quote.OfferedUnitPrice.ToString("0.##", CultureInfo.InvariantCulture);
+                var usualPrice = quote.UsualUnitPrice.ToString("0.##", CultureInfo.InvariantCulture);
+                return $"Human review required: {supplier.Supplier}'s recorded synthetic quote is £{offeredPrice} per unit, at least three times its usual price of £{usualPrice}. Availability and pricing are scenario assumptions, not supplier commitments or purchase authorisation.";
+            }
+        }
+        return null;
+    }
+
+    public static bool CanAutomaticallyHandle(SourceRelease source, AgentOutput output, MetricsInfo metrics, DateTimeOffset now)
+    {
+        var specialists = output.Specialists;
+        return StockEvidenceIsUsable(source.Scenario, source.Stock.ObservedAt, now) &&
+            output.Forecast.Risk == "low" &&
+            (output.Forecast.DaysUntilStockout is null or > 56) && output.Criticality.Level != "critical" &&
+            output.Candidates.Any(candidate => candidate.Eligible && candidate.AvailableUnits > 0) &&
+            PriceShockReviewReason(source) is null &&
+            !output.Summary.StartsWith("Human review required:", StringComparison.OrdinalIgnoreCase) &&
+            specialists is { Count: 5 } &&
+            specialists.All(specialist => specialist.ExecutionMode == "Azure OpenAI" &&
+                specialist.Metrics is { ModelCalls: > 0 } && !string.IsNullOrWhiteSpace(specialist.Model)) &&
+            metrics.ModelCalls == specialists.Sum(specialist => (long)specialist.Metrics!.ModelCalls) &&
+            metrics.InputTokens == specialists.Sum(specialist => (long)specialist.Metrics!.InputTokens) &&
+            metrics.OutputTokens == specialists.Sum(specialist => (long)specialist.Metrics!.OutputTokens) &&
+            metrics.ToolCalls == specialists.Sum(specialist => (long)specialist.Metrics!.ToolCalls);
+    }
+
+    public static SupplyCase ReopenExpiredForReview(SupplyCase item, DateTimeOffset now, string actor)
+    {
+        if (item.Status != "expired" || item.Approval?.Status != "expired" ||
+            item.Proposal is not { } proposal || proposal.ExpiresAt > now || item.Receipt is not null)
+            throw new InvalidOperationException("Only an expired, unexecuted proposal can be reopened.");
+        var previousDeadline = proposal.ExpiresAt.ToString("O", CultureInfo.InvariantCulture);
+        return item with
+        {
+            Status = "awaitingApproval", Version = item.Version + 1, UpdatedAt = now,
+            Approval = new ApprovalInfo("pending", null, null,
+                "Reopened for human review; reassess using the existing evidence before a decision.", true),
+            Activity = item.Activity.Append(new ActivityInfo(now, actor, "reopened",
+                $"Expired case reopened for human review. The previous deadline was {previousDeadline}; reassessment is required before a decision.")).ToArray()
+        };
     }
 
     public static bool CanExecute(SupplyCase item, int expectedVersion, string proposalHash, DateTimeOffset now)
     {
         if (item.Version != expectedVersion || item.Status != "approved" || item.Approval?.Status != "approved" ||
+            item.Approval.RequiresReassessment ||
             !StockEvidenceIsUsable(item.Scenario, item.Stock.ObservedAt, now) ||
             item.Proposal is not { } proposal || proposal.Version > item.Version ||
-            proposal.Hash != proposalHash || proposal.ExpiresAt <= now || item.Receipt is not null || item.Evidence.Count == 0)
+            proposal.Hash != proposalHash || item.Receipt is not null || item.Evidence.Count == 0)
             return false;
         var fingerprint = item.Evidence[0].Hash;
         if (string.IsNullOrWhiteSpace(fingerprint) || item.Evidence.Any(e => e.Hash != fingerprint)) return false;
         var facts = new { sourceHash = fingerprint, item.Forecast, item.Criticality, item.Candidates, item.Allocation };
-        var expected = BuildProposal(proposal.Version, proposal.Summary, facts,
-            proposal.ExpiresAt.AddHours(-4), TimeSpan.FromHours(4));
+        var expected = BuildProposal(proposal.Version, proposal.Summary, facts);
         if (expected.Hash != proposal.Hash ||
             item.Candidates.Any(c => c.Eligible &&
                 c.ObservedAt < EvidenceTime(item.Scenario, item.Stock.ObservedAt, now).AddHours(-24)) ||
@@ -157,7 +241,13 @@ public static class SupplyRules
         return true;
     }
 
-    public static void ValidateOutput(AgentOutput output, SourceRelease source)
+    public static void ValidateOutput(AgentOutput output, SourceRelease source) =>
+        ValidateOutput(output, source, allowUnrecordedLegacySpecialists: false);
+
+    public static void ValidateLegacyOutput(AgentOutput output, SourceRelease source) =>
+        ValidateOutput(output, source, allowUnrecordedLegacySpecialists: true);
+
+    private static void ValidateOutput(AgentOutput output, SourceRelease source, bool allowUnrecordedLegacySpecialists)
     {
         ArgumentNullException.ThrowIfNull(output);
         if (output.Forecast is null || output.Criticality is null || output.Criticality.Factors is null ||
@@ -193,6 +283,40 @@ public static class SupplyRules
         if (output.Summary.Length > 1000 || output.ToolsUsed.Count > 10 ||
             output.ToolsUsed.Any(t => t is not ("supplier_catalogue" or "supplier_list" or "supplier_read")))
             throw new InvalidDataException("Model output exceeds schema limits.");
+        if (output.Specialists is null && allowUnrecordedLegacySpecialists)
+            return;
+        if (output.Specialists is not { } specialists)
+            throw new InvalidDataException("A completed investigation requires five independently recorded specialist outputs.");
+        else
+        {
+            string[] expected = ["Prediction", "Criticality", "Sourcing", "Allocation", "Communication"];
+            if (specialists.Count != expected.Length || specialists.Any(x => x is null) ||
+                !specialists.Select(x => x.Name).SequenceEqual(expected, StringComparer.Ordinal) ||
+                specialists.Any(x => x is null || x.Status != "completed" || string.IsNullOrWhiteSpace(x.Summary) ||
+                    x.Summary.Length > 900 || x.ToolsUsed?.Any(t => t is not ("supplier_catalogue" or "supplier_list" or "supplier_read")) == true ||
+                    x.Metrics is { InputTokens: < 0 } or { OutputTokens: < 0 } or { DurationMs: < 0 } or { ModelCalls: < 0 } or { ToolCalls: < 0 }))
+                throw new InvalidDataException("Specialist outputs are incomplete or exceed their evidence bounds.");
+            var live = specialists.All(x => x.ExecutionMode == "Azure OpenAI" &&
+                x.Metrics is { ModelCalls: > 0 } && !string.IsNullOrWhiteSpace(x.Model));
+            var replay = specialists.All(x => x.ExecutionMode == "Replay · rule-based" &&
+                x.Metrics is null && x.ToolsUsed is null);
+            if (!live && !replay)
+                throw new InvalidDataException("Specialist execution mode and observed model/tool evidence are inconsistent.");
+            var observedTools = specialists.SelectMany(x => x.ToolsUsed ?? [])
+                .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal);
+            if (!observedTools.SequenceEqual(output.ToolsUsed.Order(StringComparer.Ordinal), StringComparer.Ordinal))
+                throw new InvalidDataException("Investigation tool summary does not match the specialist trace.");
+            if (replay && output.ToolsUsed.Count != 0)
+                throw new InvalidDataException("Rule-based replay cannot report executed supplier tools.");
+            if (live && specialists.Where(x => x.Name != "Sourcing")
+                    .Any(x => x.Metrics!.ToolCalls != 0 || x.ToolsUsed?.Count > 0))
+                throw new InvalidDataException("Supplier tools are only authorised for the sourcing specialist.");
+            if (live && specialists.Any(x => x.Metrics!.ToolCalls < (x.ToolsUsed?.Distinct(StringComparer.Ordinal).Count() ?? 0)))
+                throw new InvalidDataException("Specialist tool counts do not match the recorded tool names.");
+            if (live && new[] { "supplier_catalogue", "supplier_list" }
+                    .Any(tool => specialists[2].ToolsUsed?.Contains(tool, StringComparer.Ordinal) != true))
+                throw new InvalidDataException("Sourcing specialist did not inspect all required supplier evidence.");
+        }
     }
 }
 

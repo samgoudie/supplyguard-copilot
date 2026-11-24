@@ -8,14 +8,18 @@ export interface SupplyCase {
   createdAt: string;
   updatedAt: string;
   stock: { onHand: number; dailyDemand: number; daysCover: number; observedAt: string };
-  specialists: { name: string; status: string; summary: string | null }[];
+  specialists: {
+    name: string; status: string; summary: string | null; executionMode?: string; model?: string | null;
+    toolsUsed?: string[] | null;
+    metrics?: { inputTokens: number; outputTokens: number; durationMs: number; modelCalls: number; toolCalls: number } | null;
+  }[];
   forecast: { daysUntilStockout: number | null; risk: string; method: string } | null;
   criticality: { score: number; level: string; factors: string[] } | null;
-  candidates: { id: string; supplier: string; productCode: string; strength: string; formulation: string; route: string; availableUnits: number; leadDays: number; observedAt: string; eligible: boolean; reason: string }[];
+  candidates: { id: string; supplier: string; productCode: string; strength: string; formulation: string; route: string; availableUnits: number; leadDays: number; observedAt: string; eligible: boolean; reason: string; quote?: { currency: string; usualUnitPrice: number; offeredUnitPrice: number } }[];
   allocation: { region: string; demand: number; allocated: number }[];
   communication: { english: string; norwegian: string } | null;
-  proposal: { version: number; hash: string; expiresAt: string; summary: string } | null;
-  approval: { status: string; by: string; at: string; note: string } | null;
+  proposal: { version: number; hash: string; expiresAt: string | null; summary: string } | null;
+  approval: { status: string; by: string | null; at: string | null; note: string | null; requiresReassessment?: boolean } | null;
   receipt: { id: string; at: string; simulated: boolean } | null;
   evidence: { id: string; label: string; source: string; hash: string; at: string }[];
   activity: { at: string; specialist: string; kind: string; message: string }[];

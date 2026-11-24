@@ -1,31 +1,50 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useReducer, useRef, useState } from 'react';
 import type { MouseEvent } from 'react';
-import { createCase, decide, execute, getWorkspace, investigate, invalidate } from './api';
+import { createCase, decide, getWorkspace, investigate, invalidate, reopenReview } from './api';
 import type { SupplyCase, Workspace } from './contracts';
 import SupplyChat from './SupplyChat';
-import DataProvenance from './DataProvenance';
-import ExecutiveOverview from './ExecutiveOverview';
+import SupplierScorecard from './SupplierScorecard';
+import HomeOverview from './HomeOverview';
 import ScenarioPlanningPage from './ScenarioPlanningPage';
 import NewsPage from './NewsPage';
+import type { NewsState } from './NewsPage';
+import SupplySignals from './SupplySignals';
+import AmbientBackground from './AmbientBackground';
+import { updateAgentWorkflow } from './agent-workflow';
+import { approvalSummary } from './approval-summary';
 import { buildOperationalSummary } from './operational-summary';
+import { aiCostReference, estimateAiCostNok, formatAiCostNok, investigationTraceState, isInvestigationRunning } from './investigation-trace';
+import { supplierDisplayName } from './supplier-label';
 import { readWorkspaceLocation, shouldHandleNavigation, workspacePageHref } from './workspace-navigation';
-import fjordPhoto from './assets/norway-fjord.jpg';
+import './agent-demo.css';
+import './medicine-outlook.css';
 
 const fmt = (date: string) => new Date(date).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
-const readable = (value: string) => value.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ');
-const running = (item: SupplyCase) => /investigat|running|queued/i.test(item.status);
+const readable = (value: string) => value === 'aiHandled' ? 'AI approved' : value === 'open' ? 'Not assessed' : value.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[-_]/g, ' ');
+const running = isInvestigationRunning;
 const statusTone = (status: string) => /fail|reject|error|invalid|block|critical|high|stockout/i.test(status) ? 'danger'
   : /pending|review|awaiting|escalat|warning|stale|moderate|medium/i.test(status) ? 'warning'
-    : /complet|approved|resolved|passed|ready|simulat|low/i.test(status) ? 'success' : 'neutral';
-type MainView = 'dashboard' | 'forecasts' | 'cases' | 'simulations' | 'news';
-const pageTitles: Record<MainView, string> = { dashboard: 'Supply dashboard', forecasts: 'Forecast explorer', cases: 'Shortage cases', simulations: 'Simulations', news: 'News' };
-const routePages = { dashboard: 'overview', forecasts: 'outlook', cases: 'cases', simulations: 'simulations', news: 'news' } as const;
+    : /complet|approved|resolved|passed|ready|simulat|low|aihandled/i.test(status) ? 'success' : 'neutral';
+type MainView = 'dashboard' | 'forecasts' | 'cases' | 'agents' | 'simulations' | 'news' | 'chat';
+type Theme = 'light' | 'navy' | 'graphite';
+const themes: { id: Theme; label: string }[] = [
+  { id: 'light', label: 'Nordic light' },
+  { id: 'navy', label: 'Midnight navy' },
+  { id: 'graphite', label: 'Warm graphite' },
+];
+const pageTitles: Record<MainView, string> = { dashboard: 'Overview', forecasts: 'Medicine outlook', cases: 'Shortage cases', agents: 'AI agents', simulations: 'Simulations', news: 'News', chat: 'Ask SupplyGuard' };
+const routePages = { dashboard: 'overview', forecasts: 'outlook', cases: 'cases', agents: 'agents', simulations: 'simulations', news: 'news', chat: 'chat' } as const;
 
 export default function App() {
   const [route, setRoute] = useState(() => readWorkspaceLocation(new URL(window.location.href)));
+  const [theme, setTheme] = useState<Theme>('navy');
+  const [motionPaused, setMotionPaused] = useState(false);
+  const [newsState, setNewsState] = useState<NewsState>({ briefing: null, configuration: null, busy: false, error: null });
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
   const [historical, setHistorical] = useState(false);
   const view = route.page === 'overview' ? 'dashboard' : route.page === 'outlook' ? 'forecasts' : route.page;
+  const isToolsPage = view === 'simulations' || view === 'news' || view === 'chat';
+  const [toolsOpen, setToolsOpen] = useState(isToolsPage);
   const [selected, setSelected] = useState<string | null>(route.caseId);
   const [selectedMedicine, setSelectedMedicine] = useState<string | null>(route.medicineId);
   const [error, setError] = useState<string | null>(null);
@@ -33,9 +52,8 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [scenario, setScenario] = useState('normal-shortage');
   const [newMedicine, setNewMedicine] = useState('MED-1042');
+  const [medicineSearch, setMedicineSearch] = useState('');
   const [note, setNote] = useState('');
-  const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
-  const [horizon, setHorizon] = useState(13);
   const mounted = useRef(true);
   const refreshEpoch = useRef(0);
   const viewHeading = useRef<HTMLHeadingElement>(null);
@@ -62,6 +80,7 @@ export default function App() {
   useEffect(() => {
     document.title = `${view === 'not-found' ? 'Page not found' : pageTitles[view]} | Supply guard`;
   }, [view]);
+  useEffect(() => setToolsOpen(isToolsPage), [isToolsPage]);
 
   const refresh = useCallback(async () => {
     const epoch = ++refreshEpoch.current;
@@ -69,7 +88,6 @@ export default function App() {
       const next = await getWorkspace(historical);
       if (!mounted.current || epoch !== refreshEpoch.current) return;
       setWorkspace(next);
-      setLastRefresh(new Date());
       setRefreshError(null);
       setScenario(current => next.scenarios.some(item => item.id === current) ? current : next.scenarios[0]?.id ?? '');
       setNewMedicine(current => next.medicines.some(item => item.id === current) ? current : next.medicines[0]?.id ?? '');
@@ -108,11 +126,20 @@ export default function App() {
     }
   }
 
-  const current = workspace?.cases.find(item => item.id === selected);
-  const cases = workspace?.cases ?? [];
+  const allCases = workspace?.cases ?? [];
+  const current = allCases.find(item => item.id === selected);
+  const cases = allCases.filter(item => !item.receipt && !['superseded', 'simulated', 'rejected', 'completed', 'expired'].includes(item.status.toLowerCase()));
+  const historicalCases = allCases.filter(item => !cases.includes(item));
   const medicines = workspace?.medicines ?? [];
+  const recentCases = [...cases].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  const demoMedicine = selectedMedicine ?? newMedicine;
+  const demoCase = current?.product.code === demoMedicine ? current
+    : recentCases.find(item => item.product.code === demoMedicine);
   const summary = workspace ? buildOperationalSummary(workspace) : null;
   const missingMedicine = !!workspace && !!selectedMedicine && !medicines.some(item => item.id === selectedMedicine);
+  const outlookMedicine = missingMedicine ? undefined : medicines.find(item => item.id === selectedMedicine) ?? medicines[0];
+  const outlookCase = outlookMedicine && recentCases.find(item => item.product.code === outlookMedicine.id &&
+    (!workspace?.dataSource?.releaseId || item.evidence.some(e => e.source.startsWith(`Generated Fabric dataset ${workspace.dataSource?.releaseId};`))));
   function setView(page: MainView, medicineId: string | null = selectedMedicine, caseId: string | null = selected) {
     const href = workspacePageHref(routePages[page], medicineId, caseId);
     if (href !== window.location.pathname + window.location.search + window.location.hash) window.history.pushState(null, '', href);
@@ -133,29 +160,47 @@ export default function App() {
   const openForecast = (id: string) => {
     setView('forecasts', id, cases.find(item => item.product.code === id)?.id ?? null);
   };
+  function findMedicine(value: string) {
+    const query = value.trim().toLocaleLowerCase('en-GB');
+    return medicines.find(item => {
+      const label = `${item.product.name} · ${item.product.strength} (${item.product.code})`.toLocaleLowerCase('en-GB');
+      return label === query || item.product.code.toLocaleLowerCase('en-GB') === query;
+    });
+  }
 
-  return <div className="app">
+  return <div className="app" data-theme={theme}>
+    <AmbientBackground paused={motionPaused} />
     <a className="skip-link" href="#main-content">Skip to main content</a>
     <aside className="sidebar" aria-label="SupplyGuard workspace">
       <a className="brand" href={workspacePageHref('overview', selectedMedicine, selected)} onClick={event => followPage(event, 'dashboard')} aria-label="Supply guard home, powered by copilot"><GuardMark /><span>Supply guard<small>powered by copilot</small></span></a>
       <span className="sidebar-label">YOUR WORKSPACE</span>
       <nav aria-label="Main navigation">
-        {(['dashboard', 'forecasts', 'cases', 'simulations', 'news'] as const).map(page => <a key={page} href={workspacePageHref(routePages[page], selectedMedicine, selected)} className={`nav${view === page ? ' active' : ''}`} aria-current={view === page ? 'page' : undefined} onClick={event => followPage(event, page)}><Icon name={page === 'dashboard' ? 'overview' : page === 'forecasts' ? 'stock' : page === 'simulations' ? 'document' : page === 'news' ? 'news' : 'cases'} />{pageTitles[page]}</a>)}
+        {(['dashboard', 'forecasts', 'cases', 'agents'] as const).map(page => <a key={page} href={workspacePageHref(routePages[page], selectedMedicine, selected)} className={`nav${view === page ? ' active' : ''}`} aria-current={view === page ? 'page' : undefined} onClick={event => followPage(event, page)}><Icon name={page === 'dashboard' ? 'overview' : page === 'forecasts' ? 'stock' : page === 'agents' ? 'spark' : 'cases'} />{pageTitles[page]}</a>)}
+        <details className="nav-tools" open={toolsOpen} onToggle={event => setToolsOpen(event.currentTarget.open)}>
+          <summary className="nav nav-tools-toggle"><Icon name="document" />Tools</summary>
+          <div className="nav-tools-links">
+            {(['simulations', 'news', 'chat'] as const).map(page => <a key={page} href={workspacePageHref(routePages[page], selectedMedicine, selected)} className={`nav${view === page ? ' active' : ''}`} aria-current={view === page ? 'page' : undefined} onClick={event => followPage(event, page)}><Icon name={page === 'news' ? 'news' : page === 'chat' ? 'chat' : 'document'} />{pageTitles[page]}</a>)}
+          </div>
+        </details>
       </nav>
-      <div className="sidebar-motif" aria-hidden="true"><svg viewBox="0 0 100 180"><path d="M50 5C5 30 5 60 50 90s45 60 0 85M50 5c45 25 45 55 0 85s-45 60 0 85M50 5v170" /><path d="M50 35C25 50 25 65 50 80s25 30 0 45-25 30 0 45" /></svg></div>
       <div className="sidebar-caption"><strong>Norwegian roots.</strong><span>Decisions led by people.</span></div>
     </aside>
     <header className="masthead">
       <div className="masthead-identity">
-        <div className="workspace-title"><span>Medicine supply</span><strong>{view === 'not-found' ? 'Workspace' : pageTitles[view]}</strong></div>
-        <div className="header-medicine-picker"><label htmlFor="header-medicine">Go to a medicine forecast</label><select id="header-medicine" value="" onChange={event => openForecast(event.target.value)} disabled={!medicines.length}><option value="" disabled>Choose a medicine</option>{medicines.map(item => <option key={item.id} value={item.id}>{item.product.name} · {item.product.strength}</option>)}</select></div>
+        <div className="header-medicine-picker"><label htmlFor="header-medicine">Find a medicine</label><input id="header-medicine" type="search" list="medicine-options" value={medicineSearch} onChange={event => { const value = event.target.value; setMedicineSearch(value); const match = findMedicine(value); if (match) openForecast(match.id); }} onKeyDown={event => { if (event.key === 'Enter') { const match = findMedicine(medicineSearch); if (match) openForecast(match.id); } }} placeholder="Name, strength or code" aria-describedby="medicine-search-help" disabled={!medicines.length} /><datalist id="medicine-options">{medicines.map(item => <option key={item.id} value={`${item.product.name} · ${item.product.strength} (${item.product.code})`} />)}</datalist><span id="medicine-search-help" className="sr-only">Choose a suggestion to open that medicine's forecast, or enter its medicine code.</span></div>
         <div className="workspace-identity"><AccountIdentity workspace={workspace} />{!workspace && <a className="button secondary" href="/auth/login">Sign in with Microsoft</a>}</div>
+        <div className="theme-controls">
+          {theme !== 'light' && <button className="motion-button" type="button" aria-pressed={motionPaused}
+            onClick={() => setMotionPaused(current => !current)}>{motionPaused ? 'Resume motion' : 'Pause motion'}</button>}
+          <div className="theme-options" role="group" aria-label="Theme">
+            {themes.map(option => <button key={option.id} className="theme-option" type="button" aria-pressed={theme === option.id}
+              onClick={() => setTheme(option.id)}>{option.label}</button>)}
+          </div>
+        </div>
       </div>
     </header>
     <main id="main-content" tabIndex={-1}>
       <div className="page">
-        <div className="safety-banner"><Icon name="info" /><div>{view === 'news' ? <><strong>Public news is separate from generated stock data.</strong> Staff review required. No case, forecast, order or message is changed.</> : <><strong>Demonstration only.</strong> Synthetic stock and forecasts. Staff review required. No orders placed or messages sent.</>}</div></div>
-        {workspace?.dataSource && view !== 'news' && <DataProvenance source={workspace.dataSource} lastKnown={sourceBlocked} />}
         {readOnly && <div className="historical-banner" role="status"><strong>Historical snapshot — read-only.</strong> Stock and projections are tied to the displayed observation date, not current availability. Case-changing actions and new scenario runs are blocked.
           <button className="button secondary" onClick={() => historical ? setHistorical(false) : void act(refresh)}>Check current data</button></div>}
         {refreshError && !error && <div className="error" role="alert"><strong>Workspace refresh failed.</strong> {refreshError} Any figures shown are from the last successful load.
@@ -164,27 +209,31 @@ export default function App() {
         {!workspace && !error && !refreshError && <div className="loading"><div className="spinner" />Connecting to the authenticated workspace…</div>}
         {workspace && view === 'dashboard' && <>
           <div className="dashboard-heading">
-            <img className="dashboard-landscape" src={fjordPhoto} alt="" width={740} height={740} fetchPriority="high" />
-            <div className="dashboard-hero-copy"><span className="dashboard-kicker">Act before supply runs short</span><h1 ref={viewHeading} tabIndex={-1}>Shortage prevention</h1><p>{sourceBlocked ? 'Recorded stock and its original forecast. Current availability is not confirmed.' : 'Stock at the snapshot. Evidence-led warnings for the weeks ahead. Decisions remain yours.'}</p>
-              <div className="dashboard-heading-actions"><button className="button primary" onClick={() => setView('forecasts')}>View forecasts <Icon name="arrow" /></button><button className="button secondary" onClick={() => void act(refresh)} disabled={busy}><Icon name="refresh" />{busy ? 'Updating…' : 'Refresh'}</button><span>{lastRefresh ? `Updated ${lastRefresh.toLocaleTimeString('en-GB')}` : 'Not synchronised'}</span></div>
+            <div className="dashboard-hero-copy"><h1 ref={viewHeading} tabIndex={-1}>Supply overview</h1><p>{sourceBlocked ? 'Recorded stock and its original forecast. Current availability is not confirmed.' : 'Know what needs attention and what to do next.'}</p>
             </div>
-            <div className="dashboard-hero-assurance"><div className="hero-review-note"><Icon name="shield" /><span><strong>Staff review comes first</strong><small>No automated orders or messages</small></span></div></div>
+            <div className="dashboard-heading-actions"><button className="button primary" onClick={() => setView('forecasts')}><Icon name="stock" />Check a medicine</button><button className="button secondary" onClick={() => setView('agents')}><Icon name="spark" />See AI in action</button><button className="button secondary" onClick={() => void act(refresh)} disabled={busy}><Icon name="refresh" />{busy ? 'Updating…' : 'Refresh'}</button></div>
           </div>
-          {summary && <ExecutiveOverview summary={summary} stale={sourceBlocked}
-            onIssue={issue => issue.caseId ? setView('cases', issue.medicineId, issue.caseId) : openForecast(issue.medicineId)}
-            onCases={() => setView('cases')} onSimulations={() => setView('simulations')} />}
-          <DashboardStock medicines={medicines} onForecast={openForecast} />
+          {summary && <HomeOverview summary={summary} stale={sourceBlocked} onWatchlist={() => setView('forecasts')} onCases={() => setView('cases')} onForecast={openForecast} />}
+          <SupplySignals state={newsState} motionPaused={motionPaused} onNews={() => setView('news')} />
         </>}
         {view === 'simulations' && <div className="view-heading"><div><span className="dashboard-kicker">Separate assumptions. Clear comparisons.</span><h1 ref={viewHeading} tabIndex={-1}>Simulations</h1><p>Explore hypothetical disruptions in Fabric without changing the operational baseline.</p></div></div>}
         <div hidden={view !== 'simulations'}><ScenarioPlanningPage workspace={workspace} active={view === 'simulations'} stale={sourceBlocked} onCase={openCase} /></div>
         {view === 'news' && <div className="view-heading"><div><span className="dashboard-kicker">Watch the wider supply picture</span><h1 ref={viewHeading} tabIndex={-1}>News</h1><p>Recent reports and potential signals for the medical supply chain.</p></div></div>}
-        <div hidden={view !== 'news'}><NewsPage active={view === 'news'} /></div>
+        <div hidden={view !== 'news'}><NewsPage active={view === 'news'} autoLoad={view === 'dashboard'} onNewsState={setNewsState} /></div>
+        {view === 'chat' && <div className="view-heading"><div><span className="dashboard-kicker">Supply-chain questions</span><h1 ref={viewHeading} tabIndex={-1}>Ask SupplyGuard</h1><p>Explore stock, deliveries and forecast assumptions using read-only data.</p></div></div>}
         {workspace && view === 'forecasts' && <>
-          <div className="view-heading"><div><span className="dashboard-kicker">Plan ahead with confidence</span><h1 ref={viewHeading} tabIndex={-1}>Forecast explorer</h1><p>Projected stock, planned deliveries and the assumptions behind them.</p></div><button className="button secondary" onClick={() => void act(refresh)} disabled={busy}><Icon name="refresh" />{busy ? 'Updating…' : 'Refresh data'}</button></div>
-          {missingMedicine ? <div className="error" role="alert"><strong>Medicine not found.</strong> The requested medicine is not in this workspace. {medicines[0] && <button className="button secondary" onClick={() => openForecast(medicines[0].id)}>Show available medicines</button>}</div> :
-          <AvailabilityOverview medicines={medicines} cases={cases} selected={selectedMedicine} busy={busy || sourceBlocked} horizon={horizon} onHorizon={setHorizon}
-            onSelect={id => { openForecast(id); setNote(''); }}
-            onAssess={id => { const existing = cases.find(item => item.product.code === id); if (existing) { openCase(existing); return; } void act(async () => { const item = await createCase(scenario, id, workspace.dataSource?.releaseId); setView('cases', id, item.id); }); }} />}
+          <div className="view-heading"><div><h1 ref={viewHeading} tabIndex={-1}>Medicine outlook</h1><p>Choose a medicine to see recorded stock and when supply might run short.</p></div></div>
+          {missingMedicine && <p className="error" role="alert">Medicine not found. Choose another medicine below.</p>}
+          {medicines.length ? <section className="medicine-outlook" aria-label="Selected medicine outlook">
+            <div className="medicine-picker"><label htmlFor="outlook-medicine">Choose a medicine</label>
+              <select id="outlook-medicine" value={missingMedicine ? '' : selectedMedicine ?? medicines[0].id} onChange={event => openForecast(event.target.value)}>
+                {missingMedicine && <option value="" disabled>Select a medicine</option>}
+                {[...medicines].sort((a, b) => a.product.name.localeCompare(b.product.name, 'en-GB')).map(item => <option key={item.id} value={item.id}>{item.product.name} · {item.product.strength} · {item.product.formulation} ({item.product.code})</option>)}
+              </select>
+            </div>
+            {outlookMedicine && <StockRunway key={outlookMedicine.id} item={outlookMedicine} stale={sourceBlocked} complete={summary?.preventionRows.find(row => row.medicineId === outlookMedicine.id)?.forecastComplete === true}
+              investigation={outlookCase} onExplain={() => setView('agents', outlookMedicine.id, outlookCase?.id ?? null)} onReview={outlookCase ? () => openCase(outlookCase) : undefined} />}
+          </section> : <p className="panel empty">No medicines are available in this snapshot.</p>}
         </>}
         {workspace && view === 'cases' && <>
           <div className="view-heading"><div><span className="dashboard-kicker">Your expertise. Every decision.</span><h1 ref={viewHeading} tabIndex={-1}>Shortage cases</h1><p>Investigate the evidence. Review the proposal. Record your decision.</p></div><div className="view-heading-actions"><span className="cases-view-count">{cases.length} {cases.length === 1 ? 'case' : 'cases'}</span><button className="button secondary" onClick={() => void act(refresh)} disabled={busy}><Icon name="refresh" />{busy ? 'Updating…' : 'Refresh data'}</button></div></div>
@@ -193,13 +242,29 @@ export default function App() {
               <section className="panel case-panel" aria-labelledby="cases-title"><div className="panel-header"><h2 id="cases-title">Shortage cases</h2><span className="count">{cases.length}</span></div>
                 <details className="demo-controls"><summary>Add a sample case</summary><div className="new-case"><label htmlFor="medicine">Choose medicine</label><select id="medicine" value={newMedicine} onChange={event => setNewMedicine(event.target.value)} disabled={busy || sourceBlocked}>{medicines.map(item => <option key={item.id} value={item.id}>{item.product.name} · {item.product.strength}</option>)}</select><label htmlFor="scenario">Case source</label><select id="scenario" value={scenario} onChange={event => setScenario(event.target.value)} disabled={busy || sourceBlocked}>{workspace.scenarios.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><p>{workspace.scenarios.find(item => item.id === scenario)?.description}</p><button className="button primary" disabled={busy || sourceBlocked || !scenario || !newMedicine} onClick={() => void act(async () => { const item = await createCase(scenario, newMedicine, workspace.dataSource?.releaseId); setView('cases', newMedicine, item.id); })}>+ Add case</button></div></details>
                 <div className="case-list">{cases.length === 0 && <div className="empty">No cases have been assessed. Choose a medicine above to begin.</div>}{cases.map(item => <button key={item.id} aria-pressed={selected === item.id} className={selected === item.id ? 'case-card selected' : 'case-card'} onClick={() => openCase(item)}><div className="row"><span className="case-code">{item.product.code}</span><Badge status={item.status} /></div><strong>{item.product.name}</strong><span>{item.product.strength} · {item.product.formulation}</span><div className="row case-meta"><span>{item.stock.daysCover.toFixed(1)} days cover</span><span>v{item.version}</span></div></button>)}</div>
+                {historicalCases.length > 0 && <details className="demo-controls"><summary>Past cases ({historicalCases.length})</summary><div className="case-list">{historicalCases.map(item => <button key={item.id} aria-pressed={selected === item.id} className={selected === item.id ? 'case-card selected' : 'case-card'} onClick={() => openCase(item)}><div className="row"><span className="case-code">{item.product.code}</span><Badge status={item.status} /></div><strong>{item.product.name}</strong><span>{item.title}</span></button>)}</div></details>}
               </section>
-              <div className="case-workspace">{current ? <CaseWorkspace item={current} busy={busy || sourceBlocked} note={note} setNote={setNote} act={act} datasetReleaseId={workspace.dataSource?.releaseId} /> : <section className="panel welcome"><span className="eyebrow">Case review</span><h2>Select a case to get started</h2><p>Stock information, supply alternatives and draft messages appear here. Review the evidence before recording a decision.</p><p className="muted">Demonstration only. Nothing is ordered or sent.</p></section>}</div>
+              <div className="case-workspace">{current ? <CaseWorkspace item={current} busy={busy || sourceBlocked} sourceBlocked={sourceBlocked} note={note} setNote={setNote} act={act} datasetReleaseId={workspace.dataSource?.releaseId} /> : <section className="panel welcome"><span className="eyebrow">Case review</span><h2>Select a case to get started</h2><p>Stock information, supply alternatives and draft messages appear here. Review the evidence before recording a decision.</p><p className="muted">Demonstration only. Nothing is ordered or sent.</p></section>}</div>
           </div>
         </>}
+        {workspace && view === 'agents' && <>
+          <section className="agent-hero">
+            <div><span className="agent-kicker">Inside the investigation</span><h1 ref={viewHeading} tabIndex={-1}>See the AI at work.</h1><p>Follow a synthetic shortage investigation, from the first signal to a draft for human review.</p></div>
+            <div className="agent-hero-fact"><span>Five specialist roles</span><strong>One shared workflow</strong><small>People remain in control of every decision.</small></div>
+          </section>
+          <AgentDemo workspace={workspace} item={demoCase} busy={busy} sourceBlocked={sourceBlocked}
+            medicine={demoMedicine} onMedicine={id => setView('agents', id, null)} scenario={scenario} onScenario={setScenario}
+            onSelectCase={item => setView('agents', item.product.code, item.id)} onReview={openCase}
+            onRun={() => void act(async () => {
+              const item = await createCase(scenario, demoMedicine, workspace.dataSource?.releaseId);
+              setView('agents', demoMedicine, item.id);
+              await refresh();
+              await investigate(item);
+            })} />
+        </>}
         {view === 'not-found' && <section className="panel welcome"><h1 ref={viewHeading} tabIndex={-1}>Page not found</h1><p>This workspace page does not exist.</p><button className="button primary" onClick={() => setView('dashboard')}>Return to dashboard</button></section>}
-        {workspace && <div hidden={sourceBlocked}><SupplyChat medicines={medicines} selectedMedicineId={selectedMedicine} /></div>}
-        <footer><span>SupplyGuard / Medicine supply operations</span><span>Demonstration · Human approval required</span></footer>
+        {workspace && <div hidden={view !== 'chat' && sourceBlocked}><SupplyChat medicines={medicines} selectedMedicineId={selectedMedicine} fullPage={view === 'chat'} blocked={sourceBlocked} /></div>}
+        <footer><span>SupplyGuard / Medicine supply operations</span></footer>
       </div>
     </main>
   </div>;
@@ -232,7 +297,7 @@ function AccountIdentity({ workspace }: { workspace: Workspace | null }) {
   </section>;
 }
 
-type IconName = 'shield' | 'overview' | 'stock' | 'cases' | 'refresh' | 'info' | 'warning' | 'check' | 'document' | 'arrow' | 'news';
+type IconName = 'shield' | 'overview' | 'stock' | 'cases' | 'refresh' | 'info' | 'warning' | 'check' | 'copy' | 'document' | 'arrow' | 'news' | 'spark' | 'chat';
 
 function Icon({ name }: { name: IconName }) {
   const paths: Record<IconName, React.ReactNode> = {
@@ -244,134 +309,245 @@ function Icon({ name }: { name: IconName }) {
     info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7v.1" /></>,
     warning: <><path d="m12 3 10 18H2zM12 9v5M12 17v.1" /></>,
     check: <><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></>,
+    copy: <><rect x="8" y="8" width="12" height="13" rx="2" /><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3" /></>,
     document: <><path d="M14 3H5v18h14V8zM14 3v5h5M8 12h8M8 16h6" /></>,
     news: <><path d="M5 4h16v15a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8h2zM5 8v11a2 2 0 0 0 2 2" /><path d="M9 8h8M9 12h8M9 16h3M15 16h2" /></>,
+    spark: <><path d="m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" /><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></>,
+    chat: <><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6a7.5 7.5 0 1 1 17-3.5Z" /><path d="M8 11h.01M12 11h.01M16 11h.01" /></>,
     arrow: <><path d="M5 12h14M13 6l6 6-6 6" /></>,
   };
   return <svg className="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
 
-function DashboardStock({ medicines, onForecast }: { medicines: Workspace['medicines']; onForecast: (id: string) => void }) {
-  const [search, setSearch] = useState('');
-  const filtered = medicines.filter(item => `${item.product.name} ${item.product.code}`.toLowerCase().includes(search.toLowerCase()));
-  return <details className="stock-disclosure">
-    <summary><strong>Medicine stock</strong><span>{medicines.length} medicines · detailed stock figures and forecasts</span></summary>
-    <section className="panel dashboard-stock-panel" aria-labelledby="stock-snapshot-title">
-      <div className="dashboard-panel-heading"><h2 id="stock-snapshot-title">Medicine stock</h2><span className="count">{medicines.length} monitored</span></div>
-      <label htmlFor="stock-search">Find a medicine</label><input id="stock-search" type="search" value={search} onChange={event => setSearch(event.target.value)} />
-      <div className="dashboard-stock-head" aria-hidden="true"><span>Medicine / strength</span><span>Available</span><span>Days of cover</span><span>Forecast signal</span></div>
-      {medicines.length === 0 ? <p className="empty">No synthetic medicine snapshots are available.</p> : <div className="dashboard-stock-list" role="group" aria-label="Medicine stock overview">
-        {filtered.length === 0 && <p className="empty">No medicines match your search.</p>}
-        {filtered.map(item => {
-          const coverDays = item.stock.dailyDemand > 0 ? item.stock.onHand / item.stock.dailyDemand : Number.POSITIVE_INFINITY;
-          const shortage = item.outlook.forecast.find(week => week.netStock <= 0);
-          const risk = shortage && shortage.week <= 8 ? 'high' : shortage ? 'moderate' : 'low';
-          return <button key={item.id} type="button" className="dashboard-stock-row" onClick={() => onForecast(item.id)} aria-label={`${item.product.name}, ${item.stock.onHand.toLocaleString('en-GB')} units available, ${Number.isFinite(coverDays) ? `${coverDays.toFixed(1)} days stock cover` : 'no current usage'}, ${shortage ? `forecast shortage in ${shortage.week} weeks` : 'no forecast shortage in 26 weeks'}. Open forecast.`}>
-            <span className="dashboard-medicine"><strong>{item.product.name}</strong><small>{item.product.code} · {item.product.strength}</small></span>
-            <span className="dashboard-cell" data-label="Available"><strong>{item.stock.onHand.toLocaleString('en-GB')}</strong><small>units</small></span>
-            <span className="dashboard-cell" data-label="Stock cover"><strong>{Number.isFinite(coverDays) ? coverDays.toFixed(1) : '—'}</strong><small>{Number.isFinite(coverDays) ? 'days' : 'no usage'}</small></span>
-            <span className="dashboard-risk" data-label="Forecast"><Badge status={risk} /><small>{shortage ? `In ${shortage.week} weeks` : 'No shortfall'}</small><Icon name="arrow" /></span>
-          </button>;
-        })}
-      </div>}
-      {medicines.length > 0 && <div className="dashboard-ledger-footer"><p>Stock cover excludes deliveries; forecast signals include them.</p><button type="button" className="text-link" onClick={() => onForecast(medicines[0].id)}>Explore forecasts <Icon name="arrow" /></button></div>}
-    </section>
-  </details>;
-}
+const agentRoles = [
+  { name: 'Prediction', step: 'Predict', brief: 'Spot emerging risk', action: 'Explain when stock runs out', detail: 'Explains the calculated forecast and supply signals.', tone: 'prediction' },
+  { name: 'Criticality', step: 'Assess', brief: 'Review criticality', action: 'Explain why it needs attention', detail: 'Interprets operational priority, not clinical need.', tone: 'criticality' },
+  { name: 'Sourcing', step: 'Source', brief: 'Explore alternatives', action: 'Look for another supplier', detail: 'Can select read-only tools to inspect synthetic supplier records.', tone: 'sourcing' },
+  { name: 'Allocation', step: 'Allocate', brief: 'Propose a response', action: 'Explain what the stock can cover', detail: 'Explains the rule-based regional distribution.', tone: 'allocation' },
+  { name: 'Communication', step: 'Communicate', brief: 'Prepare a draft', action: 'Draft a note for the reviewer', detail: 'Drafts English and Norwegian notes for review.', tone: 'communication' },
+] as const;
 
-function AvailabilityOverview({ medicines, cases, selected, busy, horizon, onHorizon, onSelect, onAssess }: { medicines: Workspace['medicines']; cases: SupplyCase[]; selected: string | null; busy: boolean; horizon: number; onHorizon: (value: number) => void; onSelect: (id: string) => void; onAssess: (id: string) => void }) {
-  const current = medicines.find(item => item.id === selected) ?? medicines[0];
+function AgentWorkflow() {
+  const id = useId();
+  const [selection, dispatch] = useReducer(updateAgentWorkflow, { pinned: null, hovered: null });
+  const active = selection.hovered ?? selection.pinned;
 
-  return <section className="panel availability-panel" aria-labelledby="availability-title">
-    <div className="availability-heading">
-      <div><span className="eyebrow">LONG-RANGE EARLY WARNING</span><h2 id="availability-title">Stock and shortage outlook</h2><p>See recorded stock, projected usage and when assumed deliveries may no longer meet demand relative to the snapshot.</p></div>
-      <span className="pill neutral">Synthetic case data</span>
-    </div>
-    {medicines.length === 0 ? <div className="empty">No synthetic medicine snapshots are available.</div> : <>
-      <div className="availability-content">
-      <div className="availability-list" role="group" aria-label="Medicine stock snapshots">
-        <div className="availability-guide"><strong>Today vs the weeks ahead</strong><p>Stock lasts assumes no more deliveries. Forecast shortage includes planned deliveries and changing demand, so it can be much later.</p></div>
-        <div className="availability-columns" aria-hidden="true"><span>Medicine</span><span>Available now</span><span>Stock lasts</span><span>Forecast shortage</span></div>
-        {medicines.map(item => {
-          const coverDays = item.stock.dailyDemand > 0 ? item.stock.onHand / item.stock.dailyDemand : Number.POSITIVE_INFINITY;
-          const shortage = item.outlook.forecast.find(week => week.netStock <= 0);
-          const risk = shortage && shortage.week <= 8 ? 'high' : shortage ? 'moderate' : 'low';
-          const isSelected = item.id === current?.id;
-          return <button key={item.id} type="button" aria-pressed={isSelected} className={`availability-row${isSelected ? ' selected' : ''}`} onClick={() => onSelect(item.id)}>
-            <span className="medicine-name"><span className="medicine-icon" aria-hidden="true">Rx</span><span><strong>{item.product.name}</strong><small>{item.product.code} · {item.product.strength}</small></span></span>
-            <span className="availability-amount" data-label="Available now"><strong>{item.stock.onHand.toLocaleString('en-GB')} units</strong><small>{item.stock.dailyDemand.toLocaleString('en-GB')} units used each day</small></span>
-            <span className="availability-cover" data-label="Stock lasts"><strong>{Number.isFinite(coverDays) ? `${coverDays.toFixed(1)} days` : 'No current usage'}</strong><small>without deliveries</small></span>
-            <span className="availability-risk" data-label="Forecast shortage"><Badge status={risk} /><small>{shortage ? `In ${shortage.week} weeks` : 'None in 26 weeks'}</small></span>
-          </button>;
-        })}
-        <div className="availability-footnote"><strong>Warning key:</strong> High = forecast shortage within 8 weeks; Moderate = within 9–26 weeks; Low = none within 26 weeks. These are timing categories, not clinical severity or probabilities. Select a medicine for the calculation and charts. All figures are synthetic inventory units, not milligrams, patient counts or prescribing doses.</div>
-        <PortfolioChart medicines={medicines} selected={current?.id ?? null} horizon={horizon} onHorizon={onHorizon} onSelect={onSelect} />
+  useEffect(() => {
+    if (active === null) return;
+    const dismiss = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        dispatch({ type: 'dismiss' });
+      }
+    };
+    window.addEventListener('keydown', dismiss);
+    return () => window.removeEventListener('keydown', dismiss);
+  }, [active]);
+
+  return <section className="panel agent-flow" aria-labelledby={`${id}-title`}>
+    <div className="agent-flow-heading"><h2 id={`${id}-title`}>From signal to decision</h2><span>One coordinated workflow · human oversight</span></div>
+    <p className="agent-flow-hint">Hover to preview each role, or select a step to keep its details open.</p>
+    <div onPointerLeave={() => dispatch({ type: 'leave' })}>
+      <div className="agent-flow-steps">
+        {agentRoles.map((role, index) => <button key={role.name} type="button" className={`agent-flow-step agent-role--${role.tone}`}
+          aria-controls={`${id}-${role.tone}`} aria-expanded={active === index}
+          onPointerEnter={event => { if (event.pointerType !== 'touch') dispatch({ type: 'hover', index }); }}
+          onClick={() => dispatch({ type: 'toggle', index })}>
+          <strong>{role.step}</strong><small>{role.brief}</small>
+        </button>)}
       </div>
-      {current && <StockRunway item={current} horizon={horizon} onHorizon={onHorizon} busy={busy} assessed={cases.some(item => item.product.code === current.id)} onAssess={onAssess} />}
-    </div></>}
-  </section>;
-}
-
-const medicineColours = ['#a3432a', '#356a70', '#725583', '#8b641c', '#355b96', '#4f6c3c'];
-
-function PortfolioChart({ medicines, selected, horizon, onHorizon, onSelect }: { medicines: Workspace['medicines']; selected: string | null; horizon: number; onHorizon: (value: number) => void; onSelect: (id: string) => void }) {
-  const series = medicines.map(item => [item.stock.onHand, ...item.outlook.forecast.slice(0, horizon).map(week => week.netStock)]);
-  const min = Math.min(0, ...series.flat());
-  const max = Math.max(1, ...series.flat());
-  const x = (week: number) => 65 + week / horizon * 790;
-  const y = (units: number) => 28 + (max - units) / (max - min) * 220;
-  return <section className="portfolio-outlook" aria-label="All medicines stock forecast">
-    <div className="portfolio-heading"><div><h3>All medicines: expected stock balance</h3><p>One coloured line per medicine. Click a medicine below or in the stock list for its own details and stock-duration chart.</p></div>
-      <label className="forecast-horizon">Show the next<select value={horizon} onChange={event => onHorizon(Number(event.target.value))}><option value={13}>3 months (13 weeks)</option><option value={26}>6 months (26 weeks)</option></select></label>
+      <div className="agent-flow-details">
+        {agentRoles.map((role, index) => <div key={role.name} id={`${id}-${role.tone}`}
+          className={`agent-flow-detail agent-role--${role.tone}`} hidden={active !== index}>
+          <span className="agent-role-number" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+          <div><strong>{role.action}</strong><p>{role.name} · {role.detail}</p></div>
+        </div>)}
+      </div>
     </div>
-    <svg className="portfolio-chart" viewBox="0 0 900 290" role="img" aria-label={`Projected stock balances for all ${medicines.length} medicines over ${horizon} weeks, including planned deliveries`}>
-      <title>Each coloured line shows one medicine's stock plus planned deliveries minus forecast usage</title>
-      <rect className="forecast-warning-window" x={x(6)} y={28} width={x(8) - x(6)} height={220} />
-      {[min, ...(min < 0 ? [0] : []), max].map((value, index) => <g key={index}><line className="chart-grid" x1={65} x2={855} y1={y(value)} y2={y(value)} /><text className="chart-label" x={57} y={y(value) + 4} textAnchor="end">{Math.round(value).toLocaleString('en-GB')}</text></g>)}
-      <line className="chart-stockout" x1={65} x2={855} y1={y(0)} y2={y(0)} />
-      {medicines.map((item, index) => <polyline key={item.id} fill="none" stroke={medicineColours[index % medicineColours.length]} strokeWidth={item.id === selected ? 4 : 2.5} strokeDasharray={index % 2 ? '9 4' : undefined} strokeLinejoin="round" points={series[index].map((units, week) => `${x(week)},${y(units)}`).join(' ')}><title>{item.product.name}{item.id === selected ? ' (selected)' : ''}</title></polyline>)}
-      {[[0, 'Now'], [6, '6 weeks'], [8, '8 weeks'], [horizon, `${horizon} weeks`]].map(([week, label]) => <text className="chart-label" key={label} x={x(Number(week))} y={274} textAnchor="middle">{label}</text>)}
-    </svg>
-    <div className="medicine-legend" role="group" aria-label="Choose medicine details">{medicines.map((item, index) => <button key={item.id} type="button" aria-pressed={item.id === selected} onClick={() => onSelect(item.id)}><span aria-hidden="true" style={{ background: medicineColours[index % medicineColours.length] }} /><strong>{item.product.name}</strong>{item.id === selected && <small>Selected</small>}</button>)}</div>
-    <p className="runway-note">Vertical axis: inventory units remaining, or unmet units below the red zero line. Amber shading marks weeks 6–8. Quantities differ by medicine; these lines do not compare doses or clinical importance. All lines include planned deliveries, with no uncertainty bands shown here.</p>
+    <p className="agent-flow-boundary">Forecasts, supplier eligibility and allocation are calculated in code. The AI explains results or drafts text; only Sourcing can select supplier tools.</p>
   </section>;
 }
 
-function StockRunway({ item, horizon, onHorizon, busy, assessed, onAssess }: { item: Workspace['medicines'][number]; horizon: number; onHorizon: (value: number) => void; busy: boolean; assessed: boolean; onAssess: (id: string) => void }) {
+function AgentDemo({ workspace, item, busy, sourceBlocked, medicine, onMedicine, scenario, onScenario, onSelectCase, onReview, onRun }: {
+  workspace: Workspace;
+  item?: SupplyCase;
+  busy: boolean;
+  sourceBlocked: boolean;
+  medicine: string;
+  onMedicine: (value: string) => void;
+  scenario: string;
+  onScenario: (value: string) => void;
+  onSelectCase: (item: SupplyCase) => void;
+  onReview: (item: SupplyCase) => void;
+  onRun: () => void;
+}) {
+  const live = workspace.runtime.profile === 'Azure Live';
+  const replay = workspace.runtime.profile === 'Local Development + Replay';
+  const anotherRunning = workspace.cases.some(running);
+  const canRun = !busy && !sourceBlocked && !anotherRunning && (live || replay) && !!medicine && !!scenario;
+  const sortedCases = workspace.cases.filter(candidate => candidate.product.code === medicine)
+    .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
+  return <div className="agent-demo">
+    <AgentWorkflow />
+    <section className="panel agent-results" aria-labelledby="agent-results-title">
+      <div className="agent-results-heading"><div><span className="agent-label">Evidence, not animation</span><h2 id="agent-results-title">Recorded investigation</h2><p>Inspect a saved case to see what was actually recorded.</p></div>
+        {item && <button className="button secondary" type="button" onClick={() => onReview(item)}>Open case review <Icon name="arrow" /></button>}</div>
+      {sortedCases.length > 0 ? <><label htmlFor="agent-case">Saved case</label><select id="agent-case" value={item?.id ?? ''} onChange={event => {
+        const selected = workspace.cases.find(candidate => candidate.id === event.target.value);
+        if (selected) onSelectCase(selected);
+      }}>{sortedCases.map(candidate => <option key={candidate.id} value={candidate.id}>{candidate.product.name} · {readable(candidate.status).toLowerCase()} · {fmt(candidate.updatedAt)}</option>)}</select>
+        {item && <InvestigationTrace item={item} />}</> : <p className="agent-empty">No saved investigations yet. Use the demonstration form below to create a case.</p>}
+    </section>
+    <div className="agent-demo-grid">
+      <section className="panel agent-start" aria-labelledby="agent-start-title">
+        <div className="agent-section-top"><span className="agent-label">Try it yourself</span><span className={`agent-mode ${replay ? 'agent-mode--replay' : ''}`}>{live ? 'Azure OpenAI configured' : replay ? 'Replay - no model calls' : 'Runtime not confirmed'}</span></div>
+        <h2 id="agent-start-title">Run a demonstration</h2>
+        <p>Choose a medicine to create a new synthetic case and start its investigation.</p>
+        <form onSubmit={event => { event.preventDefault(); if (canRun) onRun(); }}>
+          <div className={`agent-start-fields ${workspace.scenarios.length > 1 ? '' : 'agent-start-fields--single'}`}>
+            <div className="agent-start-field">
+              <label htmlFor="agent-medicine">Medicine</label>
+              <select id="agent-medicine" value={medicine} onChange={event => onMedicine(event.target.value)} disabled={busy || sourceBlocked}>
+                {workspace.medicines.map(candidate => <option key={candidate.id} value={candidate.id}>{candidate.product.name} · {candidate.product.strength}</option>)}
+              </select>
+            </div>
+            {workspace.scenarios.length > 1 && <div className="agent-start-field">
+              <label htmlFor="agent-scenario">Case source</label>
+              <select id="agent-scenario" value={scenario} onChange={event => onScenario(event.target.value)} disabled={busy || sourceBlocked}>
+                {workspace.scenarios.map(candidate => <option key={candidate.id} value={candidate.id}>{candidate.name}</option>)}
+              </select>
+            </div>}
+          </div>
+          {workspace.scenarios.length === 1 && <p className="agent-source">Source: {workspace.dataSource?.label ?? workspace.scenarios[0]?.name ?? 'Not available'}</p>}
+          {live && <p className="agent-source">Configured deployment: {workspace.runtime.deployment} · {workspace.runtime.modelVersion} · {workspace.runtime.geography}</p>}
+          <div className="agent-disclosure"><strong>A saved case will be created.</strong> {live ? 'Azure OpenAI calls are metered and may incur charges.' : replay ? 'Replay uses rules and templates, not AI.' : 'The execution profile must be confirmed before a run.'} No orders are placed and no messages are sent.</div>
+          {sourceBlocked && <p className="agent-unavailable">A current, verified dataset is required to start a demonstration.</p>}
+          {anotherRunning && <p className="agent-unavailable" role="status">An investigation is already running. Wait for it to complete before starting another.</p>}
+          <button className="button primary agent-run-button" type="submit" disabled={!canRun}><Icon name="spark" />{busy ? 'Starting investigation…' : 'Run demo investigation'}<Icon name="arrow" /></button>
+        </form>
+      </section>
+    </div>
+  </div>;
+}
+
+function InvestigationTrace({ item }: { item: SupplyCase }) {
+  const state = investigationTraceState(item);
+  if (state === 'running') return <div className="trace-summary" role="status"><strong>Investigation in progress</strong>
+    <p>Per-specialist progress is not reported. Recorded outputs appear after the whole investigation completes.</p></div>;
+  if (state === 'failed') return <div className="trace-summary" role="status"><strong>Investigation failed</strong>
+    <p>{item.error || 'The investigation did not complete.'} Individual calls may have occurred, but no completed specialist trace was retained.</p></div>;
+  if (state === 'not-started') return <div className="trace-summary"><strong>Investigation not completed</strong>
+    <p>This case has no current specialist results. Start its investigation in case review, or create a new demonstration.</p></div>;
+  if (state === 'unrecorded') return <div className="trace-summary"><strong>Specialist trace not recorded</strong>
+    <p>This case does not contain a complete specialist-level execution record. It cannot demonstrate the current model workflow.</p></div>;
+
+  const live = state === 'live';
+  const cost = live ? estimateAiCostNok(item) : null;
+  return <div className="investigation-trace">
+    <div className="trace-summary"><strong>{live ? 'Azure OpenAI specialist run' : 'Rule-based replay'}</strong>
+      <span>{live ? `${item.metrics.modelCalls} model calls · ${item.metrics.toolCalls} supplier-tool calls · ${(item.metrics.inputTokens + item.metrics.outputTokens).toLocaleString('en-GB')} tokens · ${item.metrics.durationMs.toLocaleString('en-GB')} ms` : '0 model calls · 0 supplier-tool calls · 0 tokens'}</span>
+      <p>{live ? 'Outputs, usage and tool names are recorded; hidden reasoning, tool arguments and tool results are not.' : 'Replay uses deterministic rules and templates, not artificial intelligence.'}</p>
+      {live && <div className="trace-cost">
+        <div className="trace-cost-heading"><span>Estimated AI cost</span><strong>{cost === null ? 'Unavailable' : formatAiCostNok(cost)}</strong></div>
+        {cost === null ? <p>A complete, consistent usage record and a known model deployment are needed for an estimate.</p> : <>
+          <p>Recorded model tokens only; rates retrieved {aiCostReference.retrieved}. Assumes uncached input. Not a bill; other Azure services and tax are excluded.</p>
+          <details><summary>How this was estimated</summary>
+            <p>{item.metrics.inputTokens.toLocaleString('en-GB')} input and {item.metrics.outputTokens.toLocaleString('en-GB')} output tokens. Assuming GPT-5.4-mini EU Data Zone pay-as-you-go rates: NOK {aiCostReference.inputPerMillionNok} input and NOK {aiCostReference.outputPerMillionNok} output per million tokens. Discounts, caching and currency changes can affect actual charges. <a href="https://learn.microsoft.com/en-us/rest/api/cost-management/retail-prices/azure-retail-prices" target="_blank" rel="noreferrer">About Azure retail prices</a>.</p>
+          </details>
+        </>}
+      </div>}
+    </div>
+    <div className="trace-specialists">{item.specialists.map(specialist => {
+      const role = agentRoles.find(entry => entry.name === specialist.name);
+      return <article className={`trace-specialist agent-role--${role?.tone ?? 'unknown'}`} key={specialist.name}>
+      <div className="row"><h3>{role?.action ?? specialist.name}</h3><Badge status={specialist.status} /></div>
+      <small>{specialist.name} · {live ? 'AI output' : 'Replay output'}</small>
+      <p>{specialist.summary || 'No output recorded.'}</p>
+      {live && specialist.name === 'Sourcing' && !!specialist.toolsUsed?.length &&
+        <p className="trace-tool-outcome"><strong>Supplier records checked.</strong> Read-only lookups; no supplier was contacted.</p>}
+      <details className="trace-evidence"><summary>Recorded evidence</summary>
+      <dl>
+        <div><dt>Execution</dt><dd>{specialist.executionMode || 'Not recorded'}</dd></div>
+        {specialist.model && <div><dt>Model deployment</dt><dd>{specialist.model}</dd></div>}
+        <div><dt>Observed calls</dt><dd>{specialist.metrics ? `${specialist.metrics.modelCalls} model · ${specialist.metrics.toolCalls} tool` : '0 model · 0 tool'}</dd></div>
+        {specialist.metrics && <div><dt>Usage and duration</dt><dd>{(specialist.metrics.inputTokens + specialist.metrics.outputTokens).toLocaleString('en-GB')} tokens · {specialist.metrics.durationMs.toLocaleString('en-GB')} ms</dd></div>}
+        {!!specialist.toolsUsed?.length && <div><dt>Tools</dt><dd>{specialist.toolsUsed.join(', ')}</dd></div>}
+      </dl>
+      </details>
+    </article>;
+    })}</div>
+  </div>;
+}
+
+function StockRunway({ item, stale, complete, investigation, onExplain, onReview }: { item: Workspace['medicines'][number]; stale: boolean; complete: boolean; investigation?: SupplyCase; onExplain: () => void; onReview?: () => void }) {
+  const [selectedWeek, setSelectedWeek] = useState<number | null>(null);
   const outlook = item.outlook;
-  const future = outlook.forecast.slice(0, horizon);
+  const future = [...outlook.forecast].sort((a, b) => a.week - b.week);
   const shortage = future.find(week => week.netStock <= 0);
-  const stressed = future.find(week => week.stockLow <= 0);
-  const portfolioShortage = outlook.forecast.find(week => week.netStock <= 0);
-  const risk = item.stock.onHand <= 0 || portfolioShortage && portfolioShortage.week <= 3 ? 'high'
-    : portfolioShortage && portfolioShortage.week <= 8 ? 'moderate' : 'low';
-  const coverDays = item.stock.dailyDemand > 0 ? item.stock.onHand / item.stock.dailyDemand : null;
   const nextDelivery = future.find(week => week.plannedReceipts > 0);
   const units = (value: number) => value.toLocaleString('en-GB', { maximumFractionDigits: 0 });
-  const date = (value: string) => new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  const snapshotDays = coverDays !== null ? Math.ceil(coverDays) + 1 : 7;
-  const snapshotStock = Array.from({ length: snapshotDays + 1 }, (_, day) => Math.max(0, item.stock.onHand - item.stock.dailyDemand * day));
+  const date = (value: string) => new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  const canChart = complete && future.every(week => Number.isFinite(week.stockLow) && Number.isFinite(week.stockHigh) &&
+    Number.isFinite(Date.parse(week.weekEnding)));
+  const dates = [outlook.asOf, ...future.map(week => week.weekEnding)];
+  const focus = selectedWeek ?? shortage?.week ?? 0;
+  const focusStock = focus === 0 ? item.stock.onHand : future[focus - 1]?.netStock;
+  const trace = investigation && investigationTraceState(investigation);
+  const prediction = trace === 'live' || trace === 'replay' ? investigation?.specialists.find(s => s.name === 'Prediction') : undefined;
+  const required = Math.ceil(Math.max(0, ...future.map(w => -w.netStock)));
+  const gapStarts = shortage ? Date.parse(shortage.weekEnding) - 7 * 86400000 : 0;
+  const supplier = canChart && !stale && required > 0 && (trace === 'live' || trace === 'replay') ? investigation?.candidates.find(c =>
+    c.eligible && c.availableUnits >= required && c.quote && c.quote.offeredUnitPrice > c.quote.usualUnitPrice &&
+    Date.now() + c.leadDays * 86400000 <= gapStarts) : undefined;
+  const quote = supplier?.quote;
+  const currency = (value: number, code: string) => value.toLocaleString('en-GB', { style: 'currency', currency: code });
 
   return <div className="runway-card" aria-label={`Stock runway for ${item.product.name}`}>
-    <div className="runway-heading"><div><span className="eyebrow">SELECTED MEDICINE</span><h3>{item.product.name}</h3><p>{item.product.code} · {item.product.formulation}</p></div><Badge status={risk} /></div>
-    <dl className="stock-explainer">
-      <div><dt>Recorded on-hand stock</dt><dd>{units(item.stock.onHand)} <small>units at the snapshot</small></dd></div>
-      <div><dt>Daily demand at snapshot</dt><dd>{units(item.stock.dailyDemand)} <small>units requested each day</small></dd></div>
-      <div><dt>Stock lasts without deliveries</dt><dd>{coverDays !== null ? coverDays.toFixed(1) : 'No current usage'} <small>{coverDays !== null ? 'days at current usage' : 'no depletion at this rate'}</small></dd></div>
-      <div><dt>Next planned delivery</dt><dd>{nextDelivery ? units(nextDelivery.plannedReceipts) : 'None'} <small>{nextDelivery ? `units in week ending ${date(nextDelivery.weekEnding)}` : 'in the selected period'}</small></dd></div>
+    <div className="runway-heading"><div><h2>{item.product.name}</h2><p>{item.product.strength} · {item.product.formulation} · {item.product.code}</p></div></div>
+    {stale && <p className="runway-note">Showing the original snapshot, not confirmed current availability.</p>}
+    <dl className="outlook-facts">
+      <div className={item.stock.onHand > 0 ? 'fact-stock' : 'fact-risk'}><dt>Stock at snapshot</dt><dd>{units(item.stock.onHand)} units</dd><small>{date(outlook.asOf)}</small></div>
+      <div className={!canChart || shortage ? 'fact-risk' : 'fact-stock'}><dt>First projected supply gap</dt><dd>{!canChart ? 'Forecast incomplete' : shortage ? date(shortage.weekEnding) : 'None projected'}</dd>
+        <small>{canChart && shortage ? `Week ${shortage.week} ending on this date` : canChart ? 'Within the 26-week forecast' : 'Supply risk cannot be ruled out'}</small></div>
+      <div className="fact-delivery"><dt>Next planned delivery</dt><dd>{nextDelivery ? `${units(nextDelivery.plannedReceipts)} units` : canChart ? 'None shown' : 'Not confirmed'}</dd>
+        {nextDelivery && <small>Week ending {date(nextDelivery.weekEnding)}</small>}</div>
     </dl>
-    <p className="stock-calculation">{coverDays !== null ? `${units(item.stock.onHand)} units in stock ÷ ${units(item.stock.dailyDemand)} units requested each day = ${coverDays.toFixed(1)} days of supply if no deliveries arrive.` : 'With no daily demand, this stock does not deplete at the snapshot rate.'} This is the recorded snapshot, not the receipt-aware forecast below.</p>
-    <h4>Stock-only cover: {item.product.name}</h4>
-    <div className="snapshot-chart"><OutlookChart title={`Daily stock remaining for ${item.product.name}, with no further deliveries`} values={snapshotStock} lower={snapshotStock} upper={snapshotStock} labels={[[0, 'Snapshot'], [snapshotDays, `Day ${snapshotDays}`]]} /></div>
-    <p className="runway-note">{coverDays !== null ? `Recorded stock alone covers about ${coverDays.toFixed(1)} days at the snapshot demand rate. ` : 'Stock remains unchanged at the recorded zero-demand rate. '}This small chart excludes all future deliveries. The weekly forecast below cannot rule out shortages between deliveries.</p>
-    <label className="forecast-horizon">Forecast horizon<select value={horizon} onChange={event => onHorizon(Number(event.target.value))}><option value={13}>3 months (13 weeks)</option><option value={26}>6 months (26 weeks)</option></select></label>
-    <div className="runway-callout"><strong>{shortage ? `Shortfall in week ${shortage.week} from snapshot · week ending ${date(shortage.weekEnding)}` : `No forecast shortfall in this ${horizon}-week projection`}</strong><span>{shortage ? `By that week's end, forecast demand exceeds recorded stock and planned deliveries by about ${units(Math.ceil(-shortage.netStock))} units. ` : 'Planned deliveries are sufficient to meet the central demand forecast at each week end. '}{stressed ? `If demand is higher, the first shortfall could be in week ${stressed.week}. ` : ''}This is a synthetic scenario, not a guaranteed outcome; shortages within a week remain possible.</span></div>
-    <h4>Will stock and deliveries meet demand?</h4>
-    <p className="runway-note">Each week: previous balance + planned deliveries − forecast usage. Above zero: units remaining. At zero: no spare stock. Below zero: units needed but not supplied.</p>
-    <OutlookChart title={`Projected net stock for ${item.product.name}`} values={[item.stock.onHand, ...future.map(week => week.netStock)]}
-      lower={[item.stock.onHand, ...future.map(week => week.stockLow)]} upper={[item.stock.onHand, ...future.map(week => week.stockHigh)]}
-      warningWindow labels={[[0, 'Snapshot'], [6, '6 weeks'], [8, '8 weeks'], [horizon, `${horizon} weeks`]]} />
-    <p className="runway-note">Highlighted: 6–8-week warning window. Below zero = cumulative unmet units, not physical negative stock. Stock shading is a stress envelope, not a probability.</p>
+    <h3>Six-month supply forecast</h3>
+    <p className="outlook-caption">26 weeks from the snapshot. Shading shows demand stress; deliveries are assumed, not guaranteed. No forecast is available for months 7–12.</p>
+    {canChart && <>
+      <OutlookChart title={`Projected stock balance for ${item.product.name}, in units, by week ending`} xLabel="Week ending (snapshot at start)" yLabel="Stock balance (units)" values={[item.stock.onHand, ...future.map(week => week.netStock)]}
+        lower={[item.stock.onHand, ...future.map(week => week.stockLow)]} upper={[item.stock.onHand, ...future.map(week => week.stockHigh)]}
+        stockBalance gap={shortage?.week} focus={focus}
+        deliveries={future.filter(week => week.plannedReceipts > week.demand).map(week => week.week)}
+        labels={[0, 9, 17, 26].map(index => [index, date(dates[index]).replace(/ \d{4}$/, '')])} />
+      <div className="outlook-timeline">
+        <div className="outlook-date-control">
+          <label htmlFor="forecast-date">Inspect a forecast date</label>
+          <input id="forecast-date" type="range" min={0} max={future.length} value={focus} onChange={event => setSelectedWeek(event.target.valueAsNumber)}
+            aria-valuetext={`${date(dates[focus])}: ${units(focusStock)} units ${focus === 0 ? 'recorded' : 'projected'}`} />
+          {(nextDelivery || shortage) && <div className="outlook-jumps">
+            {nextDelivery && <button className="button secondary" type="button" onClick={() => setSelectedWeek(nextDelivery.week)}>Jump to next delivery</button>}
+            {shortage && <button className="button secondary" type="button" onClick={() => setSelectedWeek(shortage.week)}>Jump to first gap</button>}
+          </div>}
+        </div>
+        <output htmlFor="forecast-date"><strong>{date(dates[focus])}</strong>
+          <span>{focus === 0 ? `${units(focusStock)} units recorded` : focusStock < 0 ? `${units(-focusStock)} units unmet` : `${units(focusStock)} units remaining`}</span>
+          {focus > 0 && <small>Expected usage: {units(future[focus - 1].demand)} units · Planned delivery: {units(future[focus - 1].plannedReceipts)} units</small>}
+        </output>
+      </div>
+    </>}
+    <section className="outlook-insight">
+      <h3>{prediction ? trace === 'live' ? 'Recorded AI summary' : 'Recorded Replay summary' : 'What this forecast means'}</h3>
+      <p>{prediction?.summary ?? (!canChart ? 'The forecast is incomplete.' : shortage
+        ? `Stock is projected to run out by the week ending ${date(shortage.weekEnding)}, based on planned deliveries.`
+        : 'No supply gap is projected in the next 26 weeks, based on planned deliveries.')}</p>
+      {supplier && quote && <div className="outlook-approval"><strong>{investigation?.approval?.status === 'approved' ? 'Simulated approval recorded' : 'Manual approval required before ordering'}</strong>
+        <p>{supplierDisplayName(supplier.supplier)} could cover the modelled gap with {units(required)} units at a {supplier.leadDays}-day lead time.
+          Synthetic quote: {currency(quote.offeredUnitPrice, quote.currency)} per unit vs {currency(quote.usualUnitPrice, quote.currency)} usual
+          {' '}({currency((quote.offeredUnitPrice - quote.usualUnitPrice) * required, quote.currency)} extra). No real order is placed.</p>
+        {onReview && <button className="button secondary" type="button" onClick={onReview}>Review proposal</button>}
+      </div>}
+      <button className="button secondary" type="button" onClick={onExplain}><Icon name="spark" />{prediction ? 'See specialist evidence' : 'Investigate this medicine'}</button>
+    </section>
     {item.planning && <details className="forecast-evidence"><summary>Dated supply signals and receipt assumptions</summary>
       <p>{item.planning.mitigationLeadTimeBasis}</p>
       {item.planning.signals.length ? item.planning.signals.map(signal => <div key={signal.id}><strong>{signal.summary}</strong>
@@ -384,12 +560,12 @@ function StockRunway({ item, horizon, onHorizon, busy, assessed, onAssess }: { i
     <details className="forecast-evidence"><summary>Forecast evidence, deliveries and limitations</summary>
       <h4>Units needed each week: history and forecast</h4>
       <p>Left of Now: {outlook.history.length} weeks of recorded generated usage. Right of Now: estimated future usage. A rising line means more units are expected to be needed each week.</p>
-      <OutlookChart title={`Weekly demand history and forecast for ${item.product.name}`} values={[...outlook.history.map(week => week.demand), ...future.map(week => week.demand)]}
+      {canChart && outlook.history.length > 0 && <OutlookChart title={`Weekly demand history and forecast for ${item.product.name}, in units per week`} xLabel="Time relative to snapshot" yLabel="Demand (units per week)" values={[...outlook.history.map(week => week.demand), ...future.map(week => week.demand)]}
         lower={[...outlook.history.map(week => week.demand), ...future.map(week => week.demandLow)]}
         upper={[...outlook.history.map(week => week.demand), ...future.map(week => week.demandHigh)]} split={outlook.history.length - 1}
-        labels={[[0, `${outlook.history.length - 1} weeks ago`], [outlook.history.length - 1, 'Now'], [outlook.history.length - 1 + horizon, `In ${horizon} weeks`]]} />
-      <div className="chart-legend"><span><i className="legend-stock" />History / fitted forecast</span><span>Shading: demand range estimate</span></div>
-      <p>Method: {outlook.method}. Weekly demand change: {outlook.weeklyTrend.toLocaleString('en-GB')} units/week. History window: {date(outlook.history[0].weekEnding)} to {date(outlook.asOf)}.</p>
+        labels={[...(outlook.history.length - 1 >= future.length / 2 ? [[0, 'History'] as [number, string]] : []),
+          [outlook.history.length - 1, 'Snapshot'], [outlook.history.length - 1 + future.length, 'Week 26']]} />}
+      <p>Method: {outlook.method}. Weekly demand change: {outlook.weeklyTrend.toLocaleString('en-GB')} units/week.</p>
       <p>Rolling-origin backtest: lower weighted absolute percentage error is better. Baseline repeats the last observed weekly demand. Each fit uses only observations before its test origin.</p>
       <table><thead><tr><th>Ahead</th><th>Tests</th><th>Fitted error</th><th>Baseline error</th></tr></thead><tbody>{outlook.backtests.map(test => <tr key={test.horizonWeeks}><td>{test.horizonWeeks} weeks</td><td>{test.origins}</td><td>{test.modelWape}%</td><td>{test.baselineWape}%</td></tr>)}</tbody></table>
       <p>{outlook.limitations} This is a small statistical learning demonstrator, not a validated clinical or production forecasting system. New dataset-bound case assessments use this same receipt-aware projection; historical cases keep their original evidence.</p>
@@ -397,69 +573,136 @@ function StockRunway({ item, horizon, onHorizon, busy, assessed, onAssess }: { i
       <h4>Synthetic historical observations</h4><div className="table-scroll"><table><thead><tr><th>Week ending</th><th>Demand</th><th>Receipts</th><th>Supplier lead</th></tr></thead><tbody>{outlook.history.map(week => <tr key={week.weekEnding}><td>{date(week.weekEnding)}</td><td>{week.demand}</td><td>{week.receivedUnits}</td><td>{week.supplierLeadDays}d</td></tr>)}</tbody></table></div>
     </details>
     <p className="runway-note">A new case pins this published outlook and source fingerprint for supplier review. It does not approve an intervention or modify this baseline.</p>
-    <button className="button primary assess-button" type="button" disabled={busy} onClick={() => onAssess(item.id)}>{assessed ? 'Review existing medicine case' : 'Create a risk assessment'}</button>
   </div>;
 }
 
-function OutlookChart({ title, values, lower, upper, labels, split, warningWindow }: { title: string; values: number[]; lower: number[]; upper: number[]; labels: [number, string][]; split?: number; warningWindow?: boolean }) {
+function OutlookChart({ title, xLabel, yLabel, values, lower, upper, labels, split, stockBalance, gap, focus, deliveries }: { title: string; xLabel: string; yLabel: string; values: number[]; lower: number[]; upper: number[]; labels: [number, string][]; split?: number; stockBalance?: boolean; gap?: number; focus?: number; deliveries?: number[] }) {
   const min = Math.min(0, ...lower);
   const max = Math.max(1, ...upper);
-  const x = (index: number) => 54 + index / (values.length - 1) * 528;
+  const x = (index: number) => 76 + index / (values.length - 1) * 488;
   const y = (value: number) => 18 + (max - value) / (max - min) * 175;
   const points = (numbers: number[]) => numbers.map((value, i) => `${x(i)},${y(value)}`).join(' ');
   const band = `${points(upper)} ${lower.map((value, i) => `${x(i)},${y(value)}`).reverse().join(' ')}`;
   const ticks = min < 0 ? [min, 0, max] : [0, max / 2, max];
-  return <svg className="runway-chart" viewBox="0 0 610 230" role="img" aria-label={title}>
+  return <div className="outlook-chart">
+    <span className="outlook-axis-title" aria-hidden="true">{yLabel}</span>
+    <svg className="runway-chart" viewBox="0 0 610 230" role="img" aria-label={stockBalance ? `${title}. Below zero represents unmet demand; shading shows the demand stress range.` : title}>
     <title>{title}</title>
-    {warningWindow && <rect className="forecast-warning-window" x={x(6)} y={18} width={x(8) - x(6)} height={175} />}
-    {ticks.map((tick, i) => <g key={i}><line className="chart-grid" x1={54} x2={582} y1={y(tick)} y2={y(tick)} /><text className="chart-label" x={48} y={y(tick) + 4} textAnchor="end">{Math.round(tick).toLocaleString('en-GB')}</text></g>)}
+    {ticks.map((tick, i) => <g key={i}><line className="chart-grid" x1={x(0)} x2={x(values.length - 1)} y1={y(tick)} y2={y(tick)} />
+      <line className="outlook-axis" x1={x(0) - 5} x2={x(0)} y1={y(tick)} y2={y(tick)} />
+      <text className="chart-label" x={x(0) - 9} y={y(tick) + 4} textAnchor="end">{Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 }).format(tick)}</text></g>)}
     <polygon className="forecast-band" points={band} />
-    <line className={warningWindow ? 'chart-stockout' : 'chart-grid'} x1={54} x2={582} y1={y(0)} y2={y(0)} />
+    <line className={stockBalance ? 'chart-stockout' : 'chart-grid'} x1={x(0)} x2={x(values.length - 1)} y1={y(0)} y2={y(0)} />
     {split !== undefined && <line className="chart-grid" x1={x(split)} x2={x(split)} y1={18} y2={193} />}
     <polyline className="chart-line" points={points(values)} />
-    {labels.map(([index, text]) => <text key={text} className="chart-label" x={x(index)} y={219} textAnchor="middle">{text}</text>)}
-  </svg>;
+    {deliveries?.map(week => <g key={week} className="chart-delivery" transform={`translate(${x(week)},${y(values[week])})`}>
+      <circle r={6} /><path d="M-3 0H3 M0 -3V3" />
+    </g>)}
+    {gap !== undefined && <g className="chart-gap"><line x1={x(gap)} x2={x(gap)} y1={18} y2={193} /><circle cx={x(gap)} cy={y(values[gap])} r={5} /></g>}
+    {focus !== undefined && <circle className="chart-focus" cx={x(focus)} cy={y(values[focus])} r={7} />}
+    <path className="outlook-axis" d={`M${x(0)} 18V193H${x(values.length - 1)}`} />
+    {labels.map(([index, text]) => <g key={index}><line className="outlook-axis" x1={x(index)} x2={x(index)} y1={193} y2={199} />
+      <text className="chart-label" x={x(index)} y={221} textAnchor={index === 0 ? 'start' : index === values.length - 1 ? 'end' : 'middle'}>{text}</text></g>)}
+    </svg>
+    <span className="outlook-axis-title outlook-axis-title--time" aria-hidden="true">{xLabel}</span>
+  </div>;
 }
 
-function CaseWorkspace({ item, busy, note, setNote, act, datasetReleaseId }: { item: SupplyCase; busy: boolean; note: string; setNote: (value: string) => void; act: (operation: () => Promise<unknown>) => Promise<void>; datasetReleaseId?: string | null }) {
-  const [detailTab, setDetailTab] = useState<'findings' | 'drafts'>('findings');
+function CaseWorkspace({ item, busy, sourceBlocked, note, setNote, act, datasetReleaseId }: { item: SupplyCase; busy: boolean; sourceBlocked: boolean; note: string; setNote: (value: string) => void; act: (operation: () => Promise<unknown>) => Promise<void>; datasetReleaseId?: string | null }) {
+  const [detailTab, setDetailTab] = useState<'findings' | 'trace' | 'drafts'>('findings');
   const isRunning = running(item);
-  const approved = item.approval?.status.toLowerCase() === 'approved';
   const age = Date.now() - Date.parse(item.stock.observedAt);
-  const staleEvidence = !Number.isFinite(age) || age < -300000 ||
-    (item.scenario !== 'fabric-scenario' && age > 86400000);
-  const canInvestigate = !staleEvidence && /^(open|failed)$/i.test(item.status);
-  const canReview = !staleEvidence && !!item.proposal && item.status === 'awaitingApproval' && item.approval?.status === 'pending' && !item.receipt;
+  const invalidEvidenceTime = !Number.isFinite(age) || age < -300000;
+  const needsReassessment = item.status === 'awaitingApproval' && item.approval?.status === 'pending' &&
+    item.approval.requiresReassessment && !!item.proposal;
+  const canInvestigate = !invalidEvidenceTime && (/^(open|failed)$/i.test(item.status) || needsReassessment);
+  const canReview = !invalidEvidenceTime && !!item.proposal && item.status === 'awaitingApproval' && item.approval?.status === 'pending' &&
+    !item.approval.requiresReassessment && !item.receipt;
+  const supplierEvidenceIsHistorical = sourceBlocked || !canReview ||
+    (item.scenario === 'fabric-scenario' && !!datasetReleaseId &&
+      !item.evidence.some(e => e.source.startsWith(`Generated Fabric dataset ${datasetReleaseId};`)));
+  const pendingReview = item.status === 'awaitingApproval' && item.approval?.status === 'pending';
+  const expiredReview = item.status === 'expired' && item.approval?.status === 'expired';
+  const aiHandled = item.status === 'aiHandled';
+  const autoHandling = [...item.activity].reverse().find(activity => activity.kind === 'aiHandled');
+  const showReviewReason = pendingReview || expiredReview;
+  const reviewSummary = approvalSummary(item, expiredReview);
   return <>
     <section className="panel detail-header">
       <div className="row"><span className="eyebrow">SOURCE-BOUND CASE {item.id.slice(0, 8).toUpperCase()}</span><Badge status={item.status} /></div>
       <h2>{item.title}</h2><p>{item.product.name} · {item.product.strength} · {item.product.formulation} · {item.product.route}</p>
       <div className="stock-strip"><div><small>On hand</small><strong>{item.stock.onHand.toLocaleString('en-GB')} <em>units</em></strong></div><div><small>Daily demand</small><strong>{item.stock.dailyDemand} <em>units</em></strong></div><div><small>Stock cover</small><strong>{item.stock.daysCover.toFixed(1)} <em>days</em></strong></div></div>
-      <div className="row"><span className="muted">Stock information updated {fmt(item.stock.observedAt)}</span><button className="button primary" disabled={busy || !canInvestigate || !!item.receipt} onClick={() => void act(() => investigate(item))}>{isRunning ? 'Checking supply risk…' : 'Check shortage risk'}</button></div>
+      {(/^(open|failed)$/i.test(item.status) || isRunning || needsReassessment) && !item.receipt && <button className="button primary" disabled={busy || !canInvestigate} onClick={() => void act(() => investigate(item))}>{isRunning ? 'Checking supply risk…' : needsReassessment ? 'Reassess using existing evidence' : 'Check shortage risk'}</button>}
       {item.error && <div className="error" role="alert">{item.error}</div>}
-      {staleEvidence && !item.receipt && <p className="callout">This case's stock evidence is stale. Refresh its evidence and reassess before a new investigation or decision. Existing findings are historical.</p>}
+      {invalidEvidenceTime && !item.receipt && <p className="callout">This case's stock evidence has an invalid timestamp. Check the source before proceeding.</p>}
     </section>
-    <section className="panel">
-      <div className="detail-tabs" role="group" aria-label="Case detail view">{(['findings', 'drafts'] as const).map(id => <button key={id} aria-pressed={detailTab === id} className={detailTab === id ? 'active' : ''} onClick={() => setDetailTab(id)}>{id === 'findings' ? 'Recommendation details' : 'Message drafts'}</button>)}</div>
+    <section className="panel approval-panel"><div className="panel-header"><h2>{aiHandled ? 'AI assessment' : 'Review recommendation'}</h2><Badge status={aiHandled ? 'aiHandled' : item.approval?.status ?? 'No proposal'} /></div>
+      {aiHandled ? <div className="approval-reason"><strong>AI approved</strong>
+          <p>{item.proposal?.summary}</p>
+          <p>{autoHandling?.message ?? 'The investigation was completed without a simulated or external action.'}</p>
+        </div> : item.proposal ? <><div className={showReviewReason ? 'approval-reason approval-reason-pending' : 'approval-reason'}>
+          <strong>{pendingReview ? 'Why approval is required' : expiredReview ? 'Why approval was required' : 'Recommendation summary'}</strong>
+          {showReviewReason && reviewSummary.trigger && <strong className="approval-reason-trigger">{reviewSummary.trigger}</strong>}
+          <p>{showReviewReason ? reviewSummary.reason : item.proposal.summary}</p>
+          {showReviewReason && reviewSummary.context.length > 0 && <p>{reviewSummary.context.join(' ')}</p>}
+          {expiredReview && <p>This recommendation has expired. Refresh the case evidence and reassess before making a decision.</p>}
+          {item.approval?.requiresReassessment && <p>This case was reopened. Reassess using the existing evidence before recording a decision.</p>}
+        </div>{pendingReview && <div className="proposal-meta"><span>No approval deadline</span></div>}
+        {showReviewReason && reviewSummary.detail && <details className="proposal-summary"><summary>View full proposal summary</summary><p>{reviewSummary.detail}</p></details>}
+        {showReviewReason && <a className="review-details-link" href="#case-details" onClick={() => setDetailTab('findings')}>See supplier comparison and case details</a>}
+        <label htmlFor="review-note">Decision note</label><textarea id="review-note" value={note} onChange={event => setNote(event.target.value)} placeholder="Add a short note before recording your decision." maxLength={500} disabled={busy || !canReview} />
+        <div className="action-row"><button className="button primary" disabled={busy || !canReview || !note.trim()} onClick={() => void act(() => decide(item, 'approve', note))}>Approve recommendation</button><button className="button secondary danger-text" disabled={busy || !canReview || !note.trim()} onClick={() => void act(() => decide(item, 'reject', note))}>Do not approve</button></div>
+        {expiredReview && <button className="button secondary" disabled={busy} onClick={() => void act(() => reopenReview(item))}>Return to human review</button>}
+        {item.approval?.by && item.approval.at && <p className="muted">Decision by {item.approval.by} · {fmt(item.approval.at)} · {item.approval.note}</p>}
+      </> : <p className="muted">{item.status === 'escalated' ? 'No eligible supplier was found. Human review is required.' : 'Run an investigation first. A reviewer cannot approve a missing proposal.'}</p>}
+      {item.receipt && <div className="receipt"><strong>✓ Simulated execution receipt</strong><code>{item.receipt.id}</code><span>{fmt(item.receipt.at)} · No real stock movement or external communication.</span></div>}
+      <details><summary>Refresh case evidence</summary><p>This loads the configured source's current facts and removes the previous recommendation so it can be reviewed again. The dataset itself is not changed.</p><button className="button secondary" disabled={busy || isRunning || !!item.receipt || item.status === 'superseded'} onClick={() => void act(() => invalidate(item, datasetReleaseId))}>Refresh from current dataset</button></details>
+    </section>
+    <section id="case-details" className="panel">
+      <div className="detail-tabs" role="group" aria-label="Case detail view">{(['findings', 'trace', 'drafts'] as const).map(id => <button key={id} aria-pressed={detailTab === id} className={detailTab === id ? 'active' : ''} onClick={() => setDetailTab(id)}>{id === 'findings' ? 'Recommendation details' : id === 'trace' ? 'Investigation trace' : 'Message drafts'}</button>)}</div>
       {detailTab === 'findings' && <div className="findings">
         <div className="findings-metrics"><div><span>Shortage outlook</span><strong>{item.forecast?.risk ?? 'Not assessed'}</strong><small>{item.forecast ? item.forecast.daysUntilStockout === null ? 'No shortfall in the published horizon' : `Projected shortfall: ${item.forecast.daysUntilStockout.toFixed(0)} days. ${item.forecast.method}` : 'Run an assessment for a recommendation'}</small></div><div><span>Priority</span><strong>{item.criticality?.level ?? 'Not assessed'}</strong><small>Operational prioritisation only; not a clinical decision.</small></div></div>
         {item.criticality && <ul className="factors">{item.criticality.factors.map(factor => <li key={factor}>{factor}</li>)}</ul>}
-        <h3>Possible supply alternatives</h3>{item.candidates.length === 0 ? <p className="muted">No alternatives checked yet.</p> : <div className="table-scroll"><table><thead><tr><th>Supplier / product</th><th>Compatibility</th><th>Supply</th><th>Decision</th></tr></thead><tbody>{item.candidates.map(candidate => <tr key={candidate.id}><td><strong>{candidate.supplier}</strong><small>{candidate.productCode}</small></td><td>{candidate.strength}<small>{candidate.formulation} · {candidate.route}</small></td><td>{candidate.availableUnits} units<small>{candidate.leadDays} day lead · {fmt(candidate.observedAt)}</small></td><td><Badge status={candidate.eligible ? 'Eligible' : 'Rejected'} /><small>{candidate.reason}</small></td></tr>)}</tbody></table></div>}
+        <h3>Supplier evaluation</h3>
+        <SupplierScorecard key={`${item.id}:${item.version}`} item={item} historical={supplierEvidenceIsHistorical} />
         <h3>Suggested regional distribution</h3>{item.allocation.length === 0 ? <p className="muted">No distribution has been suggested yet.</p> : <div className="allocations">{item.allocation.map(row => <div key={row.region}><div className="row"><strong>{row.region}</strong><span>{row.allocated} / {row.demand} units</span></div><div className="bar"><span style={{ width: `${row.demand > 0 ? Math.min(100, row.allocated / row.demand * 100) : 0}%` }} /></div></div>)}</div>}
         <h3>Captured evidence</h3><EvidenceList item={item} />
       </div>}
-      {detailTab === 'drafts' && (item.communication ? <div className="draft-grid"><article><div className="row"><h3>English</h3><Badge status="Draft" /></div><p>{item.communication.english}</p></article><article><div className="row"><h3>Norsk</h3><Badge status="Draft" /></div><p lang="nb">{item.communication.norwegian}</p></article><div className="callout">Not sent. Requires clinical and communications review. Professional translation has not been validated.</div></div> : <p className="empty">No communication generated. Nothing has been sent.</p>)}
-    </section>
-    <section className="panel approval-panel"><div className="panel-header"><h2>Review recommendation</h2><Badge status={item.approval?.status ?? 'No proposal'} /></div>
-      {item.proposal ? <><p>{item.proposal.summary}</p><div className="proposal-meta"><span>Review by {fmt(item.proposal.expiresAt)}</span></div>
-        <label htmlFor="review-note">Decision note</label><textarea id="review-note" value={note} onChange={event => setNote(event.target.value)} placeholder="Add a short note before recording your decision." maxLength={500} disabled={busy || !canReview} />
-        <div className="action-row"><button className="button primary" disabled={busy || !canReview || !note.trim()} onClick={() => void act(() => decide(item, 'approve', note))}>Approve recommendation (demo)</button><button className="button secondary danger-text" disabled={busy || !canReview || !note.trim()} onClick={() => void act(() => decide(item, 'reject', note))}>Do not approve</button><button className="button secondary" disabled={busy || staleEvidence || !approved || !!item.receipt || isRunning} onClick={() => void act(() => execute(item))}>Record simulated action</button></div>
-        {item.approval?.by && item.approval.at && <p className="muted">Decision by {item.approval.by} · {fmt(item.approval.at)} · {item.approval.note}</p>}
-      </> : <p className="muted">Run an investigation first. A reviewer cannot approve a missing proposal.</p>}
-      {item.receipt && <div className="receipt"><strong>✓ Simulated execution receipt</strong><code>{item.receipt.id}</code><span>{fmt(item.receipt.at)} · No real stock movement or external communication.</span></div>}
-      <details><summary>Refresh case evidence</summary><p>This loads the configured source's current facts and removes the previous recommendation so it can be reviewed again. The dataset itself is not changed.</p><button className="button secondary" disabled={busy || isRunning || !!item.receipt} onClick={() => void act(() => invalidate(item, datasetReleaseId))}>Refresh from current dataset</button></details>
+      {detailTab === 'trace' && <InvestigationTrace item={item} />}
+      {detailTab === 'drafts' && (item.communication ? <div className="draft-grid"><DraftCard key={`${item.id}:${item.version}:en`} language="English" text={item.communication.english} /><DraftCard key={`${item.id}:${item.version}:nb`} language="Norsk" text={item.communication.norwegian} lang="nb" /><div className="callout">Not sent. Requires clinical and communications review. Professional translation has not been validated.</div></div> : <p className="empty">No communication generated. Nothing has been sent.</p>)}
     </section>
   </>;
+}
+
+function DraftCard({ language, text, lang }: { language: string; text: string; lang?: string }) {
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'unavailable' | 'blocked'>('idle');
+
+  useEffect(() => {
+    if (copyState !== 'copied') return;
+    const timer = window.setTimeout(() => setCopyState('idle'), 3000);
+    return () => window.clearTimeout(timer);
+  }, [copyState]);
+
+  async function copy() {
+    setCopyState('idle');
+    try {
+      if (!navigator.clipboard?.writeText) {
+        setCopyState('unavailable');
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      setCopyState('copied');
+    } catch {
+      setCopyState('blocked');
+    }
+  }
+
+  return <article>
+    <div className="row draft-heading"><h3>{language}</h3><div className="draft-actions"><Badge status="Draft" /><button type="button" className="button secondary" aria-label={`Copy ${language} draft to clipboard`} disabled={!text.trim()} onClick={() => void copy()}><Icon name={copyState === 'copied' ? 'check' : 'copy'} />{copyState === 'copied' ? 'Copied' : 'Copy'}</button></div></div>
+    <span className="sr-only" role="status">{copyState === 'copied' ? `${language} draft copied to clipboard.` : ''}</span>
+    {(copyState === 'unavailable' || copyState === 'blocked') && <small className="draft-copy-error" role="alert">{copyState === 'unavailable' ? 'Clipboard access is unavailable.' : 'The browser blocked clipboard access.'} Select the draft text and copy it manually.</small>}
+    <p lang={lang}>{text}</p>
+  </article>;
 }
 
 function Badge({ status }: { status: string }) { return <span className={`pill ${statusTone(status)}`}>{readable(status)}</span>; }

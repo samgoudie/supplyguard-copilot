@@ -1,0 +1,65 @@
+.home-overview { padding: 18px 0 8px; }
+.home-eyebrow { display: block; color: var(--accent); font-size: 11px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+.home-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.home-metric { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-height: 188px; padding: 22px; text-align: left; color: var(--ink); background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--metric-tone); border-radius: 12px; overflow: hidden; }
+.home-metric--forecast { --metric-tone: var(--amber); --metric-tone-bg: var(--amber-soft); }
+.home-metric--critical { --metric-tone: var(--danger); --metric-tone-bg: var(--danger-soft); }
+.home-metric--clear { --metric-tone: var(--success); --metric-tone-bg: var(--success-soft); }
+.home-metric--unavailable { --metric-tone: var(--blue); --metric-tone-bg: var(--blue-soft); }
+.home-metric:hover { background: var(--surface-soft); }
+.home-metric > span { padding: 5px 8px; color: var(--metric-tone); background: var(--metric-tone-bg); border-radius: 6px; font-size: 13px; font-weight: 650; }
+.home-metric-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(135px, 1fr); align-items: end; gap: 8px; width: 100%; margin-top: 14px; }
+.home-metric-stat strong, .home-metric-stat small { display: block; }
+.home-metric-stat strong { color: var(--metric-tone); font-size: 44px; line-height: 1.15; letter-spacing: -2px; font-variant-numeric: tabular-nums; }
+.home-metric-stat small { margin-top: 2px; color: var(--muted); font-size: 13px; }
+.home-metric-chart { min-width: 0; color: var(--metric-tone); }
+.home-metric-chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.home-metric-chart text { fill: var(--muted); font-size: 9px; }
+.home-chart-axis { fill: none; stroke: var(--border); stroke-width: 1; }
+.home-chart-line { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.home-chart-labels { display: flex; justify-content: space-between; gap: 4px; color: var(--muted); font-size: 10px; line-height: 1.2; }
+.home-chart-labels span:last-child { text-align: right; }
+.home-metric > b { margin-top: auto; padding-top: 16px; color: var(--accent); font-size: 13px; }
+.home-metric b span { margin-left: 5px; }
+.home-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+.home-attention { grid-column: span 2; }
+.home-panel { padding: 24px; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.home-panel h2 { margin-top: 4px; font-size: 20px; }
+.home-panel > p { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.home-panel-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.home-link { min-height: 44px; padding: 8px 0; color: var(--accent); background: none; border: 0; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.home-link:hover { text-decoration: underline; }
+.home-priorities { margin-top: 16px; border-top: 1px solid var(--border); }
+.home-priority { display: grid; grid-template-columns: 10px minmax(0, 1fr) minmax(110px, .75fr) 24px; gap: 12px; align-items: center; width: 100%; padding: 15px 4px; text-align: left; color: var(--ink); background: transparent; border: 0; border-bottom: 1px solid var(--border); }
+.home-priority:hover { background: var(--surface-soft); }
+.home-priority-marker { width: 9px; height: 9px; border-radius: 50%; background: var(--amber); }
+.home-priority-marker--shortage { background: var(--danger); }
+.home-priority--sooner .home-priority-marker { background: var(--danger); }
+.home-priority-marker--unknown { background: var(--blue); }
+.home-priority-name strong, .home-priority-name small, .home-priority-status strong, .home-priority-status small { display: block; }
+.home-priority strong { font-size: 13px; }
+.home-priority small { margin-top: 3px; color: var(--muted); font-size: 12px; }
+.home-priority-status strong { width: fit-content; padding: 4px 7px; color: var(--amber); background: var(--amber-soft); border-radius: 6px; }
+.home-priority--shortage .home-priority-status strong, .home-priority--sooner .home-priority-status strong { color: var(--danger); background: var(--danger-soft); }
+.home-priority--unknown .home-priority-status strong { color: var(--blue); background: var(--blue-soft); }
+.home-arrow { font-size: 20px; color: var(--accent); }
+.home-empty, .home-evidence { padding: 16px 0; }
+.home-timeline-bars { display: grid; gap: 18px; margin-top: 28px; }
+.home-timeline-row { display: grid; grid-template-columns: 90px minmax(0, 1fr) 28px; gap: 5px 10px; align-items: center; font-size: 13px; }
+.home-timeline-row strong { text-align: right; font-size: 18px; font-variant-numeric: tabular-nums; }
+.home-timeline-row > small { grid-column: 3; text-align: right; color: var(--muted); font-size: 10px; }
+.home-timeline-row span small { display: block; color: var(--muted); font-size: 11px; }
+.home-bar { height: 9px; background: var(--surface-soft); border-radius: 20px; overflow: hidden; }
+.home-bar > div { height: 100%; background: var(--timeline-middle); border-radius: inherit; }
+.home-timeline-row:first-child .home-bar > div { background: var(--timeline-sooner); }
+.home-timeline-row:nth-child(2) .home-bar > div { background: var(--timeline-middle); }
+.home-timeline .home-timeline-note { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--border); font-size: 12px; }
+@media (max-width: 900px) { .home-grid { grid-template-columns: 1fr; } .home-attention { grid-column: auto; } }
+@media (min-width: 651px) and (max-width: 1100px) { .home-metric-content { grid-template-columns: 1fr; } .home-metric-chart { max-width: 220px; width: 100%; } }
+@media (max-width: 650px) {
+  .home-metrics { grid-template-columns: 1fr; }
+  .home-metric { min-height: 140px; }
+  .home-priority { grid-template-columns: 10px minmax(0, 1fr) 24px; }
+  .home-priority-status { grid-column: 2; }
+  .home-arrow { grid-column: 3; grid-row: 1 / span 2; }
+}

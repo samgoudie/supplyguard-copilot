@@ -7,7 +7,7 @@ namespace SupplyGuard.Api.Infrastructure;
 public static class ScenarioEndpoints
 {
     public static void MapScenarioPlanning(this WebApplication app, Func<HttpContext, bool> validMutation,
-        Func<ClaimsPrincipal, IConfiguration, bool> isFunctionCaller)
+        Func<ClaimsPrincipal, IConfiguration, string?> getFunctionBackend)
     {
         app.MapGet("/api/scenario-runs/configuration", (ScenarioRunner runner) => Results.Ok(runner.Configuration)).RequireAuthorization();
         app.MapPost("/api/scenario-runs/preflight", (HttpContext http, ScenarioRunner runner, CancellationToken ct) =>
@@ -47,8 +47,8 @@ public static class ScenarioEndpoints
             })).RequireAuthorization();
         app.MapPost("/internal/scenario-runs/{id}/advance", (string id, HttpContext http, ScenarioRunner runner,
             IConfiguration config, CancellationToken ct) =>
-            Handle(async () => !isFunctionCaller(http.User, config) ? Results.Forbid() :
-                Results.Ok(new { status = await runner.AdvanceAsync(id, ct) })))
+            Handle(async () => getFunctionBackend(http.User, config) is not { } backend ? Results.Forbid() :
+                Results.Ok(new { status = await runner.AdvanceAsync(id, backend, ct) })))
             .RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = "FunctionBearer" });
 
         async Task<IResult> Handle(Func<Task<IResult>> action)

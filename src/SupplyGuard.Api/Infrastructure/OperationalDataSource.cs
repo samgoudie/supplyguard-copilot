@@ -15,7 +15,10 @@ public sealed record OperationalSnapshot(IReadOnlyList<MedicineAvailabilityInfo>
     public SourceRelease CreateSource(string scenario, string medicineId, DateTimeOffset now)
     {
         if (ReadOnly) throw new InvalidOperationException("Historical snapshots cannot create actionable case evidence.");
-        return Dataset is not null ? Dataset.CreateSource(medicineId, now)
+        return Dataset is not null
+            ? scenario == FabricScenarioData.PriceShockScenarioId
+                ? Dataset.CreatePriceShockSource(medicineId, now)
+                : Dataset.CreateSource(medicineId, now)
             : SyntheticSourceGenerator.Create(scenario, now, medicineId);
     }
 
@@ -24,7 +27,8 @@ public sealed record OperationalSnapshot(IReadOnlyList<MedicineAvailabilityInfo>
         if (!historical) data.EnsureCurrent(now);
         return new(data.Release.Medicines.Select(x => new MedicineAvailabilityInfo(
                 x.Id, x.Product, x.Stock, x.Outlook, x.Planning)).ToArray(),
-            [FabricScenarioData.Scenario], historical ? data.HistoricalSource(now) : data.Source, data, historical);
+            [FabricScenarioData.Scenario, FabricScenarioData.PriceShockScenario],
+            historical ? data.HistoricalSource(now) : data.Source, data, historical);
     }
 }
 

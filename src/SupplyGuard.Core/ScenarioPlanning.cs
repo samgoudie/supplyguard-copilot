@@ -34,7 +34,7 @@ public sealed record ScenarioRun(string Id, string Owner, ScenarioParameters Par
     DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, DateTimeOffset Deadline, DateTimeOffset BaselineObservedAt,
     string Status = "queued", string? JobId = null, bool OwnsCapacity = false,
     bool CancelRequested = false, string? Error = null, string? Outcome = null,
-    string? ResultSha256 = null, DateTimeOffset? NextPollAt = null)
+    string? ResultSha256 = null, DateTimeOffset? NextPollAt = null, string? WorkflowBackend = null)
 {
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     public bool Terminal => Status is "completed" or "failed" or "cancelled";

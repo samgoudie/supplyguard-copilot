@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authentication.OpenIdConnect;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.Identity.Web;
 using Microsoft.Identity.Client;
@@ -330,7 +332,7 @@ app.MapGet("/api/workspace/history", (HttpContext http, ICaseStore store, IConfi
     IOperationalDataSource operationalData, CancellationToken ct) =>
     ReadWorkspace(http, store, config, operationalData, ct, true)).RequireAuthorization();
 
-app.MapScenarioPlanning(ValidMutation, IsFunctionCaller);
+app.MapScenarioPlanning(ValidMutation, WorkflowBackendRouting.GetFunctionBackend);
 app.MapSupplyNews(ValidMutation);
 
 static bool ChatServiceUnavailable(Exception ex) => ex is HttpRequestException or
@@ -475,6 +477,9 @@ app.MapPost("/api/cases", async (CreateCaseRequest request, HttpContext http, IC
         var medicineId = request.MedicineId ?? snapshot.Medicines[0].Id;
         if (!snapshot.Medicines.Any(x => x.Id == medicineId))
             return Results.BadRequest(new { error = "Choose a medicine in the current dataset." });
+        if ((await store.ListAsync(ct)).Any(c => SupplyRules.IsCurrentCase(c) &&
+            string.Equals(c.Product.Code, medicineId, StringComparison.OrdinalIgnoreCase)))
+            return Results.Conflict(new { error = "A current case already exists for this medicine." });
         source = snapshot.CreateSource(request.Scenario, medicineId, now);
         await sources.PublishAsync(source, ct);
         await evidence.StoreReleaseAsync(source, ct);
@@ -485,9 +490,10 @@ app.MapPost("/api/cases", async (CreateCaseRequest request, HttpContext http, IC
         return Results.Problem("Operational source publication failed; no case was created and no fallback was used.",
             statusCode: StatusCodes.Status503ServiceUnavailable);
     }
+    var selectedScenario = snapshot.Scenarios.Single(s => s.Id == request.Scenario);
     var item = new SupplyCase(
-        Guid.NewGuid().ToString("N"), $"{snapshot.Scenarios.Single(s => s.Id == request.Scenario).Name}: {source.Product.Name}",
-        source.Product, request.Scenario, "open", 1, now, now, source.Stock,
+        Guid.NewGuid().ToString("N"), $"{selectedScenario.Name}: {source.Product.Name}",
+        source.Product, source.Scenario, "open", 1, now, now, source.Stock,
         new[]
         {
             new SpecialistInfo("Prediction", "queued", "Waiting for investigation."),
@@ -498,8 +504,27 @@ app.MapPost("/api/cases", async (CreateCaseRequest request, HttpContext http, IC
         }, null, null, [], [], null, null, new ApprovalInfo("notRequested", null, null, null), null,
         source.Evidence, [new ActivityInfo(now, snapshot.Source.Label, "created", "Generated source release persisted with immutable provenance; no patient data.")],
         new MetricsInfo(0, 0, 0, 0, 0), null);
-    if (!await store.InsertAsync(item, ct)) return Results.Conflict(new { error = "Could not create case." });
+    if (!await store.InsertAsync(item, ct)) return Results.Conflict(new { error = "A current case already exists for this medicine." });
     return Results.Ok(item);
+}).RequireAuthorization();
+
+app.MapPost("/api/cases/{id}/supersede", async (string id, SupersedeCaseRequest request, HttpContext http,
+    ICaseStore store, CancellationToken ct) =>
+{
+    if (!ValidMutation(http)) return Results.BadRequest(new { error = "Expected same-origin JSON and X-SupplyGuard-Request: 1." });
+    if (string.IsNullOrWhiteSpace(request.RetainedCaseId) || id == request.RetainedCaseId)
+        return Results.BadRequest(new { error = "Choose a different current case to retain." });
+    try
+    {
+        var actor = http.User.FindFirstValue(ClaimTypes.Name) ?? "authorised user";
+        return await store.SupersedeAsync(id, request.Version, request.RetainedCaseId, request.RetainedVersion, actor, ct)
+            ? Results.Ok(new { id, status = "superseded" })
+            : Results.Conflict(new { error = "A case changed or no longer exists; review the cases before retrying." });
+    }
+    catch (InvalidOperationException ex)
+    {
+        return Results.Conflict(new { error = ex.Message });
+    }
 }).RequireAuthorization();
 
 app.MapPost("/api/cases/{id}/investigate", async (string id, VersionRequest request, HttpContext http, ICaseStore store,
@@ -509,17 +534,22 @@ app.MapPost("/api/cases/{id}/investigate", async (string id, VersionRequest requ
     var item = await store.GetAsync(id, ct);
     if (item is null) return Results.NotFound();
     if (item.Version != request.Version) return Results.Conflict(new { error = "Case version changed.", current = item });
-    if (item.Status is not ("open" or "failed")) return Results.Conflict(new { error = "Case is not ready for investigation.", current = item });
-    if (!CurrentCaseEvidence(item)) return Results.Conflict(new { error = "Case stock evidence is stale. Refresh its evidence before investigating." });
+    if (!SupplyRules.CanStartInvestigation(item)) return Results.Conflict(new { error = "Case is not ready for investigation.", current = item });
+    if (!CurrentCaseEvidence(item)) return Results.Conflict(new { error = "Case stock evidence has an invalid future timestamp." });
+    var reassessment = item.Approval?.RequiresReassessment == true;
     var next = item with
     {
         Status = "investigating", Version = item.Version + 1, UpdatedAt = DateTimeOffset.UtcNow, Error = null,
-        Specialists = item.Specialists.Select(s => s with { Status = "running" }).ToArray(),
-        Activity = item.Activity.Append(new ActivityInfo(DateTimeOffset.UtcNow, "Workflow", "started", "Bounded investigation started.")).ToArray()
+        Specialists = item.Specialists.Select(s => new SpecialistInfo(s.Name, "notReported",
+            "Per-specialist progress is not reported until the investigation completes.", "Not recorded")).ToArray(),
+        Metrics = new MetricsInfo(0, 0, 0, 0, 0),
+        Activity = item.Activity.Append(new ActivityInfo(DateTimeOffset.UtcNow, "Workflow", "started",
+            reassessment ? "Reassessment started using the existing evidence." : "Bounded investigation started.")).ToArray()
     };
     var isReplay = builder.Environment.IsDevelopment() && profile == "Replay";
+    var backend = isReplay ? WorkflowBackendRouting.Legacy : WorkflowBackendRouting.SelectNewBackend(builder.Configuration);
     if (!await store.ReplaceAsync(next, item.Version, ct,
-            isReplay ? null : new WorkflowSignal("start", next.Version, $"{id}-{next.Version}")))
+            isReplay ? null : new WorkflowSignal("start", next.Version, $"{id}-{next.Version}", backend)))
         return Results.Conflict(new { error = "Case version changed." });
     if (isReplay) await queue.EnqueueAsync(id, ct);
     return Results.Accepted($"/api/cases/{id}", new { id });
@@ -534,11 +564,13 @@ app.MapPost("/api/cases/{id}/decision", async (string id, DecisionRequest reques
     var item = await store.GetAsync(id, ct);
     if (item is null) return Results.NotFound();
     if (item.Version != request.Version) return Results.Conflict(new { error = "Case version changed.", current = item });
-    if (!CurrentCaseEvidence(item)) return Results.Conflict(new { error = "Case stock evidence is stale. Refresh and reassess before recording a decision." });
-    if (item.Proposal is not { } proposal || proposal.Hash != request.ProposalHash || proposal.ExpiresAt <= DateTimeOffset.UtcNow)
-        return Results.Conflict(new { error = "Proposal is stale, expired or was changed.", current = item });
+    if (!CurrentCaseEvidence(item)) return Results.Conflict(new { error = "Case stock evidence has an invalid future timestamp." });
+    if (item.Proposal is not { } proposal || proposal.Hash != request.ProposalHash)
+        return Results.Conflict(new { error = "Proposal is missing or was changed.", current = item });
     if (item.Status != "awaitingApproval" || item.Approval?.Status != "pending")
         return Results.Conflict(new { error = "Case is not awaiting a decision.", current = item });
+    if (item.Approval.RequiresReassessment)
+        return Results.Conflict(new { error = "Reassess this reopened case using its existing evidence before recording a decision.", current = item });
     var approved = request.Decision == "approve";
     var now = DateTimeOffset.UtcNow;
     var next = item with
@@ -549,18 +581,37 @@ app.MapPost("/api/cases/{id}/decision", async (string id, DecisionRequest reques
     };
     var replay = builder.Environment.IsDevelopment() && profile == "Replay";
     var workflowInstanceId = $"{id}-{proposal.Version - 1}";
+    var owner = replay ? null : await store.GetWorkflowOwnerAsync(workflowInstanceId, ct);
     return await store.ReplaceAsync(next, item.Version, ct,
-        replay ? null : new WorkflowSignal(request.Decision, next.Version, workflowInstanceId))
+        replay ? null : new WorkflowSignal(request.Decision, next.Version, workflowInstanceId, owner?.Backend ?? WorkflowBackendRouting.Legacy))
         ? Results.Ok(next) : Results.Conflict(new { error = "Case changed while saving decision." });
+}).RequireAuthorization();
+
+app.MapPost("/api/cases/{id}/reopen-review", async (string id, VersionRequest request, HttpContext http,
+    ICaseStore store, CancellationToken ct) =>
+{
+    if (!ValidMutation(http)) return Results.BadRequest(new { error = "Expected same-origin JSON and X-SupplyGuard-Request: 1." });
+    var item = await store.GetAsync(id, ct);
+    if (item is null) return Results.NotFound();
+    if (item.Version != request.Version) return Results.Conflict(new { error = "Case version changed.", current = item });
+    if (item.Status != "expired" || item.Approval?.Status != "expired" ||
+        item.Proposal is not { } proposal || proposal.ExpiresAt > DateTimeOffset.UtcNow || item.Receipt is not null)
+        return Results.Conflict(new { error = "Only an expired, unexecuted proposal can be reopened.", current = item });
+    var actor = http.User.FindFirstValue(ClaimTypes.Name) ?? "authorised user";
+    var next = SupplyRules.ReopenExpiredForReview(item, DateTimeOffset.UtcNow, actor);
+    return await store.ReplaceAsync(next, item.Version, ct)
+        ? Results.Ok(next) : Results.Conflict(new { error = "Case changed while reopening review." });
 }).RequireAuthorization();
 
 app.MapPost("/internal/workflows/{id}/start", async (string id, VersionRequest request, HttpContext http,
     ICaseStore store, ISourceReleaseStore sources, IConfiguration config, CancellationToken ct) =>
 {
-    if (!IsFunctionCaller(http.User, config)) return Results.Forbid();
+    var backend = WorkflowBackendRouting.GetFunctionBackend(http.User, config);
+    if (backend is null) return Results.Forbid();
     var item = await store.GetAsync(id, ct);
     if (item is null || item.Version != request.Version || item.Status != "investigating")
         return Results.Conflict(new { error = "Workflow start is stale or case is not investigating." });
+    if (!await IsWorkflowOwner(store, id, request.Version, backend, config, app.Logger, ct)) return Results.Forbid();
     if (item.Evidence.Count == 0) return Results.Conflict(new { error = "Case has no persisted source evidence." });
     var reference = item.Evidence[0].Id;
     if (!reference.StartsWith("release-", StringComparison.Ordinal)) return Results.Conflict(new { error = "Case has an invalid ADLS source release reference." });
@@ -571,51 +622,61 @@ app.MapPost("/internal/workflows/{id}/start", async (string id, VersionRequest r
 app.MapPost("/internal/workflows/{id}/complete", async (string id, WorkflowCompletion request, HttpContext http,
     ICaseStore store, ISourceReleaseStore sources, CaseInvestigator investigator, IConfiguration config, CancellationToken ct) =>
 {
-    if (!IsFunctionCaller(http.User, config)) return Results.Forbid();
+    var backend = WorkflowBackendRouting.GetFunctionBackend(http.User, config);
+    if (backend is null) return Results.Forbid();
     var item = await store.GetAsync(id, ct);
     if (item is null || item.Version != request.Version || item.Status != "investigating" || item.Evidence.Count == 0)
         return Results.Conflict(new { error = "Workflow result is stale." });
+    if (!await IsWorkflowOwner(store, id, request.Version, backend, config, app.Logger, ct)) return Results.Forbid();
     var reference = item.Evidence[0].Id;
     if (!reference.StartsWith("release-", StringComparison.Ordinal)) return Results.Conflict(new { error = "Case has an invalid ADLS source release reference." });
     var source = await sources.LoadAsync(item.Scenario, reference["release-".Length..], ct);
     if (source is null || source.Hash != request.SourceHash)
         return Results.Conflict(new { error = "Workflow source fingerprint changed." });
-    var completed = await investigator.CompleteAsync(id, request.Version, source, request.Output, request.Metrics, ct);
+    var completed = await investigator.CompleteAsync(id, request.Version, source, request.Output,
+        request.Metrics, ct, legacyCompletion: backend == WorkflowBackendRouting.Legacy);
     return Results.Ok(completed);
 }).RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = "FunctionBearer" });
 
 app.MapPost("/internal/workflows/{id}/fail", async (string id, VersionRequest request, HttpContext http,
     ICaseStore store, IConfiguration config, CancellationToken ct) =>
 {
-    if (!IsFunctionCaller(http.User, config)) return Results.Forbid();
+    var backend = WorkflowBackendRouting.GetFunctionBackend(http.User, config);
+    if (backend is null) return Results.Forbid();
     var item = await store.GetAsync(id, ct);
     if (item is null || item.Version != request.Version || item.Status != "investigating") return Results.Conflict();
+    if (!await IsWorkflowOwner(store, id, request.Version, backend, config, app.Logger, ct)) return Results.Forbid();
     var now = DateTimeOffset.UtcNow;
     var next = item with
     {
         Status = "failed", Version = item.Version + 1, UpdatedAt = now,
         Error = "Durable investigation activity failed; no recommendation or action was generated.",
-        Specialists = item.Specialists.Select(s => s with { Status = "failed" }).ToArray(),
+        Specialists = item.Specialists.Select(s => new SpecialistInfo(s.Name, "notReported",
+            "Per-specialist activity was not retained for this failed investigation.", "Not recorded")).ToArray(),
         Activity = item.Activity.Append(new ActivityInfo(now, "Workflow", "error", "Durable investigation failed; no external action was taken.")).ToArray()
     };
     return await store.ReplaceAsync(next, item.Version, ct) ? Results.Ok() : Results.Conflict();
 }).RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = "FunctionBearer" });
 
-app.MapPost("/internal/workflows/{id}/expire", async (string id, HttpContext http, ICaseStore store,
+app.MapPost("/internal/workflows/{id}/expire", async (string id,
+    [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] WorkflowExpiryRequest? request, HttpContext http, ICaseStore store,
     IConfiguration config, CancellationToken ct) =>
 {
-    if (!IsFunctionCaller(http.User, config)) return Results.Forbid();
+    var backend = WorkflowBackendRouting.GetFunctionBackend(http.User, config);
+    if (backend is null) return Results.Forbid();
     var item = await store.GetAsync(id, ct);
     if (item is null) return Results.NotFound();
-    if (item.Status != "awaitingApproval" || item.Proposal?.ExpiresAt > DateTimeOffset.UtcNow) return Results.Ok();
-    var now = DateTimeOffset.UtcNow;
-    var next = item with
+    var startVersion = request?.Version ?? (item.Proposal is { } proposal ? proposal.Version - 1 : (int?)null);
+    if (startVersion is null) return Results.Ok();
+    if (startVersion < 0) return Results.BadRequest();
+    if (request?.Version is null)
     {
-        Version = item.Version + 1, UpdatedAt = now, Status = "expired",
-        Approval = new ApprovalInfo("expired", null, now, "Approval window expired."),
-        Activity = item.Activity.Append(new ActivityInfo(now, "Workflow", "expired", "Approval deadline elapsed; execution remains blocked.")).ToArray()
-    };
-    return await store.ReplaceAsync(next, item.Version, ct) ? Results.Ok() : Results.Conflict();
+        if (backend != WorkflowBackendRouting.Legacy) return Results.Forbid();
+        app.Logger.LogWarning("Legacy workflow expiry for case {CaseId} did not provide an instance version.", id);
+    }
+    if (!await IsWorkflowOwner(store, id, startVersion.Value, backend, config, app.Logger, ct)) return Results.Forbid();
+    app.Logger.LogInformation("Ignored legacy expiry callback for case {CaseId}; human review no longer expires.", id);
+    return Results.Ok();
 }).RequireAuthorization(new AuthorizeAttribute { AuthenticationSchemes = "FunctionBearer" });
 
 app.MapPost("/api/cases/{id}/invalidate", async (string id, VersionRequest request, HttpContext http, ICaseStore store,
@@ -625,10 +686,14 @@ app.MapPost("/api/cases/{id}/invalidate", async (string id, VersionRequest reque
     var item = await store.GetAsync(id, ct);
     if (item is null) return Results.NotFound();
     if (item.Version != request.Version) return Results.Conflict(new { error = "Case version changed.", current = item });
+    if (item.Status == "superseded") return Results.Conflict(new { error = "Superseded cases remain in history and cannot be refreshed.", current = item });
     if (item.Receipt is not null) return Results.Conflict(new { error = "A simulated receipt is final and cannot be invalidated." });
     var now = DateTimeOffset.UtcNow;
     SourceRelease refreshedSource;
     OperationalSnapshot snapshot;
+    ScenarioInfo selectedScenario;
+    var priceShock = item.Evidence.Any(evidence =>
+        evidence.Id.StartsWith($"release-{FabricScenarioData.PriceShockReleasePrefix}", StringComparison.Ordinal));
     try
     {
         snapshot = await operationalData.LoadAsync(ct);
@@ -637,7 +702,12 @@ app.MapPost("/api/cases/{id}/invalidate", async (string id, VersionRequest reque
         var scenario = snapshot.Dataset is null ? item.Scenario : FabricScenarioData.ScenarioId;
         if (!snapshot.Scenarios.Any(x => x.Id == scenario) || !snapshot.Medicines.Any(x => x.Id == item.Product.Code))
             return Results.Conflict(new { error = "The configured data source cannot refresh this case. Its original evidence remains unchanged." });
-        refreshedSource = snapshot.CreateSource(scenario, item.Product.Code, now.AddMilliseconds(1));
+        selectedScenario = priceShock
+            ? FabricScenarioData.PriceShockScenario
+            : snapshot.Scenarios.Single(x => x.Id == scenario);
+        refreshedSource = priceShock && snapshot.Dataset is not null
+            ? snapshot.Dataset.CreatePriceShockSource(item.Product.Code, now.AddMilliseconds(1))
+            : snapshot.CreateSource(scenario, item.Product.Code, now.AddMilliseconds(1));
         await sources.PublishAsync(refreshedSource, ct);
         await evidence.StoreReleaseAsync(refreshedSource, ct);
     }
@@ -651,11 +721,12 @@ app.MapPost("/api/cases/{id}/invalidate", async (string id, VersionRequest reque
     {
         Version = item.Version + 1, UpdatedAt = now, Status = "open", Evidence = refreshedSource.Evidence,
         Product = refreshedSource.Product, Stock = refreshedSource.Stock, Scenario = refreshedSource.Scenario,
-        Title = $"{snapshot.Scenarios.Single(x => x.Id == refreshedSource.Scenario).Name}: {refreshedSource.Product.Name}",
+        Title = $"{selectedScenario.Name}: {refreshedSource.Product.Name}",
         Forecast = null, Criticality = null, Candidates = [], Allocation = [], Communication = null, Proposal = null,
         Approval = new ApprovalInfo("notRequested", null, null, "Evidence invalidated; prior proposal is no longer executable."),
         Receipt = null, Error = null,
-        Specialists = item.Specialists.Select(s => s with { Status = "queued", Summary = "Evidence invalidated; rerun required." }).ToArray(),
+        Specialists = item.Specialists.Select(s => new SpecialistInfo(s.Name, "queued", "Evidence invalidated; rerun required.")).ToArray(),
+        Metrics = new MetricsInfo(0, 0, 0, 0, 0),
         Activity = item.Activity.Append(new ActivityInfo(now, "Authorised user", "evidence", "Evidence fingerprint changed; approval and any prior proposal invalidated.")).ToArray()
     };
     return await store.ReplaceAsync(next, item.Version, ct) ? Results.Ok(next) : Results.Conflict(new { error = "Case changed while invalidating evidence." });
@@ -671,7 +742,7 @@ app.MapPost("/api/cases/{id}/execute", async (string id, ExecuteRequest request,
                (request.Version == item.Proposal.Version + 1 || request.Version == item.Version)
             ? Results.Ok(item)
             : Results.Conflict(new { error = "Receipt already exists for a different execution request.", current = item });
-    if (!CurrentCaseEvidence(item)) return Results.Conflict(new { error = "Case stock evidence is stale. Refresh and reassess before recording a simulated action." });
+    if (!CurrentCaseEvidence(item)) return Results.Conflict(new { error = "Case stock evidence has an invalid future timestamp." });
     if (item.Version != request.Version) return Results.Conflict(new { error = "Case version changed.", current = item });
     if (!SupplyRules.CanExecute(item, request.Version, request.ProposalHash, DateTimeOffset.UtcNow))
         return Results.Conflict(new { error = "Approval, proposal, source evidence or allocation is stale; no action was simulated.", current = item });
@@ -728,14 +799,15 @@ static bool IsAllowed(ClaimsPrincipal user, IConfiguration configuration)
                configuration["Authentication:TenantId"], StringComparison.OrdinalIgnoreCase);
 }
 
-static bool IsFunctionCaller(ClaimsPrincipal user, IConfiguration config)
+static async Task<bool> IsWorkflowOwner(ICaseStore store, string caseId, int startVersion, string backend,
+    IConfiguration configuration, ILogger logger, CancellationToken ct)
 {
-    static string? Find(ClaimsPrincipal p, params string[] names) =>
-        p.Claims.FirstOrDefault(c => names.Contains(c.Type, StringComparer.OrdinalIgnoreCase))?.Value;
-    return string.Equals(Find(user, "oid", "http://schemas.microsoft.com/identity/claims/objectidentifier"),
-               config["Workflow:FunctionIdentityObjectId"], StringComparison.OrdinalIgnoreCase) &&
-           string.Equals(Find(user, "tid", "http://schemas.microsoft.com/identity/claims/tenantid"),
-               config["Authentication:TenantId"], StringComparison.OrdinalIgnoreCase);
+    var owner = await store.GetWorkflowOwnerAsync($"{caseId}-{startVersion}", ct);
+    var allowUnmappedLegacy = WorkflowBackendRouting.AllowsUnmappedLegacy(configuration);
+    if (owner is null && backend == WorkflowBackendRouting.Legacy)
+        logger.LogWarning("Legacy workflow callback for case {CaseId} version {Version} has no recorded owner.",
+            caseId, startVersion);
+    return WorkflowOwnership.IsBackendOwner(owner, caseId, startVersion, backend, allowUnmappedLegacy);
 }
 
 static bool ValidMutation(HttpContext context)

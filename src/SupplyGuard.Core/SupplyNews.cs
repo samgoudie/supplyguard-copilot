@@ -89,7 +89,9 @@ public sealed class SupplyNewsService(string? appId, string? modelEndpoint, stri
                     Use each sourceId at most once, and only IDs supplied. Include all four fields in each item.
                     Keep heading to about 70 characters, summary to one factual sentence around 260 characters,
                     and relevance to one conditional sentence around 140 characters. All text must be nonempty.
-                    Paraphrase in your own words; no quotations or copied passages/headlines.
+                    Paraphrase in your own words; no quotations or copied passages/headlines. Use new syntax
+                    and vocabulary, and minimise exact wording from each source. Across an item, keep the total
+                    verbatim wording under the 200-character source limit, including separate matching phrases.
                     State only what that source supports. Explain potential relevance conditionally, not as a
                     confirmed local stock shortage, probability or clinical/procurement instruction.
                     No claim about the application's stock/cases: none is provided. No invented numbers, sources

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import type { OperationalSummary, PreventionRow, SummaryIssue } from './operational-summary';
+import { warningWindows } from './operational-summary';
 import './prevention.css';
 
-type Filter = 'future' | 'shortage' | 'unknown' | 'all';
+type Filter = 'priority' | 'future' | 'shortage' | 'unknown' | 'all';
 const date = (value: string) => new Date(value).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 const quantity = (value: number) => value.toLocaleString('en-GB', { maximumFractionDigits: 0 });
 
@@ -10,8 +11,21 @@ export default function ExecutiveOverview({ summary, stale, onIssue, onCases, on
   summary: OperationalSummary; stale: boolean; onIssue: (issue: SummaryIssue) => void;
   onCases: () => void; onSimulations: () => void;
 }) {
-  const [filter, setFilter] = useState<Filter>('future');
-  const rows = summary.preventionRows.filter(row => filter === 'all' || (filter === 'future'
+  const [filter, setFilter] = useState<Filter>('priority');
+  const orderedRows = [...summary.preventionRows].sort((a, b) => {
+    const rank = (state: PreventionRow['state']) => state === 'shortage' ? 0 : state === 'forecast' ? 1 : state === 'unknown' ? 2 : 3;
+    const stateOrder = rank(a.state) - rank(b.state);
+    if (stateOrder) return stateOrder;
+    if (a.state === 'forecast' && b.state === 'forecast' && a.week !== b.week) return (a.week ?? Infinity) - (b.week ?? Infinity);
+    const dateOrder = (a.decisionBy ? Date.parse(a.decisionBy) : Infinity) - (b.decisionBy ? Date.parse(b.decisionBy) : Infinity);
+    return dateOrder || a.name.localeCompare(b.name, 'en');
+  });
+  const priorityCount = summary.preventionRows.filter(row => row.state === 'shortage' || row.state === 'unknown'
+    || row.state === 'forecast' && row.week !== null && row.week <= 8).length;
+  const windows = warningWindows(summary.preventionRows);
+  const rows = orderedRows.filter(row => filter === 'all' || (filter === 'priority'
+    ? row.state === 'shortage' || row.state === 'unknown' || row.state === 'forecast' && row.week !== null && row.week <= 8
+    : filter === 'future'
     ? row.state === 'forecast' && row.week !== null && row.week <= 8
     : filter === 'unknown' ? !row.forecastComplete : row.state === filter));
   const caseIssues = summary.issues.filter(issue => issue.caseId);
@@ -20,38 +34,38 @@ export default function ExecutiveOverview({ summary, stale, onIssue, onCases, on
       severity: row.state === 'shortage' ? 'critical' : 'warning', title: row.name, detail: row.driver });
   }
   return <section className="executive-overview" aria-labelledby="operational-summary-title">
-    <div className="executive-title"><div><span className="eyebrow">From warning to intervention</span>
-      <h2 id="operational-summary-title">Prevent the next shortage</h2></div>
-      <span className={`executive-status ${stale ? 'status-unknown' : summary.existingShortages ? 'status-critical' : 'status-warning'}`}>
-        {stale ? 'Historical signals — not current' : 'Stock and risk are separate measures'}
-      </span>
-    </div>
+    <div className="executive-title"><div><span className="eyebrow">At the snapshot</span>
+      <h2 id="operational-summary-title">Supply outlook</h2></div></div>
     <div className="executive-cards">
       <button type="button" className="executive-card card-critical" aria-pressed={filter === 'shortage'} onClick={() => setFilter('shortage')}>
-        <span className="executive-label">Shortages at snapshot</span><strong>{stale ? '—' : summary.existingShortages}</strong><small>Medicines with no recorded stock</small>
+        <span className="executive-label">Recorded shortages</span><strong>{stale ? '—' : summary.existingShortages}</strong><small>No stock at the snapshot</small>
       </button>
       <button type="button" className="executive-card card-warning" aria-pressed={filter === 'future'} onClick={() => setFilter('future')}>
-        <span className="executive-label">Future shortfalls ≤8 weeks</span><strong>{stale ? '—' : summary.prospectiveWarnings}</strong><small>{summary.earlyWarnings} warnings in weeks 6–8 with stock at the snapshot</small>
+        <span className="executive-label">Forecast risks</span><strong>{stale ? '—' : summary.prospectiveWarnings}</strong><small>Shortfall within 8 weeks</small>
       </button>
       <button type="button" className="executive-card card-review" onClick={onCases}>
-        <span className="executive-label">Human review</span><strong>{stale ? '—' : summary.pendingCases.length}</strong><small>Valid proposals awaiting a decision; {summary.attentionCases.length} unresolved cases</small>
-      </button>
-      <button type="button" className="executive-card card-coverage" aria-pressed={filter === 'unknown'} onClick={() => setFilter('unknown')}>
-        <span className="executive-label">Incomplete forecasts</span><strong>{stale ? '—' : summary.unknownForecasts}</strong><small>{summary.medicineCount} medicines in the recorded portfolio</small>
+        <span className="executive-label">Awaiting review</span><strong>{stale ? '—' : summary.humanReviewCases.length}</strong><small>Cases requiring review · {summary.attentionCases.length} unresolved cases</small>
       </button>
     </div>
-    <p className="executive-key"><strong>Red:</strong> recorded shortages. <strong>Amber:</strong> a future shortfall despite stock at the snapshot.
-      These are conditional supply projections, not clinical severity or calibrated probabilities.</p>
+    <p className="executive-key">Forecast risks depend on assumed deliveries; they are not clinical severity or probabilities.</p>
     <section className="panel prevention-worklist" aria-labelledby="priority-list-title">
-      <div className="panel-header"><div><h3 id="priority-list-title">Early-warning worklist</h3>
-        <p>Review the supply gap while there is still time to respond.</p></div>
+      <div className="panel-header"><div><h3 id="priority-list-title">Prioritised worklist</h3>
+        <p>Recorded shortages first, then the nearest projected shortfalls. Review the evidence before opening a case.</p></div>
         <button className="button secondary" onClick={onSimulations}>Compare a disruption</button>
       </div>
       <div className="prevention-filters" aria-label="Filter warning worklist">
-        {([['future', 'Next 8 weeks'], ['shortage', 'Recorded shortages'], ['unknown', 'Missing evidence'], ['all', `All ${summary.medicineCount} medicines`]] as const).map(([id, label]) =>
+        {([['priority', `Supply risks · ${priorityCount}`], ['future', `Forecast ≤8 weeks · ${summary.prospectiveWarnings}`], ['shortage', `Recorded shortages · ${summary.existingShortages}`], ['unknown', `Missing evidence · ${summary.unknownForecasts}`], ['all', `All medicines · ${summary.medicineCount}`]] as const).map(([id, label]) =>
           <button key={id} type="button" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}</button>)}
       </div>
       {stale && <p className="priority-stale">Read-only historical projection. Dates are relative to the original snapshot; current availability and safe intervention timing are not confirmed.</p>}
+      <div className="warning-timeline" aria-label="Projected shortfalls by week from the snapshot">
+        <div className="timeline-intro"><strong>8-week outlook</strong><span>First shortfall for medicines with stock, relative to the snapshot</span></div>
+        <div className="timeline-windows">
+          <div><span>Weeks 1–3</span><strong>{stale ? '—' : windows.near}</strong><small>medicines</small></div>
+          <div><span>Weeks 4–5</span><strong>{stale ? '—' : windows.middle}</strong><small>medicines</small></div>
+          <div><span>Weeks 6–8</span><strong>{stale ? '—' : windows.early}</strong><small>medicines</small></div>
+        </div>
+      </div>
       {rows.length === 0 ? <p className="empty">{!summary.hasCompleteForecasts || stale
         ? 'There is no complete current assessment for this selection. Review the source status.'
         : 'No medicines match this view in the published snapshot. This is not a guarantee of future supply.'}</p>
@@ -69,7 +83,7 @@ export default function ExecutiveOverview({ summary, stale, onIssue, onCases, on
                 : `${quantity(row.confirmedReceipts)} confirmed and ${quantity(row.assumedReceipts ?? 0)} assumed units in the first 8 weeks.`}</p></details></td>
             <td data-label="Review by" role="cell">{row.decisionBy ? <><strong>{row.decisionUrgent ? 'Immediate review' : date(row.decisionBy)}</strong>
               <small>{row.decisionUrgent ? 'Already inside the sourcing/review allowance at the snapshot' : 'Illustrative sourcing/review allowance'}</small></> : 'Not assessed'}</td>
-            <td role="cell"><button className="button secondary" onClick={() => review(row)} aria-label={`Review forecast for ${row.name}`}>Review forecast</button></td>
+            <td role="cell"><button className="button secondary" onClick={() => review(row)} aria-label={`Review risk for ${row.name}`}>Review risk</button></td>
           </tr>)}</tbody>
         </table></div>}
       <p className="prevention-footnote">Forecasts include explicitly assumed replenishment, not guaranteed supplier deliveries.

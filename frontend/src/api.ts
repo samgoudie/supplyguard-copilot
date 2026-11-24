@@ -1,5 +1,14 @@
 import type { ChatAnswer, ChatConfiguration, ChatTurn, ResearchAnswer, SupplyCase, Workspace, ScenarioConfiguration, ScenarioParameters, ScenarioRun, ScenarioResult, NewsBriefing, NewsConfiguration } from './contracts';
 
+export class RequestError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 async function request<T>(path: string, body?: object, signal?: AbortSignal): Promise<T> {
   const response = await fetch(path, {
     method: body ? 'POST' : 'GET',
@@ -15,7 +24,7 @@ async function request<T>(path: string, body?: object, signal?: AbortSignal): Pr
     const detail = payload && typeof payload === 'object'
       ? ('detail' in payload ? payload.detail : 'error' in payload ? payload.error : undefined)
       : undefined;
-    throw new Error(typeof detail === 'string' ? detail : `Request failed (${response.status}). No action is confirmed.`);
+    throw new RequestError(typeof detail === 'string' ? detail : `Request failed (${response.status}). No action is confirmed.`, response.status);
   }
   return response.json() as Promise<T>;
 }
@@ -41,6 +50,8 @@ export const investigate = (item: SupplyCase) =>
 export const decide = (item: SupplyCase, decision: 'approve' | 'reject', note: string) =>
   request<SupplyCase>(`/api/cases/${encodeURIComponent(item.id)}/decision`,
     { version: item.version, proposalHash: item.proposal?.hash, decision, note });
+export const reopenReview = (item: SupplyCase) =>
+  request<SupplyCase>(`/api/cases/${encodeURIComponent(item.id)}/reopen-review`, { version: item.version });
 export const invalidate = (item: SupplyCase, datasetReleaseId?: string | null) =>
   request<SupplyCase>(`/api/cases/${encodeURIComponent(item.id)}/invalidate`, { version: item.version, datasetReleaseId });
 export const execute = (item: SupplyCase) =>

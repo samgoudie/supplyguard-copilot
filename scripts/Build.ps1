@@ -1,4 +1,4 @@
-param([string]$Dotnet = 'dotnet', [switch]$SkipTests)
+param([string]$Dotnet = 'dotnet', [switch]$SkipTests, [string]$SchedulerArtifactsPath)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 if ([IO.Path]::IsPathRooted($Dotnet)) {
@@ -28,6 +28,15 @@ try {
     if (Test-Path $functionProject) {
         & $Dotnet build $functionProject --configuration Release --nologo
         if ($LASTEXITCODE -ne 0) { throw 'Function build failed.' }
+    }
+    if ($SchedulerArtifactsPath) {
+        $sdkVersion = & $Dotnet --version
+        if ($LASTEXITCODE -ne 0 -or $sdkVersion -notmatch '^(\d+)\.' -or [int]$Matches[1] -lt 10) {
+            throw 'The Scheduler build requires the .NET 10 SDK or newer.'
+        }
+        $schedulerProject = Join-Path $root 'src\SupplyGuard.Functions.Scheduler\SupplyGuard.Functions.Scheduler.csproj'
+        & $Dotnet build $schedulerProject --configuration Release --artifacts-path $SchedulerArtifactsPath --nologo
+        if ($LASTEXITCODE -ne 0) { throw 'Scheduler Function build failed.' }
     }
     if (-not $SkipTests) {
         python -m unittest discover -s fabric -p 'test_*.py'

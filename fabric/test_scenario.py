@@ -4,7 +4,7 @@ from hashlib import sha256
 from pathlib import Path
 import unittest
 
-from scenario import Config, _prediction, canonical, catalogue, generate, outlook, validate
+from scenario import Config, _prediction, canonical, catalogue, generate, outlook, validate, validate_outlook_demo
 
 
 SOURCE_HASH = sha256(Path(__file__).with_name("scenario.py").read_bytes()).hexdigest()
@@ -46,6 +46,39 @@ class ScenarioTests(unittest.TestCase):
         self.assertTrue(any(not c["eligible"] for m in self.serving["medicines"] for c in m["suppliers"]))
         self.assertTrue(self.tables["scenario_events"])
         self.assertFalse(any("restricted_training_label" in r for r in self.tables["weekly_demand"]))
+
+    def test_outlook_demo_delays_shortfalls_and_has_a_viable_premium_option(self):
+        _, release = generate(Config("2026-11-18", SOURCE_HASH), outlook_demo=True)
+        validate_outlook_demo(release)
+        first_gaps = []
+        for medicine in release["medicines"]:
+            self.assertGreater(medicine["stock"]["onHand"], 0)
+            weeks = medicine["outlook"]["forecast"]
+            self.assertEqual(len(weeks), 26)
+            self.assertTrue(any(week["plannedReceipts"] > week["demand"] for week in weeks))
+            self.assertTrue(any(week["plannedReceipts"] == 0 and week["demand"] > 0 for week in weeks))
+            gap = next((week for week in weeks if week["netStock"] <= 0), None)
+            if gap:
+                first_gaps.append(gap["week"])
+                peak = -min(week["netStock"] for week in weeks)
+                self.assertTrue(any(c["eligible"] and c["availableUnits"] >= peak and
+                                    c["leadDays"] < (gap["week"] - 1) * 7 and
+                                    (q := c.get("quote")) and q["offeredUnitPrice"] > q["usualUnitPrice"]
+                                    for c in medicine["suppliers"]), medicine["id"])
+        self.assertEqual(len(first_gaps), 4)
+        self.assertGreater(min(first_gaps), 5)
+        self.assertTrue(all(any(low <= week <= high for week in first_gaps)
+                            for low, high in ((6, 8), (9, 17), (18, 26))))
+        damaged = copy.deepcopy(release)
+        damaged["medicines"][0]["stock"]["onHand"] = 0
+        with self.assertRaisesRegex(ValueError, "50 medicines in stock"):
+            validate_outlook_demo(damaged)
+        damaged = copy.deepcopy(release)
+        at_risk = next(m for m in damaged["medicines"]
+                       if any(w["netStock"] <= 0 for w in m["outlook"]["forecast"]))
+        at_risk["suppliers"] = []
+        with self.assertRaisesRegex(ValueError, "viable premium quote"):
+            validate_outlook_demo(damaged)
 
     def test_site_unmet_demand_reconciles_to_the_full_28_day_window(self):
         for risk in self.tables["risk_by_site"]:

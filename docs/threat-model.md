@@ -15,7 +15,7 @@ This is a design record, not a penetration-test certificate. Verify implementati
 | CSRF | JSON-only mutations, custom request header and same-origin enforcement; no permissive cross-origin credentials | Mutation request guard |
 | Prompt injection in source evidence | Allowlisted read-only tools, strict bounded schema, domain validation, no arbitrary URL or executor access | Tool-loop tests and observed trace |
 | Invented supplier availability | Candidate IDs must resolve to the captured source; compatibility/freshness remain code checks | Candidate validation tests |
-| Approval tampering/staleness | Current version/hash/expiry/evidence checks, optimistic concurrency | Approval denial fixtures |
+| Approval tampering/staleness | Current version/hash/evidence checks, reassessment after reopening and optimistic concurrency | Approval denial fixtures |
 | Duplicate workflow/execution | Stable operation IDs, outbox reconciliation and persisted idempotent receipt | Replay/concurrency tests |
 | Excess inference spend | Maximum rounds, output tokens, retries and timeout, explicit exhaustion | Budget tests and runtime settings |
 | Data loss on restart | SQL ledger in Azure; local file Replay visibly non-production | Store adapter and restart tests |

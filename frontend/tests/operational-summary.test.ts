@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildOperationalSummary } from '../src/operational-summary.ts';
+import { buildOperationalSummary, warningWindows, sixMonthWarningWindows } from '../src/operational-summary.ts';
 import type { MedicineAvailability, SupplyCase } from '../src/contracts.ts';
 
 const now = Date.parse('2026-10-26T12:00:00Z');
@@ -43,6 +43,16 @@ function supplyCase(overrides: Partial<SupplyCase> = {}): SupplyCase {
     ...overrides,
   };
 }
+
+test('old synthetic case evidence does not require refresh, but reopened cases need reassessment', () => {
+  const old = supplyCase({ stock: { ...stock, observedAt: new Date(now - 90 * 86400000).toISOString() } });
+  const summary = buildOperationalSummary({ medicines: [], cases: [old] }, now);
+  assert.equal(summary.issues.find(issue => issue.id === 'case-case-1'), undefined);
+  const reopened = supplyCase({ ...old, approval: { ...old.approval!, requiresReassessment: true } });
+  const warning = buildOperationalSummary({ medicines: [], cases: [reopened] }, now)
+    .issues.find(issue => issue.id === 'case-case-1');
+  assert.match(warning!.detail, /reassessment using its existing evidence/);
+});
 
 test('normal portfolio reports one warning per medicine and the earliest shortfall', () => {
   const result = buildOperationalSummary({ medicines: [medicine('MED-2', 8), medicine('MED-1', 7)], cases: [] }, now);
@@ -119,6 +129,32 @@ test('eight-week warning threshold is inclusive; week nine remains a later outlo
   assert.equal(later.earliestShortage?.week, 9);
 });
 
+test('warning timeline counts only complete future shortfalls in each snapshot-relative window', () => {
+  const shortage = medicine('MED-0', 2);
+  shortage.stock.onHand = 0;
+  const missing = medicine('MED-9', null);
+  missing.outlook.forecast = [];
+  const result = buildOperationalSummary({ medicines: [
+    shortage, medicine('MED-1', 1), medicine('MED-2', 3), medicine('MED-3', 4),
+    medicine('MED-4', 5), medicine('MED-5', 6), medicine('MED-6', 8),
+    medicine('MED-7', 9), medicine('MED-8', null), missing,
+  ], cases: [] }, now);
+  assert.deepEqual(warningWindows(result.preventionRows), { near: 2, middle: 2, early: 2 });
+  assert.equal(result.prospectiveWarnings, 6);
+});
+
+test('six-month timeline counts the first shortfall at each window boundary, excluding incomplete and current shortages', () => {
+  const outOfStock = medicine('empty', 1);
+  outOfStock.stock.onHand = 0;
+  const incomplete = medicine('incomplete', 12);
+  incomplete.outlook.forecast.pop();
+  const result = buildOperationalSummary({ medicines: [
+    outOfStock, incomplete, medicine('stable', null), ...[1, 8, 9, 17, 18, 26].map(week => medicine(`week-${week}`, week)),
+  ], cases: [] }, now);
+  assert.deepEqual(sixMonthWarningWindows(result.preventionRows), { weeks1To8: 2, weeks9To17: 2, weeks18To26: 2 });
+  assert.equal(result.unknownForecasts, 1);
+});
+
 test('recorded zero stock is critical and is not also counted as a forecast warning', () => {
   const item = medicine();
   item.stock.onHand = 0;
@@ -157,13 +193,14 @@ test('critical signals for the same medicine are not duplicated', () => {
   assert.equal(result.alerts[0].issues.length, 4);
 });
 
-test('completed and rejected cases do not remain critical or pending', () => {
+test('completed, AI-handled and rejected cases do not remain critical or pending', () => {
   const criticality = { score: 85, level: 'critical', factors: [] };
   const completed = supplyCase({
     criticality, status: 'simulated', receipt: { id: 'sim-1', at: new Date(now).toISOString(), simulated: true },
   });
   const rejected = supplyCase({ id: 'case-2', criticality, status: 'rejected' });
-  const result = buildOperationalSummary({ medicines: [medicine('MED-1', null)], cases: [completed, rejected] }, now);
+  const aiHandled = supplyCase({ id: 'ai', criticality, status: 'aiHandled' });
+  const result = buildOperationalSummary({ medicines: [medicine('MED-1', null)], cases: [completed, rejected, aiHandled] }, now);
   assert.equal(result.criticalCount, 0);
   assert.equal(result.warningCount, 0);
   assert.equal(result.pendingCases.length, 0);
@@ -193,17 +230,24 @@ test('failed, escalated and invalidated cases are separately actionable', () => 
   assert.equal(result.alerts[0].issues.length, 3);
   assert.equal(result.attentionCases.length, 3);
   assert.equal(result.pendingCases.length, 0);
+  assert.deepEqual(result.humanReviewCases.map(item => item.id), ['failed', 'escalated']);
   assert.deepEqual(result.issues.map(issue => issue.caseId), ['failed', 'escalated', 'invalidated']);
 });
 
-test('expired or invalid proposal deadlines warn and are not pending executable reviews', () => {
-  for (const expiresAt of [new Date(now).toISOString(), new Date(now - 1).toISOString(), 'not-a-date']) {
+test('pending reviews remain visible regardless of an old or absent deadline', () => {
+  for (const expiresAt of [null, new Date(now).toISOString(), new Date(now - 1).toISOString()]) {
     const item = supplyCase({ proposal: { version: 3, hash: 'hash', expiresAt, summary: 'Old proposal.' } });
     const result = buildOperationalSummary({ medicines: [medicine('MED-1', null)], cases: [item] }, now);
-    assert.equal(result.pendingCases.length, 0);
-    assert.equal(result.warningCount, 1);
-    assert.match(result.issues[0].detail, /deadline/);
+    assert.equal(result.pendingCases.length, 1);
+    assert.equal(result.humanReviewCases.length, 1);
   }
+});
+
+test('a reopened review stays visible but calls for reassessment', () => {
+  const item = supplyCase({ approval: { status: 'pending', by: null, at: null, note: null, requiresReassessment: true } });
+  const result = buildOperationalSummary({ medicines: [medicine('MED-1', null)], cases: [item] }, now);
+  assert.equal(result.humanReviewCases.length, 1);
+  assert.match(result.issues[0].detail, /reassessment using its existing evidence/);
 });
 
 test('only a valid pending proposal in awaitingApproval is counted for human review', () => {

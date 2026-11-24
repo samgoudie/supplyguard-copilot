@@ -87,7 +87,7 @@ public sealed class ScenarioRunner(IConfiguration config, IOperationalDataSource
         {
             if (existing.Owner != owner || existing.Parameters.Fingerprint() != parameters.Fingerprint())
                 throw new ScenarioConflictException("This submission ID already belongs to different scenario inputs.");
-            await DispatchAsync(existing.Id, ct);
+            await DispatchAsync(existing, ct);
             return existing;
         }
         var source = await baseline.LoadAsync(ct);
@@ -98,7 +98,8 @@ public sealed class ScenarioRunner(IConfiguration config, IOperationalDataSource
             throw new ArgumentException(error);
         var now = DateTimeOffset.UtcNow;
         var run = new ScenarioRun(parameters.RunId, owner, parameters, now, now, now.AddMinutes(60),
-            source.Source.ObservedAt ?? throw new InvalidDataException("Baseline observation date missing."));
+            source.Source.ObservedAt ?? throw new InvalidDataException("Baseline observation date missing."),
+            WorkflowBackend: WorkflowBackendRouting.SelectNewBackend(config));
         try { await Container.GetBlobClient($"{Prefix}{run.Id}/state.json").UploadAsync(
             BinaryData.FromObjectAsJson(run, ScenarioRun.Json),
             new BlobUploadOptions { Conditions = new BlobRequestConditions { IfNoneMatch = ETag.All } }, ct); }
@@ -109,7 +110,7 @@ public sealed class ScenarioRunner(IConfiguration config, IOperationalDataSource
                 throw new ScenarioConflictException("Submission ID collision with different inputs.");
             run = other;
         }
-        await DispatchAsync(run.Id, ct);
+        await DispatchAsync(run, ct);
         return run;
     }
 
@@ -150,14 +151,17 @@ public sealed class ScenarioRunner(IConfiguration config, IOperationalDataSource
     public async Task CancelRunAsync(ScenarioRun run, CancellationToken ct)
     {
         if (run.Terminal) throw new ScenarioConflictException("A finished scenario cannot be cancelled.");
+        EnsureBackendWorkflow(run, allowUnmappedLegacy: WorkflowBackendRouting.AllowsUnmappedLegacy(config));
         var blob = Container.GetBlobClient($"{Prefix}{run.Id}/cancel");
         await blob.UploadAsync(BinaryData.FromString("cancel requested"), overwrite: true, cancellationToken: ct);
-        await DispatchAsync(run.Id, ct);
+        await DispatchAsync(run, ct);
     }
 
-    public async Task<string> AdvanceAsync(string id, CancellationToken ct)
+    public async Task<string> AdvanceAsync(string id, string callerBackend, CancellationToken ct)
     {
         var run = await ReadAsync(id, ct) ?? throw new InvalidDataException("Scenario run is missing.");
+        var allowUnmappedLegacy = WorkflowBackendRouting.AllowsUnmappedLegacy(config);
+        EnsureBackendWorkflow(run, callerBackend, allowUnmappedLegacy);
         if (run.Terminal) return run.Status;
         var lockBlob = Container.GetBlobClient("simulations/capacity-owner.json");
         try { await lockBlob.UploadAsync(BinaryData.FromString("{}"),
@@ -203,15 +207,26 @@ public sealed class ScenarioRunner(IConfiguration config, IOperationalDataSource
         ct = renew.Token;
         try
         {
+            var stateBlob = Container.GetBlobClient($"{Prefix}{id}/state.json");
+            var state = await ReadRunVersionedAsync(stateBlob, ct);
+            run = state.Run;
+            if (run.Id != id) throw new InvalidDataException("Scenario state does not match the requested run.");
+            EnsureBackendWorkflow(run, callerBackend, allowUnmappedLegacy);
+            var stateVersion = state.Version;
+            var backend = run.WorkflowBackend;
+            async Task SaveRunAsync(ScenarioRun value)
+            {
+                stateVersion = await SaveRunVersionedAsync(stateBlob, value, id, backend, stateVersion, ct,
+                    allowUnmappedLegacy);
+            }
             await lockBlob.UploadAsync(BinaryData.FromObjectAsJson(new { runId = id }),
                 new BlobUploadOptions { Conditions = new BlobRequestConditions { LeaseId = lease.LeaseId } }, ct);
-            run = await ReadAsync(id, ct) ?? throw new InvalidDataException("Run disappeared.");
             var cancel = await Container.GetBlobClient($"{Prefix}{id}/cancel").ExistsAsync(ct);
             run = run with { CancelRequested = run.CancelRequested || cancel.Value ||
                 (run.JobId is null && (!ExecutionAuthorised || !config.GetValue<bool>("ScenarioRunner:Enabled"))) };
-            try { run = await ScenarioLifecycle.AdvanceAsync(run, this, value => SaveAsync(value, ct), DateTimeOffset.UtcNow, ct,
+            try { run = await ScenarioLifecycle.AdvanceAsync(run, this, SaveRunAsync, DateTimeOffset.UtcNow, ct,
                 allowActiveCapacity: StandingApproved); }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            catch (Exception ex) when (ex is not (OperationCanceledException or ScenarioConflictException))
             {
                 logger.LogError(ex, "Scenario advance failed for {RunId}", id);
                 var persisted = await ReadAsync(id, ct) ?? run;
@@ -225,7 +240,7 @@ public sealed class ScenarioRunner(IConfiguration config, IOperationalDataSource
                     CancelRequested = true,
                     Outcome = persisted.Status == "finalizing" && persisted.ResultSha256 is not null ? persisted.Outcome : "failed",
                     UpdatedAt = DateTimeOffset.UtcNow };
-                await SaveAsync(run, ct);
+                await SaveRunAsync(run);
             }
             if (run.Terminal)
             {
@@ -256,8 +271,31 @@ public sealed class ScenarioRunner(IConfiguration config, IOperationalDataSource
         catch (OperationCanceledException) when (operation.IsCancellationRequested) { throw; }
         catch { operation.Cancel(); throw; }
     }
-    private Task SaveAsync(ScenarioRun run, CancellationToken ct) => Container.GetBlobClient($"{Prefix}{run.Id}/state.json")
-        .UploadAsync(BinaryData.FromObjectAsJson(run, ScenarioRun.Json), overwrite: true, cancellationToken: ct);
+    internal static async Task<(ScenarioRun Run, ETag Version)> ReadRunVersionedAsync(BlobClient blob, CancellationToken ct)
+    {
+        var (bytes, version) = await ReadBlobAsync(blob, 65_536, ct);
+        var run = JsonSerializer.Deserialize<ScenarioRun>(bytes, ScenarioRun.Json)
+            ?? throw new InvalidDataException("Scenario object is missing.");
+        return (run, version);
+    }
+
+    internal static async Task<ETag> SaveRunVersionedAsync(BlobClient blob, ScenarioRun run,
+        string expectedId, string? expectedBackend, ETag version, CancellationToken ct, bool allowUnmappedLegacy = true)
+    {
+        if (run.Id != expectedId || run.WorkflowBackend != expectedBackend)
+            throw new ScenarioConflictException("Scenario identity or workflow ownership changed during the operation.");
+        EnsureBackendWorkflow(run, allowUnmappedLegacy: allowUnmappedLegacy);
+        try
+        {
+            var result = await blob.UploadAsync(BinaryData.FromObjectAsJson(run, ScenarioRun.Json),
+                new BlobUploadOptions { Conditions = new BlobRequestConditions { IfMatch = version } }, ct);
+            return result.Value.ETag;
+        }
+        catch (RequestFailedException ex) when (ex.Status == 412)
+        {
+            throw new ScenarioConflictException("Scenario state changed concurrently; retry using the stored state.");
+        }
+    }
     private sealed record RefreshOwnership(string Status);
     public async Task RecoverDispatchAsync(CancellationToken ct)
     {
@@ -266,15 +304,27 @@ public sealed class ScenarioRunner(IConfiguration config, IOperationalDataSource
         {
             if (!blob.Name.EndsWith("/state.json", StringComparison.Ordinal)) continue;
             var run = await ReadObjectAsync<ScenarioRun>(blob.Name, 65_536, ct);
-            if (!run.Terminal && run.Status != "cleanupRequired") await DispatchAsync(run.Id, ct);
+            if (!run.Terminal && run.Status != "cleanupRequired") await DispatchAsync(run, ct);
         }
     }
-    private async Task DispatchAsync(string id, CancellationToken ct)
+    private async Task DispatchAsync(ScenarioRun run, CancellationToken ct)
     {
-        using var response = await SendAsync(HttpMethod.Post, $"{config["Workflow:FunctionUrl"]!.TrimEnd('/')}/scenario-start",
-            config["Workflow:FunctionAudience"]!.TrimEnd('/') + "/.default",
-            new { caseId = id, instanceId = $"scenario-{id}", apiBaseUrl = config["Workflow:ApiBaseUrl"] }, ct);
+        EnsureBackendWorkflow(run, allowUnmappedLegacy: WorkflowBackendRouting.AllowsUnmappedLegacy(config));
+        var (url, audience) = WorkflowBackendRouting.GetEndpoint(config,
+            run.WorkflowBackend ?? WorkflowBackendRouting.Legacy);
+        using var response = await SendAsync(HttpMethod.Post, $"{url}/scenario-start",
+            audience.TrimEnd('/') + "/.default",
+            new { caseId = run.Id, instanceId = $"scenario-{run.Id}", apiBaseUrl = config["Workflow:ApiBaseUrl"] }, ct);
         response.EnsureSuccessStatusCode();
+    }
+    internal static void EnsureBackendWorkflow(ScenarioRun run, string? expectedBackend = null,
+        bool allowUnmappedLegacy = true)
+    {
+        var backend = run.WorkflowBackend ?? WorkflowBackendRouting.Legacy;
+        if (backend is not (WorkflowBackendRouting.Legacy or WorkflowBackendRouting.Scheduler) ||
+            (run.WorkflowBackend is null && !allowUnmappedLegacy) ||
+            (expectedBackend is not null && backend != expectedBackend))
+            throw new InvalidOperationException("Scenario workflow is not owned by the calling backend.");
     }
     public async Task<string> CapacityStateAsync(CancellationToken ct)
     {
@@ -357,10 +407,12 @@ public sealed class ScenarioRunner(IConfiguration config, IOperationalDataSource
     private async Task<T> ReadObjectAsync<T>(string name, int maximumBytes, CancellationToken ct) =>
         JsonSerializer.Deserialize<T>(await ReadBytesAsync(name, maximumBytes, ct), ScenarioRun.Json)
         ?? throw new InvalidDataException("Scenario object is missing.");
-    private async Task<byte[]> ReadBytesAsync(string name, int maximumBytes, CancellationToken ct)
+    private async Task<byte[]> ReadBytesAsync(string name, int maximumBytes, CancellationToken ct) =>
+        (await ReadBlobAsync(Container.GetBlobClient(name), maximumBytes, ct)).Bytes;
+    private static async Task<(byte[] Bytes, ETag Version)> ReadBlobAsync(BlobClient blob, int maximumBytes, CancellationToken ct)
     {
         using var output = new MemoryStream();
-        var response = await Container.GetBlobClient(name).DownloadStreamingAsync(
+        var response = await blob.DownloadStreamingAsync(
             new BlobDownloadOptions { Range = new HttpRange(0, maximumBytes + 1L) }, ct);
         await using var stream = response.Value.Content;
         var buffer = new byte[8192];
@@ -370,7 +422,7 @@ public sealed class ScenarioRunner(IConfiguration config, IOperationalDataSource
             if (output.Length + count > maximumBytes) throw new InvalidDataException("Scenario object exceeds its size limit.");
             output.Write(buffer, 0, count);
         }
-        return output.ToArray();
+        return (output.ToArray(), response.Value.Details.ETag);
     }
     private Task<HttpResponseMessage> ArmAsync(HttpMethod method, string action, CancellationToken ct) =>
         SendAsync(method, $"https://management.azure.com{Capacity}{action}?api-version=2023-11-01",

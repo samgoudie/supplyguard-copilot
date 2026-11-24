@@ -1,3 +1,3398 @@
+# News filter alignment frontend release
+
+Status: Validated
+Approval: User approved pushing the previewed fix live and explicitly approved
+replacing the frontend index on 24 November 2026.
+Target: `app-supplyguard-dev-def4` in `rg-supplyguard-dev-def4`, Sweden Central,
+subscription `837e8181-490b-4b26-88de-1e3a895924e0`.
+recipe.type: azcli
+
+## Scope and release plan
+
+Release only the News filter and briefing button alignment on top of the last
+deployed frontend. Leave backend, settings, data and prior static assets
+unchanged. Upload fingerprinted assets before replacing the index with static
+OneDeploy, with cleaning and restart disabled; retain the old index for rollback.
+
+## Validation
+
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if)
+  - [x] 2. Docker Build (not applicable; static frontend)
+  - [x] 3. Azure Policy Validation
+
+## Role Assignment Verification
+
+Static review: API and Functions roles remain unchanged; Bicep assigns
+resource-scoped Key Vault, storage, OpenAI and scheduler roles. This release
+deploys no infrastructure or role assignments.
+
+## Section 7: Validation Proof
+
+24 November 2026: isolated live-based candidate passed `npm test` (65/65) and
+`npm run build -- --outDir <release>\output`, including TypeScript checking.
+Only `src\news.css` differs from the last deployed frontend. Browser checks
+confirmed alignment at desktop and tablet widths, mobile wrapping and no
+horizontal overflow using a local fixture.
+
+The Azure CLI validation helper passed CLI, authentication, Bicep compilation,
+subscription validation and preview-only what-if against an isolated copy of
+the preceding validation template. What-if reported 14 creates, 71 modifications
+and 84 deletes; no infrastructure deployment is authorised or planned.
+`az policy state list` returned ten Exempt states and no NonCompliant states.
+The App Service runs `DOTNETCORE|8.0`, not Node.js; Node 26.13.0 was used only
+to build the static frontend, whose package requires `>=24`.
+
+Candidate SHA-256: index
+`223A964205C8B03208D5C1A72E6413136D1AB567E6C344EDF6D241C620502E14`;
+JavaScript `4BEB386D71685BCB83301A8CAE533238F64DD9F9C34736BF44FDA8F2137A66A2`;
+CSS `E180A713C46DC0A76FCDD2E9E9A4E1D067C4BA2AB6C10C31477D25C42248A307`.
+
+## Deployment verification
+
+24 November 2026: deployed CSS, JavaScript and index in that order using
+static OneDeploy with cleaning and restart disabled. Deployment IDs
+`aa54d5d6-b0d5-405c-8e0d-1912b50d0756`,
+`2bc9adff-c52d-43cc-9bf0-0715127e8895` and
+`c01c444c-a212-4d23-83e0-e5f2417010cb` completed with status 4.
+The live index and assets matched candidate hashes, `/healthz` returned 200,
+and the previous JavaScript and stylesheets remained available.
+The previous index is retained at
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\news-inline-live-release\previous-index-live.html`.
+No infrastructure, backend or role assignments changed; alignment was checked
+against a local fixture before deployment.
+
+---
+
+# Chat window persistence frontend release
+
+Status: Validated
+Approval: User approved pushing this fix live and explicitly approved replacing
+the frontend index on 24 November 2026.
+Target: `app-supplyguard-dev-def4` in `rg-supplyguard-dev-def4`, Sweden Central,
+subscription `837e8181-490b-4b26-88de-1e3a895924e0`.
+recipe.type: azcli
+
+## Scope and release plan
+
+Release only the chat-window persistence fix on top of the last deployed
+frontend. Leave backend, settings, data and prior static assets unchanged.
+Upload fingerprinted assets before replacing the index with static OneDeploy,
+with cleaning and restart disabled; retain the old index for rollback.
+
+## Validation
+
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if)
+  - [x] 2. Docker Build (not applicable; static frontend)
+  - [x] 3. Azure Policy Validation
+
+## Role Assignment Verification
+
+Static review: API and Functions roles remain unchanged; Bicep assigns
+resource-scoped Key Vault, storage, OpenAI and scheduler roles. This release
+deploys no infrastructure or role assignments.
+
+## Section 7: Validation Proof
+
+24 November 2026: isolated live-based candidate passed `npm test` (65/65) and
+`npm run build -- --outDir <release>\output`, including TypeScript checking.
+Only `src\SupplyChat.tsx` and `src\SupplyResearch.tsx` differ from the last
+deployed frontend. Browser checks with synthetic data covered empty and unsent
+drafts, pending and completed questions, reset and in-flight research.
+
+The Azure CLI validation helper passed CLI, authentication, Bicep compilation,
+subscription validation and preview-only what-if against an isolated copy of
+the preceding validation template. What-if reported 14 creates, 71 modifications
+and 84 deletes; no infrastructure deployment is authorised or planned.
+`az policy state list` returned ten Exempt states and no NonCompliant states.
+The App Service runs `DOTNETCORE|8.0`, not Node.js; Node 26.13.0 was used only
+to build the static frontend, whose package requires `>=24`.
+
+Candidate SHA-256: index
+`B365F439CDAFD8DDE5319060A94F5D0AA3835508677C6D7985E25A92DF6701AE`;
+JavaScript `4BEB386D71685BCB83301A8CAE533238F64DD9F9C34736BF44FDA8F2137A66A2`;
+CSS `731025EFAAB35C95DF379847B12157522AC25329A54E7DF2AD01D94702C1C831`.
+
+## Deployment verification
+
+24 November 2026: deployed JavaScript then index with static OneDeploy,
+cleaning and restart disabled. Deployment IDs
+`2c4ef715-49fd-464c-a420-3fd665eac781` and
+`232c5c0f-7e62-470f-89f7-627673fa7960` completed with status 4.
+The live index and assets matched candidate hashes, `/healthz` returned 200,
+and the previous JavaScript and shared stylesheets remained available.
+The previous index is retained at
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\chat-window-live-release\previous-index-live.html`.
+No infrastructure, backend or role assignments changed; chat interactions
+were checked against synthetic data before deployment.
+
+---
+
+# Draft copy controls frontend release
+
+Status: Validated
+Approval: User approved pushing the copy controls live and explicitly approved
+replacing the live frontend index on 24 November 2026.
+Target: `app-supplyguard-dev-def4` in `rg-supplyguard-dev-def4`, Sweden Central,
+subscription `837e8181-490b-4b26-88de-1e3a895924e0`.
+recipe.type: azcli
+
+## Scope and release plan
+
+Release only the English and Norsk draft copy buttons and their styling on top
+of the last deployed frontend. Preserve the backend, settings, data, and old
+assets. Upload fingerprinted assets before replacing the index with static
+OneDeploy, cleaning and restart disabled; retain the old index for rollback.
+
+## Validation
+
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if)
+  - [x] 2. Docker Build (not applicable; static frontend)
+  - [x] 3. Azure Policy Validation
+
+## Role Assignment Verification
+
+Static review: API and Functions roles remain unchanged; the reviewed Bicep
+assigns resource-scoped Key Vault, storage, OpenAI and scheduler roles. This
+release deploys no infrastructure, role assignments or backend code.
+
+## Section 7: Validation Proof
+
+24 November 2026: the isolated live-based candidate passed `npm test` (65/65)
+and `npm run build -- --outDir <release>\output` including TypeScript checking.
+Only `src\App.tsx` and `src\styles.css` differ from the last deployed source.
+The copy buttons and clipboard-error path were exercised against a synthetic
+case; no production case was modified.
+
+The Azure CLI validation helper passed CLI, authentication, Bicep compilation,
+subscription validation and preview-only what-if using an isolated copy of the
+previous validation template. What-if reported 14 creates, 71 modifications
+and 84 deletes; no infrastructure deployment is authorised or planned.
+`az policy state list` returned ten Exempt states and no NonCompliant states.
+The App Service runs `DOTNETCORE|8.0`, not Node.js; Node 26.13.0 was used only
+to build the static frontend, whose package requires `>=24`.
+
+Candidate SHA-256: index
+`758C1444D4BA4DB86D980A1183C387C54A4FD38DC9FD2B3C2F519FC289EFB58F`;
+JavaScript `3EC3FCCCBE4C373A6CEBB4D71A334FA811164F21C35B50D677F7677103717CF9`;
+CSS `731025EFAAB35C95DF379847B12157522AC25329A54E7DF2AD01D94702C1C831`.
+The shared case-panel stylesheet hash is
+`5D30178DA07CF1F1BCC85788363597435D5372E9B3264A5B705A6D6F422BCE92`.
+
+## Deployment verification
+
+24 November 2026: deployed the JavaScript, CSS and index in that order using
+static OneDeploy with cleaning and restart disabled. Deployment IDs
+`23f252d5-c03b-45c4-b19c-ee5315f1c27c`,
+`f1bfac7e-654e-491f-908b-2b2161dd6909` and
+`7914c006-a08d-4a69-8403-167910a9f4ac` completed with status 4.
+The public index and assets matched the candidate hashes, `/healthz` returned
+200, and all assets referenced by the previous index remained available.
+The previous index is retained at
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\draft-copy-live-release\previous-index-live.html`.
+No infrastructure, backend or role assignments were changed. Clipboard
+interaction was verified with synthetic data before deployment, not on a
+production case.
+
+---
+
+# Scenario results chart tracking and medicine shortfall colours
+
+Status: Validated
+Approval: User approved deploying the reviewed chart interaction and medicine
+shortfall colours on 24 November 2026.
+Target: `app-supplyguard-dev-def4` in `rg-supplyguard-dev-def4`, Sweden Central,
+subscription `837e8181-490b-4b26-88de-1e3a895924e0`.
+recipe.type: azcli
+
+## Scope and release plan
+
+Extend the previously deployed scenario-results frontend with pointer/touch and
+keyboard day tracking on the stock trajectory chart, and colour-coded medicine
+impact rows based on the earliest baseline or scenario shortfall: red on days
+0–7, yellow on days 8–29, and green from day 30 onward. Preserve all backend,
+settings, data and prior static assets. Build and upload only the frontend
+bundle; publish fingerprinted assets before the index using static OneDeploy,
+with cleaning and restart disabled.
+
+## Validation
+
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if)
+  - [x] 2. Docker Build (not applicable; static frontend)
+  - [x] 3. Azure Policy Validation
+
+## Role Assignment Verification
+
+Verified: this static frontend release makes no infrastructure, identity or
+role-assignment changes. The previously provisioned API and Functions roles
+remain unchanged.
+
+## Section 7: Validation Proof
+
+24 November 2026: the isolated live-based frontend candidate passed `npm test`
+(65/65) and `npm run build -- --outDir <release>\output`, including TypeScript
+checking. The candidate uses the previous deployed UI source plus only
+`ScenarioPlanningPage.tsx`, `scenario-planning.css` and
+`scenario-shortfall.ts`; the focused test adds coverage for threshold
+boundaries, already-empty stock, baseline/scenario precedence and a forecast
+shorter than 29 days. No unrelated dirty-worktree source is included.
+
+The Azure CLI validation helper passed CLI, authentication, Bicep compilation,
+subscription validation and preview-only what-if using the existing isolated
+validation template. The what-if reported 14 creates, 71 modifications and
+84 deletes; no infrastructure deployment is part of this release. The target
+App Service has ten Exempt policy states and no NonCompliant states. The app
+runtime is `DOTNETCORE|8.0`. Build-time Node.js is 26.13.0; the frontend
+`package.json` requires `>=24`. No Node.js runtime upgrade is involved.
+
+Candidate SHA-256: index
+`61D7992F157A1F55867CD9FA9DF4E9A8A56BCE91FB061440C3F9A4DEC19DE3A2`;
+JavaScript `89D8E6EB03569C99E267512ED70FD03657A2C8CA3743FDDA210E49941F570065`;
+CSS `8864890BEAB7C415B71B33310B1631ACD9735D908D6E66338B0C5B4E2DEBBB6A`.
+The shared case-panel stylesheet hash is
+`5D30178DA07CF1F1BCC85788363597435D5372E9B3264A5B705A6D6F422BCE92`.
+
+## Deployment and verification
+
+Deployed 24 November 2026 using Entra-authenticated static OneDeploy with
+`--clean false --restart false`. JavaScript
+`index-NIVHFO3R.js` (`e80ac058-b450-4197-a7de-0626a546b706`) and CSS
+`index-DmN1fyW_.css` (`3ed5c868-1c7c-4e2a-9d9a-d4a55a5a8f2b`) were uploaded
+before the index. The index was switched last
+(`e9979dee-0fed-4579-8ade-ac5a5d697552`). All three App Service deployment
+records report status 4, and public SHA-256 hashes match the candidate:
+JavaScript `89D8E6EB03569C99E267512ED70FD03657A2C8CA3743FDDA210E49941F570065`,
+CSS `8864890BEAB7C415B71B33310B1631ACD9735D908D6E66338B0C5B4E2DEBBB6A`,
+and index
+`61D7992F157A1F55867CD9FA9DF4E9A8A56BCE91FB061440C3F9A4DEC19DE3A2`.
+The shared case-panel stylesheet was retained unchanged. `/healthz` returned
+200 and the App Service is Running.
+
+The exact pre-switch live index was retained at
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\scenario-shortfall-live-release\previous-index-live.html`.
+The live browser loaded the application but has no authenticated account
+context; no live scenario was opened or modified. The chart and shortfall
+behaviour were validated in the isolated build and synthetic preview.
+
+---
+
+# AI Agents and scenario results frontend release
+
+Status: Validated
+Approval: User approved pushing the reviewed UI changes live and confirmed the
+existing subscription on 24 November 2026.
+Target: `app-supplyguard-dev-def4` in `rg-supplyguard-dev-def4`, Sweden Central,
+subscription `837e8181-490b-4b26-88de-1e3a895924e0`.
+recipe.type: azcli
+
+## Scope and release plan
+
+Build from the deployed chat pop-up frontend baseline with only the reviewed AI
+Agents layout, readability and colour changes and scenario result navigation,
+full-screen results and banner removal. Retain the existing backend, settings,
+data, prior index and fingerprinted assets. Upload new assets before the index
+with static OneDeploy, cleaning and restart disabled.
+
+## Validation
+
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if)
+  - [x] 2. Docker Build (not applicable; static frontend)
+  - [x] 3. Azure Policy Validation
+
+## Role Assignment Verification
+
+Verified: this static-only release changes no identities or role assignments.
+The existing infrastructure assigns the API identity resource-scoped Key Vault
+Secrets User, Storage Blob Data Contributor and OpenAI User roles, and the
+Functions identity its respective Key Vault, storage, OpenAI and scheduler roles.
+
+## Section 7: Validation Proof
+
+24 November 2026: the isolated live-based candidate passed `npm test` (62/62)
+and `npm run build -- --outDir <release>\output`, including TypeScript checking.
+Only `App.tsx`, `agent-demo.css`, `ScenarioPlanningPage.tsx`,
+`scenario-planning.css` and `workspace-navigation.ts` differ from the live
+frontend source. Unrelated worktree changes are excluded.
+
+The Azure CLI validation helper passed CLI, authentication, Bicep compilation,
+subscription validation and preview-only what-if using the previous isolated
+validation template. The what-if reported 14 create, 71 modify and 84 delete
+lines; no infrastructure is being deployed. The target App Service has ten
+Exempt policy states and no NonCompliant states. Its runtime is
+`DOTNETCORE|8.0`; Node.js 26.13.0 satisfies the frontend's `>=24` build
+requirement and is not the application runtime.
+
+Candidate SHA-256: index
+`2411B6AAED48ABA31B36E4C3CF70CBDB90BFF16D4A18B63ADFC66CF5AE6DB151`;
+JavaScript `C57DF2B4031E6A2788F740B838C1D25F5ED7031361B6591E558C91AD1B49BEA9`;
+CSS `51C8C6F14D9ADB2997554EBFE2BB640FA5F6565537940EA6CAFE8AAC2BDE2A46`.
+The shared case-panel stylesheet remains unchanged.
+
+## Deployment and verification
+
+24 November 2026: the first JavaScript upload received HTTP 403 under the
+different default Azure CLI context. Retrying with the previously confirmed
+isolated deployment context succeeded; no access restrictions were changed.
+Static OneDeploy uploaded JavaScript (`ad41325d-be2c-453c-83d6-15e5892b9c64`)
+and CSS (`5e504224-dbea-4ab2-b266-5bc5242f5ae5`), verified both public
+hashes and the unchanged live index, then switched the index
+(`1076b120-0242-46fa-8c7b-cf659811b0bf`). All three deployments reported
+success. Public hashes match the candidate; prior assets and the saved index at
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\agents-scenario-live-release\previous-index.html`
+remain available for rollback. `/healthz` returned 200.
+
+The authenticated live app opened an existing completed scenario in the
+full-window result view with chart and table, and the AI Agents demonstration
+form appeared below the recorded investigation at full content width. No new
+simulation or paid-compute action was run.
+
+Live role verification using `az role assignment list --assignee-object-id
+<principal-id> --all` confirmed the existing API Key Vault, lake, evidence,
+OpenAI and Fabric capacity roles and the Functions Key Vault, workflow storage
+and OpenAI roles. No identity or role assignment was changed.
+
+---
+
+# News paraphrase fix release
+
+Status: Validated
+Approval: User approved live deployment after validation on 24 November 2026.
+Target: `app-supplyguard-dev-def4` in `rg-supplyguard-dev-def4`, Sweden Central,
+subscription `837e8181-490b-4b26-88de-1e3a895924e0`.
+recipe.type: azcli
+
+## Scope
+
+Release only the clarified Azure OpenAI instruction in
+`SupplyGuard.Core.SupplyNewsService` that keeps the paraphrase below the existing
+200-character verbatim-source limit. Preserve the validator, citation checks,
+News/AppID settings, identities, roles, data and frontend. Build from the isolated
+live-based source candidate, not the dirty worktree. Retain the current API package
+for rollback; do not change infrastructure or unrelated app settings.
+
+## All validation checks pass
+
+- [x] 1. Core Validation (CLI, authentication, Bicep compilation, ARM validation and what-if): passed using the existing isolated validation template. What-if was preview-only; no infrastructure was deployed.
+- [x] 2. Docker Build: not applicable; this is a .NET App Service release.
+- [x] 3. Azure Policy Validation: ten Exempt states; no NonCompliant states.
+- [x] Runtime check: target App Service runs `DOTNETCORE|8.0`; Node.js 26.13.0 is build-only for the frontend, whose `package.json` requires `>=24`.
+- [x] Build verification: isolated live-based API publish succeeded with the session-local .NET SDK; focused `SupplyNewsTests` passed 14/14.
+- [x] Static role verification: application-only Core assembly patch; no infrastructure, identity or role assignment changes.
+
+## Role Assignment Verification
+
+- Status: Verified; no RBAC changes are included in this release.
+- Identities checked: none changed; the existing API identity is preserved.
+- Roles confirmed: no role assignments are added, removed or modified.
+- Issues: none.
+
+## Section 7: Validation Proof
+
+24 November 2026: `dotnet test tests\SupplyGuard.Core.Tests\SupplyGuard.Core.Tests.csproj --no-restore --filter FullyQualifiedName~SupplyNewsTests` passed (14/14). The isolated live-based API candidate published successfully with the session-local .NET SDK using `dotnet publish` in Release configuration and `--no-restore`. The changed Core assembly SHA-256 is `32E7A8C312B8D33E3D5BFD3A1733F52EBABBF3BF1AF4A837F341F73ED24D6702`; the retained pre-change Core assembly hash is `4D48C26A8ED2C50BD9F1EEBE3AC7022ECAC1D03A1FFADBC14DBC0424C4DA5C41`.
+
+The deployment patch ZIP contains only `SupplyGuard.Core.dll` and its matching PDB; it does not include the API host or frontend. Patch ZIP SHA-256: `D391410461B97E588543DF4AE9A22563FD74307BF6E98260B7582638995E8F9F`. Rollback ZIP SHA-256: `80AD6D0C3A870E84297913748CF7E357AC08C1116CFA9EB874271C709B6F08C1`. The retained full API package SHA-256 is `363DB8960CF038614B18EA2C84F78BFB826B8850F8F2851EF53E14767128D895`; it remains untouched.
+
+Temporary App Service filesystem application logging was restored to `Off` and verified with `az webapp log show`. Deployment `91228f17-931f-4c04-b1c7-cabf32cf843b` was applied by OneDeploy; its deployment log reports “Deployment successful”. The `az webapp deploy` client nevertheless exited 1 after its 610-second startup wait, reporting that a worker failed to start. Startup diagnostics recorded a SQL connection reset during one attempt, followed by a later successful container start. The App Service is now Started and `/healthz` returns HTTP 200.
+
+## Post-deployment verification
+
+- [x] Confirm `/healthz` returns HTTP 200 after the later successful container start.
+- [x] Authenticated live UI verification: the Overview's automatic briefing request initially returned HTTP 503; the app's built-in automatic retry returned HTTP 200 and rendered a cited briefing with seven reports. The validator and citation checks remain unchanged. No manual duplicate request was made.
+
+---
+
+# Ask SupplyGuard pop-up release
+
+Status: Validated
+Approval: User approved publishing the reviewed chat preview on
+24 November 2026. Target remains `app-supplyguard-dev-def4` in
+`rg-supplyguard-dev-def4`, Sweden Central, subscription
+`837e8181-490b-4b26-88de-1e3a895924e0`.
+Deployment: Completed 24 November 2026 using static OneDeploy. JavaScript
+`16be0fb0-24cc-426f-9bf0-67c10a1827f7`, CSS
+`14ebdaf2-39b1-4026-a347-d422f6e07b35`, and index
+`5b7515be-7024-4cd2-a0d1-6d12f6bdb272`.
+recipe.type: azcli
+
+## Scope and release plan
+
+Publish only the reviewed chat pop-up positioning, full-page-to-pop-up
+transition and removal of the identified chat labels and information strips.
+Preserve conversation state, access to the full-page chat, safety warnings,
+and the existing live backend-provided suggestions. Build from the deployed
+frontend baseline, using the two reviewed chat source files only. Upload
+fingerprinted static assets before the index with cleaning and restart
+disabled; retain prior assets and index for rollback. No backend,
+infrastructure, settings or data changes.
+
+## Release and verification
+
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if)
+  - [x] 2. Docker Build (not applicable; static frontend)
+  - [x] 3. Azure Policy Validation
+
+## Section 7: Validation Proof
+
+24 November 2026: the isolated live-based candidate passed `npm test`
+(61 tests), `npm run build -- --outDir <release>\chat-popup-output` including
+TypeScript checking, and `chat-popup-check.cjs` browser checks for transitions,
+drafts, in-flight requests, draggable positioning, responsive layouts and
+blocked states. Only `SupplyChat.tsx` and `supply-chat.css` differ from the
+previous release source.
+
+The Azure CLI `validate-deployment.ps1` helper passed CLI, authentication,
+Bicep compilation, validation and what-if against the existing validation
+template in Sweden Central. The what-if reported 14 create, 71 modify and 84
+delete lines; this is informational only and no infrastructure is deployed.
+Azure Policy returned ten Exempt states and no NonCompliant states for the
+target app. The App Service runtime is `DOTNETCORE|8.0`; Node.js 26.13.0 is
+used only to build the static frontend.
+
+Candidate SHA-256: index
+`A9CAEE20E6CD4CE2554BEF16DEB4A04E91CF8077AA32A11C103D8CF05EA1E854`;
+JavaScript `B0B3EC5E3F0164D4AD8AFB6D884ACA59AC2054BC66C37FA35272CA334886582E`;
+CSS `C659E0348171291B4518950D1D904D57447A322E2900652E582E9F63C9AC1493`.
+The shared case-panel stylesheet matches the previous release.
+
+The public index and both new assets matched these hashes; the prior index and
+assets were retained for rollback. `/healthz` returned 200. In the
+authenticated app, navigating away from full-page chat opened the pop-up
+beside the left navigation, preserved a temporary draft and omitted the
+specified labels. The test draft was cleared; no question was submitted.
+
+## Role Assignment Verification
+
+No identity or permission changes are included. The existing template assigns
+the API and Functions identities resource-scoped Key Vault, storage and
+OpenAI data roles; the Functions identity also has a task-hub role. The live
+API identity retains Key Vault Secrets User, Storage Blob Data Contributor
+and Cognitive Services OpenAI User at the corresponding resource scopes.
+
+---
+
+# Ask SupplyGuard full-page chat release
+
+Status: Validated
+Approval: User approved deploying the reviewed full-page chat preview on
+24 November 2026 and confirmed subscription
+`837e8181-490b-4b26-88de-1e3a895924e0`.
+Deployment: Completed 24 November 2026 using static OneDeploy. JavaScript
+`679a08e6-1b1d-4a02-bd88-03601f001709`, CSS
+`867a5853-75be-4d22-a4a0-ece230205d5a`, and index
+`e4454f6a-c55b-4689-9547-080b1eef587d`.
+recipe.type: azcli
+
+## Scope and release plan
+
+Add a full-page Ask SupplyGuard chat entry under Tools at `/ask`, preserving the
+floating chat and current Medicine outlook release. Build from the currently
+deployed frontend. Deploy fingerprinted assets before switching the index using
+static OneDeploy with cleaning and restart disabled; retain existing assets for
+rollback. No backend, infrastructure, settings, or data changes.
+
+## Release and verification
+
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if)
+  - [x] 2. Docker Build (not applicable; static frontend)
+  - [x] 3. Azure Policy Validation
+
+## Section 7: Validation Proof
+
+24 November 2026: the isolated candidate passed `npm test` (61 tests),
+`npm run build -- --outDir <release>\ask-chat-output-2`, and TypeScript
+checking. The Playwright `full-page-chat-check.cjs` verified Tools navigation,
+direct `/ask` context, full-width layout, conversation continuity, floating
+chat, research and read-only blocking, and no horizontal overflow at desktop,
+tablet and mobile widths.
+
+`validate-deployment.ps1 -Scope sub -Location swedencentral -Template
+<non-expiring-cases-release>\validation-infra\main.bicep -Parameters
+<non-expiring-cases-release>\validation-infra\main.parameters.json
+-Subscription 837e8181-490b-4b26-88de-1e3a895924e0` passed CLI,
+authentication, compilation, validation and what-if. What-if reported 14
+create, 71 modify and 84 delete lines; informational only, with no
+infrastructure deployment. Policy states for the target App Service were
+ten Exempt, none NonCompliant. The app runtime is `DOTNETCORE|8.0`;
+Node.js 26.13.0 is build-only.
+
+Candidate SHA-256: index
+`DAB00C500D6F9F6FD4AED08015A7128FBF8CBA31DA859E84938B49D47CF3ABF8`;
+JavaScript `ED23B299B4AA4731A6503C26994667673012E50F3C64E68E83EE7CA22417EE17`;
+CSS `D03EC2C87E9F4628D2FE5AFE89CDE558E1B6C16AD1001379DBD3B95447C291E3`.
+The shared case-panel stylesheet is unchanged and matches the live hash.
+
+## Role Assignment Verification
+
+No identity or permission changes. The live API managed identity retains
+resource-scoped Key Vault, Storage Blob Data and Cognitive Services OpenAI
+roles. Bicep role assignments were reviewed; no infrastructure is deployed.
+Live verification confirmed the API identity retains Key Vault Secrets User,
+Storage Blob Data Contributor, and Cognitive Services OpenAI User roles at
+their resource scopes.
+
+The deployed index and fingerprinted assets returned HTTP 200 and matched the
+candidate hashes. Previous Medicine outlook assets remain available for
+rollback; `/healthz` returned 200. The authenticated `/ask?medicine=MED-1042`
+page rendered Ask SupplyGuard with the selected medicine context, Tools
+navigation and the full-page composer. Medicine outlook remains intact.
+
+---
+
+# Medicine outlook release
+
+Status: Validated
+Approval: User approved publishing the reviewed Medicine outlook preview on
+24 November 2026 and confirmed subscription `837e8181-490b-4b26-88de-1e3a895924e0`.
+Deployment: Completed 24 November 2026 using static OneDeploy.
+recipe.type: azcli
+
+## Scope and release plan
+
+Publish only the reviewed full-width Medicine outlook, clearer axes and chart
+inspector, and removal of the watchlist and chart legend. Build from the
+currently deployed Overview baseline, retaining all other live functionality.
+Deploy fingerprinted assets before the index using static OneDeploy without
+cleaning or restarting; preserve prior assets for rollback. No backend,
+infrastructure, settings or data changes are included.
+
+## Release and verification
+
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if)
+  - [x] 2. Docker Build (not applicable; static frontend)
+  - [x] 3. Azure Policy Validation
+
+## Section 7: Validation Proof
+
+24 November 2026: the isolated candidate passed `npm test` (61 tests) and
+`npm run build -- --outDir <release>\medicine-outlook-output`, including
+TypeScript checking. Browser fixture `outlook-axis-check.cjs` verified both
+charts, axis labels, controls, and responsive layouts at 1440, 768 and 375 px.
+
+`validate-deployment.ps1 -Scope sub -Location swedencentral -Template
+<non-expiring-cases-release>\validation-infra\main.bicep -Parameters
+<non-expiring-cases-release>\validation-infra\main.parameters.json
+-Subscription 837e8181-490b-4b26-88de-1e3a895924e0` passed CLI,
+authentication, compilation, validation and what-if. What-if reported 14
+create, 71 modify and 84 delete lines; informational only, with no
+infrastructure deployment. Policy states for the target App Service were
+ten Exempt, none NonCompliant. The app runtime is `DOTNETCORE|8.0`;
+Node.js 26.13.0 is build-only.
+
+Candidate SHA-256: index
+`C1E13EB8ADBEF2993E92D9D8565CD08CD75B07C38E32FB041F856D9904DDFD91`;
+JavaScript `83D7C93D39BE5B4A19580D38CC07E403547A514277600C163C68E9FA731C2299`;
+CSS `D5E27F7D95FD362DD2133A1539229D8C1DA4380A2AC40DDDC255F8D53995AC7A`.
+The shared case-panel stylesheet matches the currently deployed hash.
+
+## Role Assignment Verification
+
+The static frontend introduces no identity or permission changes. The
+validation template's resource-scoped API and Functions assignments for Key
+Vault, storage and Foundry were reviewed; no infrastructure is being deployed.
+Live verification confirmed the API identity retains Key Vault Secrets User,
+Storage Blob Data Contributor and Cognitive Services OpenAI User roles.
+
+Live verification: index and assets returned HTTP 200 and matched the candidate
+hashes; previous assets remain accessible for rollback and `/healthz` returned
+200. The authenticated Medicine outlook displayed the full-width chart with
+labelled axes and without the watchlist or chart legend.
+
+---
+
+# Overview metric charts release
+
+Status: Validated
+Approval: User approved updating the live app and confirmed subscription on
+24 November 2026.
+Deployment: Completed 24 November 2026 using static OneDeploy. JavaScript
+`97e1640f-0026-47f8-87a9-5e0d994e9b4b`, CSS
+`508253bb-c09a-4b23-b102-eacbc5885256`, and index
+`2e38370f-71eb-46fb-bd94-26ae967eeffd`.
+recipe.type: azcli
+
+## Scope and release plan
+
+Publish only the reviewed Overview chart changes to `app-supplyguard-dev-def4`
+in `rg-supplyguard-dev-def4`, Sweden Central, subscription
+`837e8181-490b-4b26-88de-1e3a895924e0`. The shortage and human-review
+lines are illustrative, not historical; the risk line uses cumulative
+first projected shortfalls. The user requested no visible example captions.
+The forecast axis reads “Weeks”. No backend, infrastructure, settings, or data
+changes are included.
+
+Build an isolated candidate based on the currently deployed frontend; verify
+tests, asset hashes, responsive layout and current live index. Upload
+fingerprinted assets before switching the index using static OneDeploy without
+cleaning or restarting, retaining previous assets for rollback.
+
+## Release and verification
+
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if)
+  - [x] 2. Docker Build (not applicable; static frontend)
+  - [x] 3. Azure Policy Validation
+
+## Section 7: Validation Proof
+
+24 November 2026: isolated candidate `npm test` passed 61 tests and
+`npm run build -- --outDir <release>\graphs-output` passed. A Playwright
+fixture verified chart containment and no horizontal overflow at desktop,
+tablet and mobile widths; the axis labels were visually checked.
+
+`validate-deployment.ps1 -Scope sub -Location swedencentral -Template
+<non-expiring-cases-release>\validation-infra\main.bicep -Parameters
+<non-expiring-cases-release>\validation-infra\main.parameters.json
+-Subscription 837e8181-490b-4b26-88de-1e3a895924e0` passed CLI,
+authentication, compilation, validation and what-if. What-if reported 14
+create, 71 modify and 84 delete lines; informational only, with no
+infrastructure deployment. Azure Policy returned ten Exempt states and no
+NonCompliant states for the target App Service. The app runtime is
+`DOTNETCORE|8.0`; Node.js 26.13.0 is build-only.
+
+Candidate SHA-256: index
+`A6CE4077E97E0F539702A450B5ECB662F40FF33FBECA2B0171A08A0FEF8E4B7D`;
+JavaScript `8E38C624370551063E5D17CCC335962C43BF4BB2146D3FEE2E45D4889A3460E9`;
+CSS `36AAB0C76255A094FE41A7BE6F8037E0713F56F5D819FF590EDDBF8B985B02E9`.
+The shared case-panel CSS is unchanged and its live hash matches.
+
+## Role Assignment Verification
+
+The static frontend introduces no identity or permission changes. Existing
+infrastructure defines resource-scoped Key Vault, storage and Foundry roles
+for the API and Functions identities; no infrastructure is being deployed.
+Live verification confirmed the API identity retains Key Vault Secrets User,
+Storage Blob Data Contributor and Cognitive Services OpenAI User roles.
+
+Live verification: index and assets returned HTTP 200 and matched the candidate
+hashes; `/healthz` returned 200. The authenticated Overview rendered three
+charts, with all horizontal axes labelled “Weeks”.
+
+---
+
+# Overview card alignment release
+
+Status: Validated
+Approval: User approved deploying the grid-alignment change to the live app on 24 November 2026.
+Deployment: Completed 24 November 2026 using static OneDeploy. JavaScript
+`f8f89057-3666-45f9-ba88-5509c4b1c3ce`, CSS
+`0b27cffc-e1c4-4ef3-8a63-f973abd50b24`, and index
+`9f04a3ff-3473-491a-902a-5eb7e3b9ce21`.
+recipe.type: azcli
+
+## Scope and release plan
+
+Publish only the Overview grid alignment to `app-supplyguard-dev-def4` in
+`rg-supplyguard-dev-def4`, Sweden Central, subscription
+`837e8181-490b-4b26-88de-1e3a895924e0`. Reuse the validated, currently deployed
+frontend baseline; no backend, infrastructure, settings, or data changes.
+Align the three-column lower content grid with the three metric cards, while
+retaining the responsive single-column layout below 900px. Deploy the isolated
+fingerprinted assets before `wwwroot/index.html` using static OneDeploy with
+cleaning and restart disabled; retain existing assets for rollback.
+
+## Release and verification
+
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if)
+  - [x] 2. Docker Build (not applicable; static frontend)
+  - [x] 3. Azure Policy Validation
+
+## Section 7: Validation Proof
+
+24 November 2026: isolated candidate `npm test` passed 59 tests and
+`npm run build -- --outDir <release>\auto-grid-output` passed. A Playwright
+fixture verified exact horizontal alignment between the third metric card and
+the outlook panel, 16px row spacing, and equal widths for stacked panels at
+tablet width; all metric cards remain aligned on mobile. No application data
+was accessed by the fixture.
+
+`validate-deployment.ps1 -Scope sub -Location swedencentral -Template
+<non-expiring-cases-release>\validation-infra\main.bicep -Parameters
+<non-expiring-cases-release>\validation-infra\main.parameters.json
+-Subscription 837e8181-490b-4b26-88de-1e3a895924e0` passed CLI,
+authentication, compilation, validation and what-if. What-if reported 14
+create, 71 modify and 84 delete lines; informational only, with no
+infrastructure deployment. Azure Policy returned ten Exempt states and no
+NonCompliant states for the App Service. This frontend-only change adds no
+identity or role assignments.
+
+Candidate SHA-256: index
+`DEB53E84CF6226BDDDFD9ED7B0E4635A12B33C69F1BE8854EA886EA9BAFFDB55`;
+JavaScript `CF4E550A45C4F0110344D7E055FFDC0941D0B5F4500CFA2655615E2EF25812C2`;
+CSS `CAD794CC74479717A107FC9EF639CB9619D8B4E0B624B95F38BD6192EC97D53A`.
+
+Live verification: index and assets returned HTTP 200 and matched these hashes;
+`/healthz` returned 200. The authenticated Overview shows the lower-right
+outlook panel aligned to the third metric column.
+
+---
+
+# Automatic news retrieval frontend release
+
+Status: Validated
+Approval: User approved deployment to the live app on 24 November 2026.
+Deployment: Completed 24 November 2026. JavaScript OneDeploy
+`cbd78eee-58fa-4865-9ef2-683c92f5c5bf`; index OneDeploy
+`4407c64b-62b7-4302-a1bc-e6f1b04578e9`. The existing CSS already matched.
+recipe.type: azcli
+
+## Scope and release plan
+
+Deploy only the automatic-news frontend change to `app-supplyguard-dev-def4`,
+`rg-supplyguard-dev-def4`, Sweden Central, subscription
+`837e8181-490b-4b26-88de-1e3a895924e0`. Starting from the previous isolated
+release, integrate the News page and API error changes only. Do not deploy the
+backend, infrastructure, settings, cases, or unrelated worktree changes.
+
+Retrieve the metered news briefing when opening Overview or News; reuse the
+briefing across pages. Retry HTTP 429 or 503 at most twice, then show the
+failure. Keep the existing manual refresh control and do not poll periodically.
+Build and exercise an isolated candidate, upload fingerprinted assets before
+switching the index using static OneDeploy without cleaning or restarting,
+and retain rollback files. Verify candidate hashes and the live app.
+
+## Release and verification
+
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if)
+  - [x] 2. Docker Build (not applicable; static frontend)
+  - [x] 3. Azure Policy Validation
+
+## Section 7: Validation Proof
+
+24 November 2026: isolated candidate `npm test` passed 59 tests and `npm run
+build -- --outDir <release>\auto-news-output` passed. A browser fixture
+confirmed direct News auto-load, retry after HTTP 503, shared briefing reuse,
+and a maximum of two retries. The App Service runs `DOTNETCORE|8.0`;
+Node.js v26.13.0 is build-only.
+
+`validate-deployment.ps1 -Scope sub -Location swedencentral -Template
+<non-expiring-cases-release>\validation-infra\main.bicep -Parameters
+<non-expiring-cases-release>\validation-infra\main.parameters.json
+-Subscription 837e8181-490b-4b26-88de-1e3a895924e0` passed CLI,
+authentication, compilation, validation and what-if. What-if reported 14
+create, 71 modify and 84 delete lines; it was informational only, and no
+infrastructure deployment is authorised. Azure Policy returned ten Exempt
+states and no NonCompliant states for the target App Service.
+
+Candidate SHA-256: index
+`0963218D707B908EE360BB5ECC680D5E8B31E92F060849B49E322BC788057F55`;
+JavaScript `CF4E550A45C4F0110344D7E055FFDC0941D0B5F4500CFA2655615E2EF25812C2`;
+CSS `D0531AF7966127CE20CA9D3E16CA9AE2EB769D9D35408012CC17FB500D899CEB`.
+
+## Role Assignment Verification
+
+Static review: existing API and Functions identities retain their resource-scoped
+Key Vault, storage and Foundry assignments. This frontend-only release introduces
+no identity or permission changes.
+
+Live verification: the new index hash matched and `/healthz` returned 200.
+Opening News directly issued a briefing request without a click. Its first
+attempt returned 503; an automatic retry returned 200 and displayed seven
+reports. Navigating to Overview reused that briefing without another request.
+The existing API identity has its expected resource-scoped Key Vault Secrets
+User, Storage Blob Data Contributor, and Cognitive Services OpenAI User roles.
+
+---
+
+# Rotating supply signals frontend release
+
+Status: Validated
+Approval: User explicitly approved deployment of the rotating supply signals on 24 November 2026.
+Deployment: Completed 24 November 2026 using static OneDeploy; JavaScript `c81172f8-009e-43e8-8d08-cb8f839b659f`, CSS `b9c2ab2d-b0cd-4635-8df1-1482aeab6a6a`, and index `849ddeb0-1095-4eb7-86b9-32018eb16b42`.
+recipe.type: azcli
+
+## Intended scope
+
+Publish only the rotating supply-signals panel to the existing
+`app-supplyguard-dev-def4` App Service in `rg-supplyguard-dev-def4`,
+Sweden Central, subscription `837e8181-490b-4b26-88de-1e3a895924e0`.
+Build from the last deployed frontend, integrating only the signal panel and
+shared News briefing changes. Do not deploy unrelated worktree changes or
+change backend packages, Functions, Fabric, case data, settings, permissions
+or infrastructure.
+
+On Overview, show one news signal in a card matching the News feed: source
+thumbnail, topic, headline, cited summary, expandable relevance and original
+source link. Automatically request a briefing when Overview is opened, reuse
+that briefing on the News page, and cycle through its signals with manual
+controls. Pause on hover/focus and for reduced-motion preferences. No example
+signals are presented as live data.
+
+## Release and verification
+
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if)
+  - [x] 2. Docker Build (not applicable; static frontend)
+  - [x] 3. Azure Policy Validation
+
+Build and test the isolated candidate against the last deployed frontend.
+Verify that automatic retrieval is issued once, the signal rotates, controls
+work, the News page reuses the same briefing, and mobile layout remains usable.
+Deploy only fingerprinted frontend assets and index using static OneDeploy,
+JavaScript and CSS before index, with cleaning/restart disabled and rollback
+assets retained. Verify live hashes, `/healthz`, and the deployed panel.
+Do not submit a live chat question or change a case.
+
+Live verification: `/`, the fingerprinted JavaScript and CSS, and `/healthz`
+returned HTTP 200; all three deployed file hashes matched the validated
+candidate. The Overview loaded the Supply Signals panel, but its automatic
+`/api/news/briefings` request returned HTTP 503 and reported that a current
+cited news briefing could not be confirmed. No fallback feed was used. The UI
+deployment is complete; live briefing retrieval remains unavailable and was
+not changed by this release.
+
+## Section 7: Validation Proof
+
+Validated 24 November 2026 for subscription
+`837e8181-490b-4b26-88de-1e3a895924e0`.
+
+- `npm test` passed in the isolated candidate: 58 tests. `npm run build
+  -- --outDir <supply-signals-live-release>\output` passed TypeScript and
+  Vite production build. Node.js v26.13.0 is build-only; the running App
+  Service is `DOTNETCORE|8.0`.
+- A read-only Playwright browser fixture against the isolated candidate
+  confirmed one automatic briefing request, signal rotation, previous/next
+  controls, and reuse of the briefing on the News page without a second
+  request. The fixture mocked all API calls; no live question or case change
+  was made.
+- `validate-deployment.ps1 -Scope sub -Location swedencentral -Template
+  <non-expiring-cases-release>\validation-infra\main.bicep -Parameters
+  <non-expiring-cases-release>\validation-infra\main.parameters.json
+  -Subscription 837e8181-490b-4b26-88de-1e3a895924e0` passed CLI,
+  authentication, Bicep compilation, validation and what-if. The preview
+  reported 14 create, 71 modify and 84 delete lines; it was informational
+  only and no infrastructure deployment is authorised.
+- Docker is not applicable; this is a static frontend update. Azure Policy
+  state for the target App Service returned ten Exempt states and no
+  NonCompliant state. The Azure Policy MCP request failed with a tenant
+  mismatch; the equivalent read-only Azure CLI query succeeded.
+- Candidate SHA-256: index
+  `4D27673448F9538667D089209640D0B67907782D2B61AF380EAE221D02BBBB45`;
+  JavaScript `AE9A9E2DE40A0374A2313C4229B160AF6D8E33D5D5028A730BD029A6617112F2`;
+  CSS `D0531AF7966127CE20CA9D3E16CA9AE2EB769D9D35408012CC17FB500D899CEB`.
+
+## Role Assignment Verification
+
+- Status: Verified; this release changes no role assignments.
+- Identities checked: Existing API and Functions service principals.
+- Roles reviewed in `non-expiring-cases-release\validation-infra\modules\role-assignments.bicep` remain scoped to the existing Key Vault, storage accounts and Foundry account. No new identity or permission is required for this frontend-only release.
+- Issues: None introduced by this release.
+
+## Deployment and live verification
+
+Pending.
+
+## Previous release: Overview and chat cleanup
+
+Status: Validated
+Approval: User approved the scoped frontend update on 24 November 2026.
+Deployment: Deployed and verified on 24 November 2026.
+
+## Intended scope
+
+Publish only the isolated overview and chat cleanup to the existing
+`app-supplyguard-dev-def4` App Service in `rg-supplyguard-dev-def4`,
+Sweden Central, subscription `837e8181-490b-4b26-88de-1e3a895924e0`.
+Use `recipe.type: azcli`. Do not deploy unrelated worktree changes or change
+backend packages, Functions, Fabric, case data, settings, permissions or
+infrastructure.
+
+Remove the visible chat Move controls, retain pointer dragging and keyboard
+arrow movement, remove the four pictured overview/header labels, and remove
+the incomplete-forecasts metric card. Keep forecast checks and the remaining
+metrics and navigation intact.
+
+Upload fingerprinted JavaScript and CSS before the index using static
+OneDeploy with cleaning and restart disabled. Retain the previous assets and
+index for rollback. Recheck the live index immediately before switching.
+
+## Release and verification
+
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if)
+  - [x] 2. Docker Build (not applicable; static frontend)
+  - [x] 3. Azure Policy Validation
+
+Verify the isolated frontend build and browser interaction, deployed asset
+hashes and app health. Do not send a live question or change a case.
+
+## Section 7: Validation Proof
+
+Validated 24 November 2026 for subscription
+`837e8181-490b-4b26-88de-1e3a895924e0`.
+
+- `npm test` and `npm run build -- --outDir <release>\output` passed in the
+  isolated frontend; 56 tests passed. A read-only Playwright fixture verified
+  the requested removals, three-card responsive layout, mouse and touch
+  dragging, keyboard movement, reopen and viewport bounds at desktop, tablet
+  and mobile sizes.
+- Rebuilding the prior release reproduced live index SHA-256
+  `7045FF4E4AA3C107EF01F5314BE23792348FAD5B85972CC6F58B461AF560ECEC`,
+  JavaScript `5C77D0B475FF45485D7B0AA00A30E59F245D538083DA12915960C83198352246`
+  and CSS `FCEECA93F5B16709F9AF1771A5E450D89C088FEC373B8F05195637DF7A0ABD22`.
+  The isolated candidate differs only in the requested overview and chat
+  components, their related styling, and focused overview tests.
+- `validate-deployment.ps1 -Scope sub -Location swedencentral -Template
+  <non-expiring-cases-release>\validation-infra\main.bicep -Parameters
+  <non-expiring-cases-release>\validation-infra\main.parameters.json
+  -Subscription 837e8181-490b-4b26-88de-1e3a895924e0` passed CLI,
+  authentication, Bicep compilation, validation and what-if. The preview
+  reported 14 create, 71 modify and 84 delete lines; it is informational only
+  and no infrastructure deployment is authorised.
+- Azure Policy reported ten Exempt states and no non-compliant state for the
+  App Service. Inherited assignments were read, and the unchanged role
+  assignment module was statically reviewed; no identity or role is changed.
+- Node.js 26.13.0 is build-only; the existing App Service reports
+  `DOTNETCORE|8.0`. Docker is not applicable.
+- Candidate SHA-256: index
+  `26F294A5159F8B42874020FD60261E290A5CA456DD66FF4FC8A84A1FD9A4273B`;
+  JavaScript `9C3BB4F8F1887C8BACC876A60A03EF18CE56BBD1E80A7ADAA8D42EC970192E3E`;
+  CSS `6FC358E8FC9DEBDB6FD4CCA76C41B0AF3B8CD4147B3215D69DF84AA8D150AB06`.
+
+## Deployment and live verification
+
+Static OneDeploy published JavaScript as
+`c21f1a26-94be-41c9-be90-a108a66df5ca`, CSS as
+`454a8229-8c93-4547-87e9-cb021ca43cf3`, and the index as
+`c87140b8-cb2f-40a3-9178-38d9049df904`; all completed with status 4.
+Cleaning and restart were disabled. The prior index and assets were backed
+up; the live index was unchanged and both new assets matched their hashes
+immediately before the switch.
+
+After deployment, the live index, JavaScript, CSS and retained case-theme
+stylesheet matched the expected SHA-256 hashes, and `/healthz` returned 200.
+The deployed UI passed overview, mouse, touch, keyboard and responsive
+checks using mocked API responses with writes blocked. No live chat question
+was submitted. The App Service's existing OpenAI, Blob, Key Vault and Fabric
+capacity role assignments remain present. No backend, settings,
+infrastructure or case changes were made.
+
+## Previous release record
+
+# Draggable chat frontend release
+
+Status: Validated
+Approval: User approved the scoped frontend update on 24 November 2026.
+Deployment: Deployed and verified on 24 November 2026.
+
+## Intended scope
+
+Publish only the isolated draggable chat frontend to the existing
+`app-supplyguard-dev-def4` App Service in `rg-supplyguard-dev-def4`,
+Sweden Central, subscription `837e8181-490b-4b26-88de-1e3a895924e0`.
+Use `recipe.type: azcli`. Do not deploy the dirty worktree or change backend
+packages, Functions, Fabric, case data, settings, permissions or infrastructure.
+
+Upload fingerprinted JavaScript and CSS before the index using static
+OneDeploy with cleaning and restart disabled. Retain the previous assets and
+index for rollback. Recheck the live index immediately before switching.
+
+## Release and verification
+
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if)
+  - [x] 2. Docker Build (not applicable; static frontend)
+  - [x] 3. Azure Policy Validation
+
+Verify the isolated frontend build and browser interaction, deployed asset
+hashes, app health and read-only chat availability. Do not send a live
+question or change a case.
+
+## Section 7: Validation Proof
+
+Validated 24 November 2026 for subscription
+`837e8181-490b-4b26-88de-1e3a895924e0`.
+
+- `npm test` and `npm run build -- --outDir <release>\output` passed in the
+  isolated frontend; 56 tests passed. A read-only Playwright fixture verified
+  mouse and touch dragging, movement controls, reset, reopen and mobile bounds.
+- Rebuilding the unmodified release baseline reproduced live index SHA-256
+  `3D70F094885F0DD6E88A74434020130FBE2A6E422101ED21202915A48AFDF89D`,
+  JavaScript `1872D05B79615E01A20FB38CBD5988400159D5B26AC048C4ED7F501B2E08849E`
+  and CSS `21C8FAC662034390775E251712EC479A57E71242F60043294786CF1F76514C88`.
+  The candidate differs only in the chat component, styling and position
+  helper and its test.
+- `validate-deployment.ps1 -Scope sub -Location swedencentral -Template
+  <non-expiring-cases-release>\validation-infra\main.bicep -Parameters
+  <non-expiring-cases-release>\validation-infra\main.parameters.json
+  -Subscription 837e8181-490b-4b26-88de-1e3a895924e0` passed CLI,
+  authentication, Bicep compilation, validation and what-if. The preview
+  reported 14 create, 71 modify and 84 delete lines; it is informational only
+  and no infrastructure deployment is authorised.
+- `az policy state list --subscription <subscription> --resource <app-id>`
+  returned ten Exempt states and no non-compliant state. The unchanged
+  role-assignment module was statically reviewed; no role or identity change
+  is part of this release.
+- Node.js 26.13.0 is build-only; the existing App Service reports
+  `DOTNETCORE|8.0`. Docker is not applicable.
+- Candidate SHA-256: index
+  `7045FF4E4AA3C107EF01F5314BE23792348FAD5B85972CC6F58B461AF560ECEC`;
+  JavaScript `5C77D0B475FF45485D7B0AA00A30E59F245D538083DA12915960C83198352246`;
+  CSS `FCEECA93F5B16709F9AF1771A5E450D89C088FEC373B8F05195637DF7A0ABD22`.
+
+## Deployment and live verification
+
+Static OneDeploy published JavaScript as
+`3666b7c3-9c72-46c3-87ee-1fc61aac59f3`, CSS as
+`3c6ee5ad-01ab-463e-b410-1674a644b81e`, and the index as
+`fa32d00a-5d6a-4a08-9f78-dbe9c135a3ac`; all completed with status 4.
+Cleaning and restart were disabled. The prior index and assets were backed
+up; the live index was unchanged and both new assets matched their hashes
+immediately before the switch.
+
+After deployment, the live index, JavaScript, CSS and retained case-theme
+stylesheet matched the expected SHA-256 hashes, and `/healthz` returned 200.
+The deployed UI passed the mouse, touch, keyboard, reset, reopen and mobile
+bounds checks using mocked API responses with writes blocked. The unauthenticated
+`/api/chat` request returned 401, so authenticated chat availability was not
+rechecked and no live question was submitted. The App Service's existing
+OpenAI, Blob, Key Vault and Fabric capacity role assignments remain present.
+No backend, settings, infrastructure or case changes were made.
+
+## Previous release record
+
+# Synthetic case handling and deduplication
+
+Status: Validated
+Approval: User approved the scoped release and duplicate retirement on 24 November 2026.
+
+## Intended scope
+
+Update the existing dev-labelled SupplyGuard application and Functions in
+Sweden Central, subscription `837e8181-490b-4b26-88de-1e3a895924e0`,
+resource group `rg-supplyguard-dev-def4`. Use `recipe.type: azcli`; do not
+change infrastructure, app settings, permissions, Fabric datasets or other
+unrelated worktree changes.
+
+- Keep verified synthetic snapshots usable regardless of age. Reopened
+  recommendations remain blocked until an AI reassessment against their
+  existing immutable evidence; no refresh is required. Invalid timestamps,
+  source integrity, product compatibility, and supplier age relative to
+  the snapshot still require validation.
+- Label genuinely AI-handled assessments **AI approved**, with no simulated
+  or external action implied. Unassessed cases must not be labelled approved.
+- Maintain one current case per medicine and preserve older cases and audit
+  history. Guard creation and relevant transitions against duplicates, and
+  keep history accessible separately.
+- Retain price-shock Warfarin `fa764c41c6ea4e0eae35b63c947625eb` and the
+  15-day Amoxicillin `f30072d71f4848bc8488dce9dac97663`; mark standard
+  Warfarin `8b7892a936de417dac695b1e0e43d972` and zero-stock Amoxicillin
+  `9f9a40ed2b8e4a8b89044dc495dde62a` inactive with audit history preserved.
+  Keep the simulated Amoxicillin receipt in history.
+
+The user explicitly authorised one paid investigation on the 15-day
+Amoxicillin case. It completed as `aiHandled` at version 3, with five Azure
+OpenAI specialist traces and no receipt or external action. No other paid
+investigation or decision is authorised.
+
+## Release and verification
+
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if)
+  - [x] 2. Docker Build (not applicable; neither host is containerised)
+  - [x] 3. Azure Policy Validation
+
+Complete and test the code locally, including repeat/concurrent duplicate
+creation, reassessment against original evidence, preserved audit history and
+the case-list labels. Isolate changes against the last deployed sources rather
+than deploying the dirty worktree. Build matching shared Core binaries for the
+API and Functions, retain the previous deployment packages and static assets
+for recovery, and validate before replacing the API, Functions and frontend.
+Package replacements may restart both hosts and clear the delegated chat token
+cache. No infrastructure template will be applied.
+
+After deployment, verify live package and frontend versions, readiness,
+case-list results and the two individually authorised status changes. Do not
+run additional live AI calls, record decisions, simulate an action, or remove
+case history. Rollback to the previous release restores its age and
+reassessment restrictions; existing workflow histories require care.
+
+## Section 7: Validation Proof
+
+Validation evidence recorded 24 November 2026 at 09:32 UTC for subscription
+`837e8181-490b-4b26-88de-1e3a895924e0`. The Azure CLI validation helper was
+run at subscription scope in Sweden Central. CLI availability and
+authentication, Bicep compilation, subscription validation and what-if all
+passed. The informational what-if reported 14 creates, 71 modifications and
+84 deletions. This is a package-only release: no infrastructure template was
+or will be applied.
+
+- Isolated API and Functions Release builds completed with .NET SDK 8.0.428,
+  zero warnings and zero errors. `dotnet test -c Release --no-restore`
+  completed with 118 passed and two environment-dependent tests skipped.
+- The isolated frontend `npm run build` passed; `npm test` passed all 54
+  tests. Node.js is build-only: the App Service runs `DOTNETCORE|8.0`, and
+  the live Functions app is configured for `dotnet-isolated` 8.0. The local
+  build used Node.js 26.13.0; the package requires Node.js >=24 and CI uses
+  Node.js 24.
+- `az policy state list` returned ten Exempt states for the App Service and,
+  for Functions, one Compliant and five Exempt states. Neither host had a
+  non-compliant state. Static Bicep role review and live role-assignment
+  verification passed; no role assignments or settings were changed.
+
+### Pre-deployment baseline
+
+Read-only checks on 24 November 2026 confirmed App Service `/healthz` is
+healthy, authenticated `/readyz` is ready, and the App Service is Running.
+Readiness reports Durable Functions as `notProbed`; the authenticated
+workspace showed no case in an investigation-in-progress state.
+
+The authenticated workspace still contains eight records. Re-read target
+versions and retained records immediately before deployment:
+
+- Retain AI-handled Amoxicillin `f30072d71f4848bc8488dce9dac97663`, v3,
+  `aiHandled`, no receipt.
+- Retain price-shock Warfarin `fa764c41c6ea4e0eae35b63c947625eb`, v5,
+  `awaitingApproval`, no receipt.
+- Supersede standard Warfarin `8b7892a936de417dac695b1e0e43d972`, v5,
+  `awaitingApproval`, no receipt.
+- Supersede zero-stock Amoxicillin `9f9a40ed2b8e4a8b89044dc495dde62a`,
+  v1, `open`, no receipt.
+- Preserve the separate simulated Amoxicillin receipt
+  `43d8da6f822042d985a0eaa3b42523e4`, v5; its receipt remains in history.
+
+The isolated packages were published from `synthetic-case-release`, not the
+dirty worktree. `packages\api.zip` SHA-256:
+`363DB8960CF038614B18EA2C84F78BFB826B8850F8F2851EF53E14767128D895`.
+`packages\functions.zip` SHA-256:
+`5DEC16BA230838A375ECC6387ED8C1C5A26B9B99213948DA86C36FB40567A217`.
+The shared `SupplyGuard.Core.dll` SHA-256 is
+`4D48C26A8ED2C50BD9F1EEBE3AC7022ECAC1D03A1FFADBC14DBC0424C4DA5C41`
+in both packages. The API package includes the candidate UI; its index,
+JavaScript and base CSS hashes are respectively
+`3D70F094885F0DD6E88A74434020130FBE2A6E422101ED21202915A48AFDF89D`,
+`1872D05B79615E01A20FB38CBD5988400159D5B26AC048C4ED7F501B2E08849E`,
+and `21C8FAC662034390775E251712EC479A57E71242F60043294786CF1F76514C88`.
+The retained case-theme CSS hash is
+`5D30178DA07CF1F1BCC85788363597435D5372E9B3264A5B705A6D6F422BCE92`.
+
+## Deployment and live verification
+
+On 24 November 2026, the approved API/frontend package was published to
+`app-supplyguard-dev-def4` as deployment
+`c58c1b48-9155-4d28-9469-1e39c5594ce6`. Kudu reported the package deployment
+successful, but the Azure CLI startup monitor exited with
+`UnknownDeploymentError` after 609 seconds because the site had not started
+within its 10-minute window. The first startup logged a SQL connection reset
+and a .NET `COMException`; a subsequent host start recovered. The live
+`/healthz` returned 200 and authenticated `/readyz` returned 200 with database,
+Blob, ADLS, operational data and model configuration ready. The live index,
+JavaScript and both stylesheets match the approved hashes above.
+
+The initial `az functionapp deploy --type zip` attempt was rejected with HTTP
+415 and did not publish the package. The Flex Consumption managed-package
+command `az functionapp deployment source config-zip` then completed
+successfully as deployment `69aaeed9-2331-430d-9c8c-b3c34edbed3a`. The host
+indexed `SupplyGuardOrchestratorV2` and the other Functions. Durable workflow
+readiness remains `notProbed`; no live Durable investigation was run.
+
+Immediately before mutation, the authenticated workspace showed the approved
+target and retained-case versions, matching medicine codes, no receipts and
+exactly two current cases for each affected medicine. Both audited supersede
+requests succeeded:
+
+- Standard Warfarin `8b7892a936de417dac695b1e0e43d972`: v5 to v6,
+  `superseded`; price-shock Warfarin remains current at v5,
+  `awaitingApproval`.
+- Zero-stock Amoxicillin `9f9a40ed2b8e4a8b89044dc495dde62a`: v1 to v2,
+  `superseded`; AI-approved Amoxicillin remains current at v3, `aiHandled`.
+
+The superseded records and their audit histories remain in the workspace.
+The simulated Amoxicillin receipt `43d8da6f822042d985a0eaa3b42523e4` remains
+unchanged at v5 in past cases. Final verification found eight total records,
+five current cases, one current case per medicine and no duplicate current
+medicine codes. The live case list shows **AI Approved** for Amoxicillin and
+three past cases. No additional investigation, decision, evidence refresh or
+simulated action was performed.
+
+## Previous release record
+
+# Non-expiring shortage case reviews
+
+Previous deployment: Deployed and verified
+
+## Intended scope
+
+Modify the existing web/API and Durable Functions packages so shortage-case
+reviews no longer expire. Reopen the four specifically authorised expired cases
+for human review without changing their evidence, approving a proposal,
+running an investigation or performing an action.
+
+A completed, recorded AI investigation can be marked AI-handled only when
+eligible supply exists, there is no projected shortfall within 56 days, the
+case is not critical and no recorded supplier price is three times or more
+its usual price. Missing prices are disclosed, not treated as verified safe
+prices. Other cases require human attention; no simulated or external action
+is taken automatically. Reopened cases retain their historical deadline and
+audit history and require fresh evidence and reassessment before a decision.
+Non-Fabric stock evidence retains its existing freshness check.
+
+`recipe.type: azcli`. Modify the existing App Service
+`app-supplyguard-dev-def4` and Function App `func-supplyguard-dev-def4` in
+`rg-supplyguard-dev-def4`, Sweden Central, subscription
+`837e8181-490b-4b26-88de-1e3a895924e0`. The existing live resource is labelled
+`dev`; no separate production resource is assumed. The user previously chose
+this target and location. The architecture remains one .NET 8 web/API app and
+one Azure Storage-backed Durable Functions app with shared Core rules.
+
+Do not deploy unrelated worktree changes or modify infrastructure, app
+settings, identities, permissions, Fabric data, Scheduler routing or capacity
+governance. No paid live AI investigation, case approval, evidence refresh or
+simulated/external action is authorised by this plan.
+
+## Candidate and release sequence
+
+The isolated baseline is Git checkpoint `1e9bc16`, verified against the
+retained API and Functions portable-symbol source checksums. Only the
+case-policy changes were overlaid. The separate frontend candidate is based
+on the exact previous live frontend, not the unrelated worktree chat feature.
+The API and Functions publish outputs contain identical shared Core binaries.
+New Durable work uses a timer-free V2 orchestration; the existing V1
+orchestration is retained for replay and its legacy expiry callback is a
+no-op. See
+[Durable Functions versioning](https://learn.microsoft.com/azure/durable-task/durable-functions/durable-functions-versioning).
+
+Candidate artifacts, rooted at
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\non-expiring-cases-release`:
+
+- `packages\api.zip`: SHA-256
+  `2775A8FCE11329EC05A63224B125D085EDF5E6C3C90B535D95E9F8A5F25C0411`.
+- `packages\functions.zip`: SHA-256
+  `BDA7FF054464E9D3FA13E83B391668CDF677307E547BE21F219F3128A8E63C54`.
+- `ui-output\index.html`: SHA-256
+  `40670906E10967AF82C1FD87C5C8E4A494EB0597B72ED17ADEF34D10D5B35A3F`.
+- `ui-output\assets\index-D3Nuryig.js`: SHA-256
+  `0E9C0A9E3A7EE977C12E61D0288E5BA1B2F2F332C4B4689619FAA771F870B6DC`.
+  The existing base and case-theme stylesheets remain byte-identical.
+
+After approval and successful fresh validation, recheck the authenticated
+workspace, scenario-run states, host health and live baseline immediately
+before deployment. Stop if the four cases or deployment baselines have
+changed, or if active work makes the restart unsafe. Deploy the API package
+without cleaning static assets, then the Functions package, and finally the
+fingerprinted frontend JavaScript and index. Package deployments may briefly
+restart the apps. Check health and the actual active deployment after each
+step; do not apply the infrastructure template. Reopen the four cases only
+after the release is verified, using their current versions and confirming
+each result. Verify the review count, retained history, health and chat
+availability without asking a paid question.
+
+The currently observed cases are all `expired`, version 4, with no receipt:
+`fa764c41c6ea4e0eae35b63c947625eb` (price-shock Warfarin),
+`5c0e7db79bde48bc9c54d07059e10072` (Finasteride),
+`8b7892a936de417dac695b1e0e43d972` (Warfarin), and
+`795b4580c1984b579a9bbd52c14fa203` (Paracetamol). The Paracetamol
+non-Fabric evidence is stale. No case is decision-ready until reassessed.
+
+## Recovery and limitations
+
+The running API DLL, Core DLL, dependency manifest and runtime configuration
+match the retained previous API package. A rollback ZIP excluding frontend
+assets is at `packages\api-rollback.zip`, SHA-256
+`EE62B713467F40F7B91E7BA9C96AAE8B36B4CC4FB410C269562A2BB0BFD44E7F`;
+the current live index and referenced assets are backed up in
+`live-frontend-backup`. Functions deployment
+`66fc0fca-cd03-4724-aa4f-58c41b059194` is active, and its retained
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\release-package-20261118-2019\functions.zip`
+has SHA-256
+`800AA6B0E9D768BBC32793D6C2F3D099CBE6B5F6A1E64589FBDD707A688B8E61`.
+The private Functions package container could not be read from this client, so
+the active Functions binaries were not independently compared byte-for-byte.
+
+Local rehearsal confirmed the retained previous API reads a reopened case and
+rejects a decision using its retained past deadline. A full Azure rollback has
+not been rehearsed: older binaries restore expiry behaviour, and rolling back
+the Functions app after V2 instances start requires handling those histories
+safely. Do not claim rollback preserves the new no-expiry policy.
+
+The user previously accepted the temporary unsupported .NET 8 runtime risk;
+this release does not upgrade it. The current `/readyz` response does not
+probe Durable Functions. Fabric F2 may incur charges and may be paused by
+governance; this plan does not alter it.
+
+## Preparation gates
+
+- [x] Verify the live API and frontend; identify the active Functions
+  deployment and disclose the private-package readback limitation.
+- [x] Isolate the requested changes; test local policy, endpoint safeguards,
+  frontend states and the previous API's reopened-case barrier.
+- [x] Present the complete deployment scope and obtain explicit confirmation.
+  The owner selected "Deploy and reopen after validation" for the named
+  subscription, Sweden Central, scoped packages and disclosed rollback limits.
+- [x] Complete fresh Azure validation before deployment.
+- [x] Deploy and verify; reopen only the four authorised cases.
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if).
+  - [x] 2. Docker Build (not applicable; neither host is containerised).
+  - [x] 3. Azure Policy Validation.
+
+## Role Assignment Verification
+
+- Status: Verified by static review; no role changes are in scope.
+- API identity: Key Vault Secrets User, Storage Blob Data Contributor on
+  the lake and evidence accounts, and Cognitive Services OpenAI User.
+- Functions identity: Key Vault Secrets User, Storage Blob Data Owner,
+  Storage Queue Data Contributor and Storage Table Data Contributor on
+  workflow storage, and Cognitive Services OpenAI User. Blob Data Owner is
+  required for the identity-based Functions host storage connection.
+- The deployer's Key Vault Secrets Officer assignment is scoped to the
+  existing vault and is not modified or used to change secrets here.
+- These assignments are scoped to individual resources. The API's SQL
+  access is separately controlled by its contained database identity.
+  The existing Fabric capacity operator role is not changed by this release.
+
+## Section 7: Validation Proof
+
+Fresh validation on 23 November 2026 used the isolated current Bicep sources,
+with identity parameters checked against the live hosts. Azure CLI,
+authentication, Bicep build and subscription-scope template validation
+passed. The structured what-if reported no resource creates or deletes,
+42 modifications, 21 unchanged resources, 19 ignored resources and nine
+unsupported role-assignment expressions. The actual existing identity roles
+were checked separately; no template will be applied.
+
+Azure Policy returned inherited assignments. The current policy states for
+the App Service are ten exempt; the Functions app has seven exempt and one
+compliant. No non-compliant state was returned for either host. The inherited
+deny initiative and resource-creation deny rule do not list App Service as a
+denied resource type; this does not guarantee a deployment operation succeeds.
+
+Fresh isolated API, Functions and frontend builds passed. The frontend
+JavaScript matches the approved candidate. The candidate API, Core and
+Functions binaries match their retained original build outputs; all
+hand-written portable-PDB source checksums match the isolated sources, and
+the three generated Functions source checksums match the fresh build. Fresh
+rebuild DLLs differ byte-for-byte under the different intermediate paths, so
+binary reproducibility is not claimed. The hosted runtimes are .NET 8 and
+Node.js is build-only, making the Node hosting-runtime check inapplicable.
+
+Local candidate checks passed: 115 .NET tests, two environment-dependent
+tests skipped, 54 frontend tests and read-only browser fixtures. A local Replay
+HTTP test verified version guards, history retention, blocked decisions
+pending reassessment, and a pending review with a past deadline. The exact
+published API was also started locally.
+
+Commands and checks:
+
+```powershell
+$env:AZURE_CONFIG_DIR = 'C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\azure-release-cli'
+$validation = 'C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\non-expiring-cases-release\validation-infra'
+$sub = '837e8181-490b-4b26-88de-1e3a895924e0'
+& 'C:\Users\sagoudie\.agents\skills\azure-validate\references\recipes\scripts\validate-deployment.ps1' -Scope sub -Location swedencentral -Template "$validation\main.bicep" -Parameters "$validation\main.parameters.json" -Subscription $sub
+az deployment sub what-if --location swedencentral --template-file "$validation\main.bicep" --parameters "$validation\main.parameters.json" --subscription $sub --result-format FullResourcePayloads --no-pretty-print -o json
+az policy state list --subscription $sub --resource <existing-site-resource-id>
+```
+
+Inherited policy assignments were also read through the Azure Policy MCP;
+deny definitions and existing managed-identity assignments were inspected
+read-only. `dotnet build` succeeded for the isolated API and Functions
+projects with the installed SDK 10.0.404 and `--no-restore`. The isolated
+frontend passed `npm run build`; its JavaScript hash matched the candidate.
+
+## Deployment verification
+
+On 23 November 2026 the separately confirmed API, Functions and frontend
+replacements were deployed without applying infrastructure or cleaning static
+assets:
+
+- API deployment `5a4d924d-5dfc-4cf5-b9f5-5063d59ce156` completed. The
+  live API and Core DLLs, dependency manifest and runtime configuration match
+  the approved API package.
+- Functions deployment `8f2f86a6-1571-4566-b8c3-ab2ee0bd30c5` is active
+  and complete. Its indexed functions include both orchestrator versions.
+  Functions host telemetry recorded startup and no error-level traces since
+  deployment through 16:28 UTC. A new live investigation was not run, and
+  the API readiness endpoint does not probe Durable Functions. The private
+  Functions package was not independently read back byte-for-byte.
+- Static JavaScript deployment `0a4321d9-3cd3-40f8-bd60-c7b5c65f1036`
+  and index deployment `3a9ea536-c95d-4582-bda2-d74a7d903a7a` completed.
+  The live index and JavaScript match the approved hashes; both retained
+  stylesheets still match their prior hashes.
+- All four authorised cases were reopened individually from version 4 to
+  version 5. Each retained its proposal, evidence and prior activity,
+  appended a reopening audit entry, has `RequiresReassessment=true`, and
+  has no receipt. No evidence refresh, reassessment or decision was made.
+  The live overview shows four cases requiring human review; the Warfarin
+  price-shock case displays no approval deadline and disabled decision
+  controls pending reassessment.
+- `/healthz` and authenticated `/readyz` are healthy. Fabric chat reported
+  available after reauthorising the user's existing delegated session,
+  which the API restart had cleared. No paid chat question was run.
+
+### Live Role Verification
+
+Both current managed identities retain their expected resource-scoped roles:
+four for the API and five for Functions, as listed in Role Assignment
+Verification above. SQL schema and connectivity passed the readiness check.
+No role assignments or settings were changed.
+
+---
+
+# Overview colours and case review release
+
+Status: Deployed and verified
+
+## Scope
+
+Deploy only the requested frontend changes:
+
+- Show recorded shortages in green at zero and red above zero; show pending
+  human reviews in red and zero reviews in green.
+- Show zero incomplete forecasts in green and incomplete forecasts in amber.
+  Keep unavailable or empty source data neutral.
+- Match the overview's shortfall colours: weeks 1–8 red and weeks 9–26
+  amber, in both the priority list and the timeline.
+- Release the previously approved compact case header and prominent approval
+  reason, remove "(demo)" from the approval button and remove the simulated
+  action button. If a recommendation has expired, retain its reason as
+  historical and make clear that it can no longer be approved. Preserve
+  backend behaviour and case data.
+
+Do not include the unreleased full-page chat or other unrelated worktree
+changes. This release does not change the API, Functions, Fabric,
+infrastructure, configuration or data. Separately, the owner requested and
+approved resuming the existing Fabric capacity to restore chat.
+
+## Target and release
+
+`recipe.type: azcli`. Target the previously confirmed existing App Service
+`app-supplyguard-dev-def4` in `rg-supplyguard-dev-def4`, Sweden Central,
+subscription `ME-MngEnvMCAP246494-sagoudie-1`
+(`837e8181-490b-4b26-88de-1e3a895924e0`).
+
+Build from checkpoint `b53aa02`: its JavaScript and stylesheet reproduce the
+live `index-CGX8T94L.js` and `index-D2jgaJgq.css` byte for byte. Apply only
+the scoped changes above and retain the separate live case-panel stylesheet.
+Back up the live index and assets; validate the isolated release, upload
+fingerprinted static assets first and the index last using OneDeploy with
+`--clean false --restart false`. Recheck the live index before replacement and
+verify asset hashes, health and read-only behaviour afterwards.
+
+## Checklist
+
+- [x] Identify and reproduce the live frontend source baseline.
+- [x] Confirm the combined frontend-only release with the owner.
+- [x] Rebuild and test the isolated release with the expired-review state.
+- [x] Complete fresh azure-validate for the revised frontend.
+- [x] Deploy the revised frontend and verify the live app.
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if).
+  - [x] 2. Docker Build (not applicable to static assets).
+  - [x] 3. Azure Policy Validation.
+
+The first isolated build and all 51 frontend tests passed. A read-only browser
+fixture verified all three themes and case tabs, the bold price explanation,
+week 8/9/18/26 timing, zero/nonzero metrics, missing/stale data, mobile width
+and no mutating requests. Those assets were deployed, but the live Warfarin
+proposal expired during release. The revised frontend retains its reason as
+historical without changing the case or re-enabling approval.
+
+## Section 7: Validation Proof
+
+Revalidated on 23 November 2026 at 14:58 UTC for the revised candidate.
+
+- `npm run build -- --outDir <release>\output-v2 --emptyOutDir` passed in the
+  isolated frontend, as did `npm test` (52 tests).
+- `node <release>\check-release.cjs` against the local revised build passed
+  read-only checks for all themes, pending and expired approvals, disabled
+  expired approval, overview colours, edge cases and mobile width.
+- `validate-deployment.ps1 -Scope sub -Location swedencentral -Template
+  <release>\validation-infra\main.bicep -Parameters
+  <previous-validation>\infra\main.parameters.json -Subscription
+  837e8181-490b-4b26-88de-1e3a895924e0` passed Azure CLI, authentication,
+  Bicep build, subscription validation and informational what-if. The latter
+  reported 14 create, 71 modify and 84 delete lines; **no infrastructure
+  template will be applied**.
+- `az policy state list --subscription <subscription> --resource <app-id>`
+  returned ten Exempt states. Docker is not applicable.
+- Static review of the unchanged role-assignment module confirmed
+  resource-scoped API and Functions roles; this static release changes none.
+- Candidate SHA-256: index
+  `A3DAA28DC83ABC59486E84BEFFF36E89BB992A579AC94B902A52518BD4B257BD`;
+  JavaScript `71D1886EBD8A9964A2102252DAACFC40963610327653B12CC4C2AC66AC634488`;
+  CSS `21C8FAC662034390775E251712EC479A57E71242F60043294786CF1F76514C88`;
+  retained case-theme CSS
+  `5D30178DA07CF1F1BCC85788363597435D5372E9B3264A5B705A6D6F422BCE92`.
+
+## Previous candidate validation
+
+Validated on 23 November 2026 at 14:49 UTC.
+
+- The Azure CLI validation helper passed CLI, authentication, Bicep build,
+  subscription validation and what-if against the isolated infrastructure
+  copy. The initial attempt lacked application parameters; the successful
+  retry used previous validation parameters whose four app/function identity
+  values were checked against the live hosts.
+- The informational what-if reported 14 create, 71 modify and 84 delete
+  output lines. The template is **not** part of this static release and will
+  not be applied.
+- Applicable inherited and subscription policies were read; all ten returned
+  App Service policy states are Exempt. SCM basic publishing remains disabled.
+- `npm run build` and all 51 tests passed in the isolated frontend. The hosted
+  runtime is .NET 8, not Node.js; local build-only Node.js is 26.13.0. There are
+  no deployment slots or containers in this release.
+- Static review of `infra\modules\role-assignments.bicep` found the existing
+  API and Functions data roles scoped to their respective resources. This
+  release creates or changes no identities or role assignments.
+- Candidate SHA-256: index
+  `B18E5A4784B2E4C0590F25635511A73ECCC5CD9D6B4FBBF8604049C0FAC22309`;
+  JavaScript `C8202A68F76C11D0AB26D60FF936F443EF9A7F6861E4EA3DC55327B3B6836B35`;
+  CSS `21C8FAC662034390775E251712EC479A57E71242F60043294786CF1F76514C88`;
+  retained case-theme CSS
+  `5D30178DA07CF1F1BCC85788363597435D5372E9B3264A5B705A6D6F422BCE92`.
+
+## Deployment and live verification
+
+On 23 November 2026 the first static release deployed JavaScript, CSS, then
+index using OneDeploy IDs `197c9867-5d83-402b-bbf3-fd9f2c66c50b`,
+`dca464ff-90c8-4f43-91b9-fa0a50dbb1fa` and
+`5403b9ac-6a5c-4fba-8a19-b3c15385b322`. The revised release deployed the
+new fingerprinted JavaScript at 15:00 UTC
+(`6fc65802-1361-4d11-acf3-903c9f5a2cc6`), then switched the index at
+15:01 UTC (`4a4f0471-405c-4107-b93a-e8732557f006`); both completed with
+status 4. The unchanged CSS and case-theme assets were retained. All uploads
+used `--clean false --restart false`; no infrastructure was applied.
+
+The previous live index was backed up and checked again immediately before
+switching. The live index, JavaScript and both stylesheets matched the revised
+candidate hashes, and `/healthz` returned OK. The overview displayed green
+zero values for shortages, pending approvals and incomplete forecasts.
+Warfarin case `fa764c41c6ea4e0eae35b63c947625eb` remained expired, with
+the historical price explanation visible and both decision buttons disabled.
+No case action or evidence refresh was performed.
+
+The existing Fabric F2 capacity `fabsgdevdef4` was Active and `/api/chat`
+reported available in Fabric mode. A previous single read-only question
+returned the expected synthetic snapshot value. The capacity continues to
+incur charges and may be paused again by governance.
+
+Live role verification used `az role assignment list` for the existing App
+Service and Functions identities. The expected resource-scoped Key Vault,
+Storage and Azure OpenAI data roles were present; no assignments were changed.
+
+---
+
+# Shortage case panel colours
+
+Status: Deployed and verified
+
+## Scope and recipe
+
+Modify the existing React application's case-detail panels only. Apply the
+approved white and charcoal palettes across the case tabs for Midnight Navy
+and Warm Graphite respectively. Preserve Nordic Light, menus and the page
+background. No new resources, scaling, or change to application behaviour.
+
+`recipe.type: azcli`. Target the existing `app-supplyguard-dev-def4` in
+`rg-supplyguard-dev-def4`, Sweden Central, subscription
+`837e8181-490b-4b26-88de-1e3a895924e0`. Preserve the existing live JavaScript
+and stylesheet and add a fingerprinted case stylesheet to the live index
+using static OneDeploy (stylesheet first, index last, no clean or restart).
+Save the original index for rollback. No infrastructure, settings, Functions,
+Fabric or case data changes.
+
+## Validation checklist
+
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if).
+  - [x] 2. Docker Build (not applicable to the static release).
+  - [x] 3. Azure Policy Validation.
+
+## 7. Validation Proof
+
+The owner confirmed the live, stylesheet-only rollout to the existing Sweden
+Central app. The isolated frontend build and 42 tests passed. The unchanged
+live index and bundles were captured alongside the new stylesheet and index
+in the session's `files\case-panel-colours-release` directory. The new index
+only adds the stylesheet link. Target lookup confirmed Running.
+
+The Azure CLI validation helper passed authentication, Bicep compilation,
+ARM validation and what-if. The infrastructure preview includes unrelated
+changes (14 creates, 71 modifications and 84 deletes); the release does not
+apply that template. The App Service runs .NET 8; Node.js v26.13.0 is used
+only to build frontend assets. Existing application and Functions role
+assignments were checked. All ten effective App Service policy states were
+Exempt and `/healthz` returned `{"status":"ok"}`.
+
+`validate-deployment.ps1 -Scope sub -Location swedencentral` used the
+isolated existing Bicep and parameters with the target subscription.
+The release adds no identities or assignments. Static review confirmed
+resource-scoped Key Vault, Storage and Azure OpenAI data roles for the
+existing managed identities. With the override temporarily applied in the
+browser, all three Warfarin case tabs showed the expected panel and text
+colours, and the shell colours matched the baseline in every theme.
+
+## Deployment verification
+
+On 23 November 2026, static OneDeploy published the stylesheet
+(`2cc40345-f0c7-4436-ba63-2c56b893850f`), then the index
+(`05551155-f56b-4793-9856-57e54cca7d46`). Both reached status 4. No restart,
+clean, provisioning, or role changes were requested. The live stylesheet and
+index matched their staged SHA-256 hashes; the existing JavaScript and base
+stylesheet were byte-identical. `/healthz` returned `{"status":"ok"}`.
+Verified all three Warfarin tabs in the live browser: Midnight Navy panels
+are white, Warm Graphite panels are charcoal, and Nordic Light and the
+surrounding shell are unchanged. No case was modified.
+
+---
+
+# Supplier scorecard frontend release - 20 November 2026
+
+Status: Deployed and verified
+
+## 1. Project overview
+
+Deploy the previewed supplier scorecard, including its labelled scenario
+assumptions and single lead-supplier highlight, to the existing live app.
+Preserve the existing backend, data, settings and approval behaviour.
+
+## 2. Requirements and Azure context
+
+Existing development proof-of-value; no new services or hosting costs planned.
+
+- Subscription: `ME-MngEnvMCAP246494-sagoudie-1`
+  (`837e8181-490b-4b26-88de-1e3a895924e0`).
+- Region: Sweden Central.
+- App Service: `app-supplyguard-dev-def4`, resource group
+  `rg-supplyguard-dev-def4`.
+- Endpoint: `https://app-supplyguard-dev-def4.azurewebsites.net/`.
+
+## 3. Components
+
+React/TypeScript/Vite frontend; existing .NET App Service serves static files.
+The comparison is client-side and does not change the proposal or authorise
+an order.
+
+## 4. Recipe
+
+`recipe.type: azcli`. Use Entra-authenticated OneDeploy with individual static
+file uploads to `/home/site/wwwroot/wwwroot`, new hashed assets first and
+`index.html` last; `--clean false --restart false`. Check for concurrent index
+changes before replacement. Never upload API, configuration or data files.
+
+## 5. Architecture
+
+Use the existing Linux App Service and hosting resources. No Functions,
+Fabric, database, model, identity, network, policy or infrastructure changes.
+
+## 6. Provisioning limits
+
+No new resources or scaling: additional provisioning quota is not applicable.
+
+## Release and rollback
+
+- Current live index and both directly referenced static assets were downloaded
+  to `C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\supplier-score-release-20261120\rollback`.
+  The index SHA-256 is
+  `2C5834FDE1A244821BA81661F65F31C1B2C09CEE7952265569D47ABD4386F769`.
+  Retain existing server assets; restore this index if rollback is required.
+- Release from `src\SupplyGuard.Api\wwwroot`: `index.html` SHA-256
+  `7B8988ED09429C1C24B8FF488680A815036D25B2DA7CE242E5EA762C88936D21`,
+  `index-CGX8T94L.js` SHA-256
+  `06833BEFEAF1B0E84EEAEF33852A5D589ADA5FCF6DBEF0F01A9E7886819298CC`,
+  and `index-D2jgaJgq.css` SHA-256
+  `BA94E9385848DB3671CF45D42CCC76DD27951941F1530869EAA0993B0BF07E34`.
+- Read-only checks on 20 November 2026 confirmed the target is running,
+  the home page and `/healthz` return HTTP 200, and `/readyz` requires auth.
+- Local TypeScript/Vite build and supplier-scoring tests passed. The separate
+  read-only preview confirmed ranking, disclosure, all themes and lead-only
+  highlighting; no live case action is part of this deployment.
+
+## 7. Execution checklist
+
+- [x] Prepare release and rollback; read target and baseline.
+- [x] Confirm plan, subscription and region with owner.
+- [x] Finish preparation and set Ready for Validation.
+- [x] All validation checks pass:
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if).
+  - [x] 2. Docker Build (not applicable; no container is being deployed).
+  - [x] 3. Azure Policy Validation.
+- [x] Run azure-validate and record actual validation proof.
+- [x] Deploy frontend only and verify assets, health and read-only behaviour.
+
+## 7. Validation Proof
+
+Validated on 20 November 2026 at 14:59 UTC:
+
+| Check | Command / evidence | Result |
+|---|---|---|
+| Core | `validate-deployment.ps1 -Scope sub -Location swedencentral -Template <isolated current infra>\main.bicep -Parameters <previous isolated validation parameters> -Subscription 837e8181-490b-4b26-88de-1e3a895924e0` | CLI, authentication, Bicep compilation, subscription validation and what-if all pass. |
+| What-if scope | Isolated copy of current infrastructure, validation only | Helper counts 14 `+`, 71 `~`, 84 `-` output lines, not necessarily resources. No infrastructure changes are being deployed. |
+| Policy | Azure policy MCP `policy_assignment_list` and scoped `az policy state list` | Applicable subscription and inherited assignments inspected; the ten returned App Service policy states are exempt. No infrastructure change is planned. |
+| Build and tests | `npm run build -- --emptyOutDir false`; `npm test` in `frontend` | TypeScript/Vite build and all 42 tests pass; three release hashes match the manifest above. |
+| Runtime | `az webapp config show`; `node --version` | Hosted runtime is .NET 8, not Node.js. The local frontend build used Node.js 26.13.0; no hosted Node.js runtime or container is being deployed. |
+| Roles | Static review of `infra\modules\role-assignments.bicep` | Existing API and Functions roles are resource-scoped; no role or identity changes are included. |
+| Authentication | `az rest` SCM basic publishing policy | Basic publishing remains disabled. |
+| Behaviour and recovery | Local read-only supplier preview; live GET `/`, `/healthz`, `/api/workspace`; saved baseline | One lead supplier highlighted, score breakdown works, remaining suppliers neutral; existing app is healthy, and live index/assets were backed up. No live actions performed. |
+
+Validated by the azure-validate workflow; user-approved frontend-only scope.
+
+## Deployment and live verification
+
+- On 20 November 2026, deployed only the validated CSS, JavaScript and index
+  using Entra-authenticated OneDeploy, in that order. Cleaning and restart were
+  disabled. The deployment IDs were
+  `fc1f2273-61f1-43c6-8479-457103ac066d`,
+  `32e779eb-a763-4b40-80e6-15b02c18e263`, and
+  `0d9071a9-d3ad-4b18-b0a9-1221e62e1dc6`; all completed successfully.
+- Each new asset and the live index were downloaded and their SHA-256 hashes
+  matched the validated release. The old index was confirmed unchanged
+  immediately before the switch.
+- The App Service is running; `/` and `/healthz` return 200. Unauthenticated
+  `/readyz` returns 401 as expected.
+- An authenticated, temporary same-origin frame loaded the real expired
+  Finasteride case. It displayed five suppliers, one highlighted historical
+  leader, the historical disclosure and an expandable score breakdown.
+  Case status and version snapshots were unchanged. The live workspace
+  remained Azure Live with 50 medicines. No live case action was performed.
+- `az webapp identity show`, `az functionapp identity show` and
+  `az role assignment list --assignee-object-id <principalId> --all` confirmed
+  the two identities and their five resource-scoped role assignments each
+  matched the pre-deployment reads.
+- The existing authenticated browser page was not reloaded because it contains
+  input. A newly opened live browser page requires sign-in.
+- No backend, Functions, Fabric, settings, identity or stored data was deployed
+  or intentionally changed.
+
+---
+
+# Approved SupplyGuard UI redesign - 20 November 2026
+
+Status: Deployed and verified
+
+## 1. Project overview
+
+Apply the approved three-theme design to the existing SupplyGuard frontend:
+Nordic Light, Midnight Navy by default and Warm Graphite; the animated
+background; more prominent and colour-coded overview metrics; and the
+interactive five-role workflow on AI agents. Omit the preview's "Supply team"
+placeholder. Preserve existing navigation, chat, News, safety disclosures,
+data, investigation behaviour and authentication.
+
+## 2. Requirements and Azure context
+
+- Existing development proof-of-value; no new services or hosting costs planned.
+- Subscription: `ME-MngEnvMCAP246494-sagoudie-1`
+  (`837e8181-490b-4b26-88de-1e3a895924e0`).
+- Region: Sweden Central.
+- Existing target: `app-supplyguard-dev-def4` in `rg-supplyguard-dev-def4`.
+
+## 3. Components
+
+- React/TypeScript/Vite frontend: `frontend`.
+- Existing .NET App Service serves frontend and API; backend stays unchanged.
+
+## 4. Recipe
+
+Azure CLI, using the existing Entra-authenticated OneDeploy static-file path.
+Back up current frontend files and upload the new assets before replacing the
+entry point; do not clean the site, restart it, alter settings or provision.
+
+## 5. Architecture
+
+The existing Linux App Service and Basic B1 App Service plan remain in place.
+No Functions, Fabric, database, model, identity, network or policy changes.
+
+## 6. Provisioning limits
+
+No Azure resources are being created or scaled; quota checks for additional
+resources do not apply.
+
+## 7. Execution checklist
+
+- [x] Confirm the existing deployment target and frontend replacement.
+- [x] Implement the approved design while preserving existing behaviour.
+- [x] Build, test and verify accessibility, responsive layouts and themes.
+- [x] Back up the current static release and fingerprint the frontend-only files.
+- [x] Set status to Ready for Validation.
+- [x] Run azure-validate.
+- [x] All validation checks pass:
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if).
+  - [x] 2. Docker Build (not applicable; no container is being deployed).
+  - [x] 3. Azure Policy Validation.
+- [x] After validation, deploy and verify the live app and its health.
+
+## Functional verification and recovery
+
+- Frontend build succeeded; all 39 frontend tests passed.
+- Isolated browser checks covered the three themes, responsive layouts,
+  contrast, keyboard and touch interaction, reduced motion, source failure,
+  chat and a completed Application-provider Replay investigation. No live
+  investigation was run. The owner confirmed this verification was sufficient.
+- A separate Fabric fixture with a seven-fractional-digit timestamp failed its
+  Replay chronology/conservation check; it was not used to claim a passing
+  investigation. A read-only live forecast check found no invalid records.
+- The exact current index and referenced JavaScript, stylesheet and image were
+  downloaded from the live App Service into
+  `C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\ui-redesign-backup-20261120`.
+  The current deployment ID is `0bbe4511-2dd2-4aa8-84c7-d91353ac85ba`;
+  the backup index SHA-256 is
+  `D44AD1EE439F01CCAE74EE20263643747D5972F6228BB2A886DE97997C64D114`.
+- The intended frontend release comprises `index.html` (SHA-256
+  `2C5834FDE1A244821BA81661F65F31C1B2C09CEE7952265569D47ABD4386F769`),
+  `index-8HRfjYC-.css` (SHA-256
+  `7A898004CC648035CFDDB688DAFE386058B8B45A01517E2095545BCD14947B86`)
+  and `index-Bx7RrCMc.js` (SHA-256
+  `C25E9FE1868466CBCFB06CEE3744D770FBB2A532D12E2FBFE87D966D9C8AEDDB`).
+  No backend files are included.
+
+## 7. Validation Proof
+
+- Validation workflow completed at `2026-11-20 10:45:03 UTC`; the rebuilt
+  frontend index was written at `2026-11-20 10:44:21 UTC`.
+- Azure CLI authentication and the target App Service were checked explicitly
+  against the approved subscription; the site is running in Sweden Central.
+- The AZCLI validation helper passed CLI, authentication, Bicep compilation,
+  subscription validation and what-if using an isolated copy of the existing
+  infrastructure. This is a static-file release: the infrastructure preview is
+  not a plan to deploy that template. The helper counted 14 `+`, 71 `~` and
+  84 `-` output lines; its counting includes property lines and must not be
+  interpreted as a resource change count. A separate `ResourceIdOnly` preview
+  reported 63 `Deploy`, 19 `Ignore` and 9 `Unsupported`; no infrastructure
+  deployment is authorised or being performed.
+- The three subscription policy assignments were inspected. The web app's ten
+  returned policy states are exempt, with no non-compliant states. SCM basic
+  publishing remains disabled. The Azure MCP policy call used a different
+  tenant and failed, so these checks used the explicitly scoped Azure CLI
+  profile instead.
+- Production serves the static frontend through `.NET 8`, not a Node.js
+  runtime. The local build used Node.js `v26.13.0`, satisfying the frontend's
+  `>=24` engine constraint; no container build is applicable.
+- Static review of `infra\modules\role-assignments.bicep` confirmed the existing
+  API and Functions assignments are scoped to their target resources; this
+  frontend-only release introduces no role or identity changes.
+- `npm test` passed all 39 tests and `npm run build` passed TypeScript and Vite.
+  The rebuilt index and both assets match the recorded SHA-256 fingerprints.
+- The rollback files match the previous independently verified live copy. At
+  validation, the latest live deployment was
+  `0bbe4511-2dd2-4aa8-84c7-d91353ac85ba`.
+
+## Deployment and live verification
+
+- On 20 November 2026, deployed only the validated CSS, JavaScript and index
+  with Entra-authenticated OneDeploy, in that order. Cleaning and restart were
+  disabled. The final index deployment was
+  `c1feef31-68fc-4542-82f7-722aa817c654` and completed successfully.
+- Live index and asset SHA-256 hashes match the validated files. App Service is
+  running; `/healthz` returns 200, and authenticated `/readyz` and
+  `/api/workspace` return 200. An unauthenticated readiness request returns
+  401, as expected for the protected endpoint.
+- An authenticated, temporary same-origin browser frame verified all three
+  themes, unchanged metric content, five interactive agent roles, Escape,
+  chat open/close, navigation and responsive widths. No non-read-only requests
+  were made. The existing browser page was not reloaded or disturbed.
+- The workspace remains Azure Live with a current Fabric source, 50 medicines
+  and six cases. Case statuses and versions match the still-open pre-redesign
+  page. The web and Functions identities and their five role assignments each
+  are unchanged; SCM basic publishing remains disabled. The release did not
+  deploy or change the backend, Functions, Fabric, settings or stored data.
+- Live endpoint: `https://app-supplyguard-dev-def4.azurewebsites.net/`.
+
+---
+
+# Remove top safety banner - 20 November 2026
+
+Status: Deployed and verified
+
+Scope: remove the workspace-wide top banner with no replacement, as requested.
+Page-specific snapshot context and case/forecast disclosures remain. No API,
+stored data, or infrastructure changes.
+
+Validation: `npm test` passed (37 tests); `npm run build` passed TypeScript and
+Vite. The rebuilt JavaScript no longer contains the banner copy; CSS and the
+photograph are unchanged.
+
+Deployment and verification: published the frontend JavaScript and index only
+with Entra-authenticated static deployment. Live index and bundle hashes match
+the release. `/healthz` returns 200, and the authenticated browser confirms
+there is no banner or replacement in that position. Pre-release static files
+are backed up in
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\ui-banner-backup-20261120`.
+
+---
+
+# Remove dataset provenance strip - 20 November 2026
+
+Status: Deployed and verified
+
+Scope: remove the compact dataset provenance strip from the live workspace.
+Keep a prominent synthetic-data and staff-review warning, and retain
+snapshot-relative context on the medicine pages. No API, stored data, or
+infrastructure changes.
+
+Validation: `npm test` passed (37 tests); `npm run build` passed TypeScript and
+Vite. The rebuilt bundle does not contain the removed “Synthetic snapshot”
+label. The existing stylesheet and photograph match the live backups.
+
+Deployment: static frontend bundle and index only, uploaded through
+Entra-authenticated OneDeploy with cleaning and restart disabled. Bundle
+deployment `99c2212d-6849-4d4a-9113-baaf349e19bd`; index deployment
+`9f432667-459d-467b-ac2b-de43d712679a`. Recovery copies are in
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\ui-strip-backup-20261120`.
+
+Verification: both deployment records completed successfully; live index and
+bundle hashes match the local build. The app is Running, `/healthz` returns
+200, and the authenticated browser shows the revised warning without the
+provenance strip.
+
+---
+
+# Demo supplier display names - 19 November 2026
+
+Status: Deployed and verified
+
+Scope: show numbered supplier labels with made-up names in parentheses in
+the hosted case review and medicine outlook. Keep the synthetic-data
+disclosure, stored supplier values, quotes, evidence and approvals intact.
+Use Fjordhaven Medical, Nordmere Pharma, Auroravale Supply, Lindevik Health
+and Skarnfell Logistics for suppliers 01–05. Leave unrelated supplier
+names alone. Keep the table's existing overflow handling and identify the
+display names as demo placeholders.
+
+Recipe: Azure CLI, existing `app-supplyguard-dev-def4` App Service in
+Sweden Central, subscription `837e8181-490b-4b26-88de-1e3a895924e0`.
+Build and test the React frontend without a local preview; retain the
+current package for rollback and reuse its .NET backend binaries.
+No infrastructure, cost, configuration, policy, Functions, Fabric or
+model-run changes are planned. Verify the five labels, readiness, preserved
+case and unchanged dataset in the hosted app.
+
+The user approved the names, subscription, region and replacing the live
+web package with this display-only update on 19 November 2026.
+
+## Preparation evidence
+
+The Node 24.22.3 production build succeeded and all 37 frontend tests
+passed. The staged bundle is `index-cCFdyNHA.js`. The ZIP reused all 90
+backend files from the verified previous package; the original ZIP is
+the rollback package. New ZIP SHA-256:
+`28166CC9D2DD545A23EA6E691A1A868F46BB8366A1EF5BC5FF7B29E59E5FBF0B`.
+
+## All validation checks pass
+
+- [x] 1. Core Validation (CLI, auth, build, validate, what-if).
+- [x] 2. Docker Build (if containerized) — not applicable to this .NET App Service package.
+- [x] 3. Azure Policy Validation — current resource properties and applicable waiver verified; stale Key Vault reporting remains noted below.
+- [x] Frontend build, label tests and backend package preservation.
+- [x] Node is a build-time dependency only.
+- [x] Confirm the existing hosted app is healthy after recovery; recheck immediately before replacement.
+
+## 7. Validation Proof
+
+The Azure CLI helper passed CLI authentication, Bicep compilation, ARM
+validation and informational what-if. The existing App Service reports
+`Running` in Sweden Central on `DOTNETCORE|8.0`. ARM confirms the
+operator's deployment permissions. No infrastructure was applied.
+
+The resource-group waiver exists and is inherited by the vault, but the
+`Microsoft.KeyVault.Data` secret-expiry audit still evaluated as
+`NonCompliant` at 11:27:24 UTC, after the waiver was created. A resource-group
+reevaluation was requested at 11:39 UTC; the latest vault result was unchanged
+when checked again. This audit is not an Azure deployment denial.
+
+The hosted app returned HTTP 503 for `/healthz` and `/readyz` before any
+supplier-label upload; later requests timed out. App Service startup logs
+showed the SQL connection reset during login in `SqlCaseStore.InitializeAsync`
+at 11:35:33 UTC and another login-phase exception at 11:39:12 UTC. The
+container exited with code 134 during startup. Azure SQL reported the
+database Online, but the cause of the connection resets is unconfirmed.
+The installed deployment is still `1cc03570-c1b6-47d4-9a4e-0998fc7f64e3`.
+
+At 11:46 UTC, one owner-approved App Service restart was issued. The platform
+reported successful startup, and fresh signed-in requests for `/readyz` and
+`/api/workspace` returned 200, as did `/healthz`. The saved Warfarin case and
+dataset `sg-6f0205ada0c919ca62c86bc7` were present. The source of the intermittent
+SQL connection resets is not resolved.
+
+Azure denied the separately approved metadata-only Key Vault expiry change
+with `ForbiddenByConnection`. Resource Manager confirmed the existing secret's
+expiry is still unset. The change needs to run from an approved path to the
+vault's private endpoint. On 19 November at 11:52 UTC the owner approved
+temporarily enabling public access for the session IP. The management API
+accepted the request but Azure Policy `KeyVault_PublicNetwork_Modify` rewrote
+`publicNetworkAccess`; it remained `Disabled`, and the secret update was not
+performed. The temporary IP rule was removed and private-only access verified.
+The previously absent network ACL is now explicitly `Deny` with bypass `None`
+and no IP or virtual-network rules; the API did not restore it to null.
+No package upload or policy modification was performed.
+
+At 12:34:21 UTC the approved expiry was set on the existing enabled secret
+version to 18 November 2027 at 00:00 UTC. The value was neither read nor
+changed. This used the existing App Service's private endpoint path and a
+user-approved, secret-scoped temporary Key Vault Secrets Officer assignment;
+the assignment was removed and its absence verified. A resource-group policy
+reevaluation was requested. The vault-level secret-expiry result is still
+`NonCompliant` at 12:54:28 UTC. Policy Insights identifies its only affected
+component as `authentication-client-secret`, last evaluated at 10:11:17 UTC,
+before either the expiry update or the waiver. Management-plane secret listing
+and a private, metadata-only version listing confirm there is one secret with
+one enabled version and the requested expiry. The policy rule audits secrets
+whose expiry is absent, so the current secret does not meet its violation
+condition. The resource-group waiver matches the exact assignment and is
+returned by the vault's `atScope()` lookup, with no expiry, member restrictions
+or resource selectors. Azure Policy has not yet reported this component as
+compliant or exempt; its reevaluation remains pending.
+The app registration separately lists a credential expiring on 16 January 2027;
+the Key Vault metadata change does not renew that credential.
+
+Subsequent read-only checks found the vault still has public network access
+disabled, while its ACL now has default `Allow`, bypass `AzureServices` and
+one IP rule. These later settings were not changed by the secret update.
+The SQL server's public network access was also observed as `Enabled`, with
+one client-IP firewall rule, differing from the repository's private-only
+configuration. The latest SQL public-network `modify` policy result was
+`NonCompliant` at 12:17:58 UTC. The app resolves the SQL hostname to
+`10.42.3.4` and its private endpoint is approved; this does not prove that
+disabling public access cannot affect another client. No SQL networking
+change was made during that inspection. The owner subsequently approved
+restoring private-only SQL access. Public access is now `Disabled` and the
+client-IP firewall rule remains saved but inactive. The SQL update succeeded
+at 12:55 UTC. `/healthz`, `/readyz` and
+authenticated `/api/workspace` returned 200 afterwards; this does not establish
+the cause of the earlier intermittent SQL failures. The SQL public-network
+policy reports `Compliant` at 12:56:44 UTC.
+
+At 13:04 UTC the existing Fabric-template Azure CLI validation passed after a
+transient authentication disconnect; no template was applied. Node 24.22.3
+passed `npm test` (37 tests) and `npm run build`, rebuilding four assets that
+match the staged ZIP byte-for-byte. The authenticated workspace has six cases, 50 medicines and
+the unchanged release `sg-6f0205ada0c919ca62c86bc7`. The staged ZIP and
+rollback ZIP retain their recorded SHA-256 hashes.
+At 13:10 UTC `/healthz`, `/readyz` and authenticated `/api/workspace` all
+returned 200; Warfarin remained `awaitingApproval`, version 3.
+
+### Role Assignment Verification
+
+Static review covered `infra\modules\role-assignments.bicep`,
+`infra\modules\durable-scheduler-private.bicep` and `infra\fabric.bicep`.
+The app and Functions identities have resource-scoped Key Vault Secrets User
+and Azure OpenAI user assignments; their storage roles cover the respective
+blob, queue and table operations. The Scheduler identity is scoped to its
+task hub, and Fabric publication uses a container-scoped blob contributor.
+All 90 non-frontend files in the staged ZIP match the existing rollback
+package byte-for-byte; this release does not deploy role assignments.
+
+## Hosted result
+
+App Service OneDeploy `1cdabca7-9967-44d0-b4c0-4327712f8429` completed
+successfully at 13:14:00 UTC on 19 November 2026. The live app serves
+`index-cCFdyNHA.js`. The Warfarin case shows all five numbered placeholder
+names and the disclosure, and the medicine outlook shows the same Supplier 01
+label. The saved investigation still displays the NOK 0.16 estimate; its
+original model output remains unchanged.
+
+Authenticated `/readyz` and `/api/workspace` and public `/healthz` returned
+200. All six case IDs, statuses and versions matched the pre-deployment
+snapshot; Warfarin remained `awaitingApproval`, version 3. The 50 medicines
+and dataset release `sg-6f0205ada0c919ca62c86bc7` and its SHA-256 were
+unchanged. Key Vault and SQL public network access both remain disabled.
+The package deployment itself made no infrastructure, Functions, Fabric,
+role or application-setting changes, and ran no new investigation.
+
+### Live Role Verification
+
+`az role assignment list --assignee-object-id <identity> --all` confirmed
+the app identity retains resource-scoped Key Vault Secrets User, Storage Blob
+Data Contributor for the lake and evidence accounts, and Cognitive Services
+OpenAI User roles. The existing Functions identity retains its Key Vault,
+Azure OpenAI and workflow-storage blob, queue and table roles. Both apps are
+running. The rollback ZIP remains available at
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\ai-cost-package\api.zip`.
+
+---
+
+# Norwegian-krone AI cost estimate - 19 November 2026
+
+Status: Deployed and verified
+
+Scope: add a clearly labelled, per-investigation Norwegian-krone estimate to
+the recorded AI trace and publish the UI to the existing Sweden Central
+SupplyGuard Web App in `rg-supplyguard-dev-def4`. Use the recorded input and
+output token counts for the existing `gpt-5.4-mini` EU Data Zone deployment.
+The estimated cost is not an invoice: it assumes uncached input and excludes
+tax, Fabric, hosting and other Azure services.
+
+Use the Azure Retail Prices API reference snapshot retrieved on 19 November
+2026: NOK 7.6483 per million input tokens and NOK 45.89 per million output
+tokens. Label the date and source. Do not estimate an unrecognised or mixed
+model deployment, an incomplete trace, or invalid/inconsistent usage.
+The saved Warfarin run has 11,202 input and 1,642 output tokens, an estimated
+NOK 0.16 on this basis.
+
+Release a frontend-only package using the existing deployed backend binaries.
+Preserve the current package, cases and Fabric data. Do not run another model
+investigation, republish Functions or Fabric, or change resources, roles,
+schedules or configuration. Build without a local preview; verify the saved
+case and pricing disclosure in the authenticated hosted app.
+
+Recipe: Azure CLI, existing App Service application deployment only.
+
+## All validation checks pass
+
+- [x] Core validation: Azure CLI, authentication, template build, validation
+  and what-if. No infrastructure changes are authorised.
+- [x] Docker build: not applicable to the existing .NET App Service package.
+- [x] Azure Policy validation: confirmed applicable exemptions for all findings.
+- [x] Confirm the existing deployment tier and the dated retail price meters.
+- [x] Build frontend assets and run focused trace and cost calculation tests.
+- [x] Verify the existing App Service target and deployment permissions.
+- [x] Confirm recovery artefacts and preserve existing backend binaries.
+
+## Functional verification
+
+The user approved this UI-only live release and previously requested no local
+preview. The Node 24 build and all 35 frontend tests passed, including the
+recorded 11,202/1,642-token calculation, unpriced unknown and inconsistent
+traces, and Replay. Pre-release authenticated readiness returned 200, and
+the App Service served the prior JavaScript bundle.
+
+## 7. Validation Proof
+
+On 19 November 2026, Azure Policy reported nine non-compliant findings
+on the existing App Service, SQL server, Key Vault and virtual network: two
+with the `audit` effect and seven with the `auditIfNotExists` effect.
+These include missing App Service resource logs, SQL auditing and threat
+detection, Key Vault logging, secret expiry and deletion protection, and
+network routing through Azure Firewall. Azure Resource Manager confirmed
+inherited waiver `54701118ab8f5ff29d0b1632`, created at 11:21:53 UTC for
+`MCAPSGovAuditPolicies`. Its scope and assignment cover two SQL findings.
+Azure Resource Manager also confirmed resource-group exemption
+`e360acef6d30576aa24c8066`, created at 11:25:21 UTC for
+`Azure_Security_Baseline`. Neither exemption restricts initiative members
+or has an expiry; together their scopes and assignments cover all nine
+findings. At 11:28:44 UTC, an ARM `atScope()` exemption lookup matched
+every Policy Insights finding by assignment, scope and effective date.
+The reported audit evaluations predate the exemptions; a resource-group
+reevaluation was requested.
+
+On 19 November 2026 the Azure CLI recipe's `validate-deployment.ps1` helper
+passed CLI, authentication, Bicep build, ARM validation and informational
+what-if against the existing Fabric footprint. No ARM template will be
+applied. `az webapp show` confirmed the existing Sweden Central Linux
+App Service on `DOTNETCORE|8.0`. With Node 24.22.3, `npm test` passed all
+35 tests and `npm run build` reproduced the staged frontend byte-for-byte.
+The UI package does not change identities, data access, or
+resource-scoped RBAC in `infra\modules\role-assignments.bicep`; an ARM
+permissions lookup confirmed the operator can deploy to this web app.
+Authenticated readiness and workspace returned 200; the six case IDs,
+statuses and versions and the 50-medicine release
+`sg-6f0205ada0c919ca62c86bc7` were recorded for post-release comparison.
+
+The existing model deployment is `gpt-5.4-mini` version `2026-03-17` on the
+`DataZoneStandard` SKU. A release package was staged at
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\ai-cost-package\api.zip`
+with SHA-256
+`AFB86B7F300FF730D7A5F8A785F0248CCCB15A6C6C5027058EC563F993194F86`.
+All 90 backend files match the prior package. The package has not been
+changed since verification.
+
+## Hosted result
+
+App Service OneDeploy `1cc03570-c1b6-47d4-9a4e-0998fc7f64e3` completed
+successfully at 11:30:26 UTC. The live site served `index-BUUMBNzU.js` and
+the saved Warfarin investigation showed **NOK 0.16**, dated retail rates,
+the uncached-input assumption and the recorded token breakdown.
+Authenticated readiness and workspace returned 200. All six case IDs,
+statuses and versions and the 50-medicine dataset release matched the
+pre-release checks. The web app identity retained its Key Vault,
+storage and Azure OpenAI roles. No infrastructure, app settings, roles,
+Functions, Fabric data or schedules were changed by the deployment. No
+new model investigation was run. The prior web package remains available
+for rollback.
+
+---
+
+# SupplyGuard leadership demo revision - 19 November 2026
+
+Status: Published and verified in the live app
+
+Publication source hash: 38004d79ac44f3e8717e4fc671624adce9014c1aec59391becab5ea4746fbaef
+
+The release owner approved the existing Sweden Central target and the
+deterministic forecast with AI explanation and read-only supplier research.
+
+Scope: update the existing Sweden Central SupplyGuard Web App and Fabric
+workspace in `rg-supplyguard-dev-def4`; reuse the existing Function App and
+Azure OpenAI deployment. No new resource, local preview, refresh schedule,
+provider migration or governance change. Preserve prior releases and saved
+cases. Build release artefacts and verify the experience in the hosted app.
+
+1. Publish a new immutable synthetic baseline with high opening stock, visible
+   consumption between discrete deliveries, and exactly four medicines with a
+   first projected shortfall after week five and by week 26. Spread the four
+   gaps across the outlook. Reconcile scheduled receipts and forecast balances
+   in the serving data and Fabric tables before promotion.
+2. Label planned-delivery jumps and the first shortfall and link the four
+   review items directly to their outlook and investigation. Make the five
+   AI Agents cards read as concise actions and outcomes, with recorded tool
+   and model evidence available on demand. Do not mark a step as completed
+   unless that run actually records it.
+3. Use a single live synthetic lead case. The existing model can explain the
+   numerical forecast and independently use read-only tools to find supplier
+   evidence; eligibility, quantities and premium approval stay in code. If
+   the owner requires the AI to influence the numerical forecast, first agree
+   a bounded model decision over validated demand scenarios, with its choice
+   recorded separately from the baseline. Do not equate explanation with
+   forecast generation.
+4. Show the eligible quote, delivery lead time and GBP premium before the
+   case decision. Leave the lead case at human approval for the presenter;
+   no real purchase or external message. Use one metered hosted investigation
+   to verify genuine per-role outputs and supplier-tool evidence.
+5. Verify the four review rows, 26-week chart, lead case and Web App
+   readiness in the hosted environment. Use the existing Fabric publication
+   and rollback artefacts; confirm both billing switches before running
+   Fabric. Keep the existing backend unless an explicitly approved change
+   requires republishing its code.
+
+## All validation checks pass
+
+- [x] Core Azure CLI validation: CLI, authentication, template build,
+  validation and what-if for the existing Fabric footprint. No template apply.
+- [x] Docker build: not applicable (App Service hosts the .NET package).
+- [x] Azure Policy validation against the existing target.
+- [x] Build verification: Node 24 browser assets, existing .NET runtime,
+  and synthetic forecast and receipt invariants.
+- [x] Verify existing role assignments; no new roles.
+
+## 7. Validation Proof
+
+The approved subscription and tenant were confirmed. App Service was running
+on the existing Linux .NET 8 stack, and the Fabric F2 was active.
+Node is a build-time dependency only; no Node process is deployed.
+Node 24.22.3 built the browser assets successfully; 33 frontend tests and
+16 Fabric generator tests passed. Full generation for 19 November matched
+the four expected first gaps (weeks 8, 13, 18 and 23).
+The Web App package reused the deployed backend binaries.
+
+The shared ARM validation helper passed with the existing parameter file.
+What-if showed 0 create, 2 modify and 3 delete; it was informational only.
+No ARM template will be applied. Applicable Azure Policy assignments were
+reviewed; there is no resource creation or policy/configuration change.
+The existing publisher role is Blob Data Contributor at container scope.
+Both notebooks were idle and the baseline had no enabled schedule. The
+current notebook definition was backed up (SHA-256
+`d2d8c73e7b9ede8193d4a4efb116a0de2ad4e1ae3ad1deea699c66e7bf4bf2c2`).
+The Fabric portal showed both Capacity Overage and Spark on-demand billing Off.
+
+## Hosted result
+
+App Service deployment `49b55dae-85ed-4bc3-90c7-3a2d29b7551d` served the
+verified leadership bundle. Fabric pilot `fa0718d6-b9d2-4e8f-ad78-8d820b72d6e6`
+and full run `74431808-9935-451c-9887-ae94afef6ff4` completed. The
+authenticated workspace served `sg-6f0205ada0c919ca62c86bc7` (SHA-256
+`1b1104c3f51ed8630d9614fe71bcadcd5079770683c3bf0334263239c1187b68`),
+with 50 medicines in stock and the four expected first gaps. The five
+prior cases were unchanged. Fabric remained active and Functions was not redeployed.
+
+Warfarin case `8b7892a936de417dac695b1e0e43d972` recorded all five Azure
+OpenAI specialist outputs, seven model calls and six read-only supplier-tool
+calls. The hosted outlook showed Fictional supplier 01, 7,080 units,
+five-day lead time, £13 versus £10 per unit (£21,240 extra). The proposal
+was left pending human approval, without a receipt. The saved trace does
+not expire with the decision window, which ends at 14:49 UTC on 19 November.
+
+---
+
+# SupplyGuard six-month dataset publication - 19 November 2026
+
+Status: Published and verified in the live app
+
+Publication source hash: 4cc963f693c44448a13b68470213e56d14e475d08504d18084c6ead370038f86
+
+## Publication result
+
+The full Fabric job `7a5c62fe-afef-4d8e-b6c2-5c6ed586614d` completed on
+19 November 2026 at 10:06:58 UTC. It verified all 16 SQL tables, the stock
+and demand aggregates, and the private serving payload before promoting
+release `sg-3e986be86919e1ab75daae46`. Its SHA-256
+`6abcb192311c64d341ade281174ef4bdfca42a7fd38e43929244299358d6d0e7`
+matched the authenticated workspace response. The reconciled manifest is in
+the session's `files\outlook-publication-20261119` directory.
+
+The live dashboard showed 50 medicines in stock and eight first gaps across
+the three windows (1/4/3), with none in the first five weeks. The five
+existing case versions and statuses were unchanged. Readiness and chat
+discovery returned 200; no model inference or workflow run was started.
+Fabric remained Active. The web and Functions packages were unchanged and
+no schedule was created.
+
+The owner requested the pending synthetic data update on the live app. Publish
+one pilot and one full run of the existing baseline notebook using the
+existing-only Azure CLI/Fabric recipe, preserving the already active F2.
+Do not apply infrastructure, redeploy either app, change identities or
+networks, run inference, or create a recurring refresh schedule.
+
+Subscription `837e8181-490b-4b26-88de-1e3a895924e0`, resource group
+`rg-supplyguard-dev-def4`, Sweden Central; existing capacity `fabsgdevdef4`,
+workspace `20eee20c-3de0-4ff4-9e49-fa97788979cf`, Lakehouse
+`f6f6e1ec-2d3a-46a2-a4d7-8d6993ba52d2` and baseline notebook
+`104326f7-54e8-4bd5-8e79-f8cc78375884`. Keep the prior immutable
+release `sg-a7f878db29368ed6475f3907` and notebook definition. The full run
+must pass the outlook gate and reconcile SQL counts and stock/demand before
+the notebook conditionally promotes the private serving pointer. Stop on
+failed or uncertain jobs; reconcile them by ID rather than resubmitting.
+
+## All validation checks pass
+
+- [x] Core Azure CLI validation: installed, authenticated, Fabric Bicep
+  compiles, ARM validation and what-if completed. No template will be applied.
+- [x] Docker and deployed Node.js runtime checks: not applicable. Only
+  the Python notebook definition and synthetic dataset change.
+- [x] Azure Policy: nine existing audit findings; none applies to a
+  changed ARM resource. This publication makes no ARM infrastructure changes.
+- [x] Offline publisher checks and full current-date generation passed:
+  16 tables, 50 in-stock medicines, eight first gaps (1/4/3), none in the
+  first five weeks, and viable premium alternatives.
+- [x] Existing F2 Active; correct workspace and bounded Small Spark pool;
+  both notebooks idle. Private endpoint approved; no enabled baseline schedule.
+- [x] Publication operator's existing Blob Data Contributor role is scoped to
+  the private, keyless serving container. No new role. Both optional billing
+  switches are Off.
+- [x] Backed up the existing production baseline notebook definition.
+
+## Section 7: Validation Proof
+
+19 November 2026 UTC: the shared `validate-deployment.ps1` helper returned
+`OVERALL: PASS` for `infra\fabric.bicep`; its what-if was informational only.
+`Test-FabricOrchestration.ps1`, the focused `outlook_demo` test and full
+`generate`/`validate_outlook_demo` passed. The Fabric admin portal showed
+capacity overage Off and Apache Spark on-demand billing Off at 09:39 UTC.
+`baseline-definition-before.json` SHA-256:
+`503730b5eaa5dcb943e77e587a38ab938aa097bf1dd297d2ba641422dfe3e147`.
+Evidence is in the session's `files\outlook-publication-20261119` directory.
+The Web App liveness check returned 200; the active web and Functions
+deployments remain unchanged. Authenticated post-publication verification
+is separate from validation.
+
+---
+
+# SupplyGuard existing-backend release - 18 November 2026
+
+Status: Application packages deployed; live workspace recovered
+
+The owner authorised a direct package update on the existing apps. The
+formal release workflow did not reach `Validated`. No infrastructure, policy,
+identity, network or Durable provider changes were made. The Fabric notebook
+and serving pointer are a separate publication, not part of these packages.
+
+## Live deployment and verification
+
+- Web deployment `3d8aafac-d097-408b-9a46-9af48856d442` became active at
+  20:20:58 UTC. The live JavaScript bundle matched the deployed ZIP by SHA-256.
+- Functions deployment `66fc0fca-cd03-4724-aa4f-58c41b059194` became active at
+  20:21:59 UTC. Azure listed all six expected functions. The existing app
+  retained its Azure Storage task hub. No end-to-end workflow was run.
+- App Service returned 502s after deployment. Its worker logs show an
+  unhandled Azure SQL login-phase connection error during startup at
+  20:23 UTC; the prior web package showed the same symptom earlier that day.
+  The worker successfully restarted at 20:26 UTC without intervention.
+  The underlying reason for the intermittent SQL login failure is not known.
+- After recovery, `/healthz`, authenticated `/readyz` and authenticated
+  `/api/workspace` returned 200. The workspace listed 50 medicines and five
+  cases; Medicine outlook and AI agents opened. Readiness does not call the
+  model or exercise the Durable workflow. No rollback or metered investigation
+  was performed.
+- The workspace still serves `sg-a7f878db29368ed6475f3907`, not the locally
+  generated all-in-stock scenario. The existing F2 capacity was Active when
+  checked; the current publication validation and billing checks still need
+  to be completed. No Fabric execution, pointer change or schedule change
+  was performed.
+
+After the Scheduler planning findings below, the owner chose to try validating the release on the existing
+Azure Storage backend. Preserve the existing Function App, task hub and
+workflow histories; do not provision or switch to Scheduler under this
+decision. A successful validation exception is not assumed.
+
+Publication source hash: 4cc963f693c44448a13b68470213e56d14e475d08504d18084c6ead370038f86
+
+**Release gate distinction:** the Azure Validate AZCLI recipe does not itself
+state a Scheduler requirement, but the separate Azure Deploy service-specific
+checklist mandates it when the release includes Durable Functions. Azure
+supports the existing Storage backend and no Azure deployment denial has
+been observed. The existing Audit and AuditIfNotExists findings are a
+validation concern, not Deny effects. The owner's request is to publish the
+local changes to existing resources, not to remediate the environment or
+migrate the workflow. Do not treat either finding as permission to change
+production infrastructure, policy, or the backend.
+
+The requested outcome includes both the redesigned application and the
+six-month synthetic Fabric outlook. The owner approved the existing-app
+deployment and accepted the unverified Functions package recovery risk.
+Full workflow compatibility and rollback remain unverified. Local Fabric
+preparation is complete; publication and immutable release verification
+remain open.
+
+## Local preparation and evidence
+
+- The notebook now selects the future-risk variant and checks full-release
+  acceptance before writing its Delta tables. Publisher and schedule scripts
+  include the variant marker in their source hash, so an otherwise identical
+  baseline has a different release identity. The existing conditional pointer,
+  SQL and manifest verification have not been weakened.
+- The full 18 November synthetic generation produced 50 medicines and eight
+  first gaps distributed 2/3/3 across the three outlook windows; the validator
+  accepted it and rejected missing stock or a missing premium supplier.
+  Publisher and scheduling scripts parsed successfully. These are local
+  checks, not a Fabric execution or proof of a production release.
+- The existing-backend API and Functions Release builds succeeded using the
+  already restored dependencies. Scheduler routing flags are not configured in
+  the current production API. Optional local suites and another browser
+  walkthrough were skipped at the owner's request; earlier UI evidence is
+  recorded below. An actual cloud compatibility and data-preservation check
+  remains necessary.
+- Readiness here means the prepared changes may be assessed, not that any
+  validation gate, live permission, rollback, private data inventory, data
+  publication or deployment has been completed.
+
+## Proposed release scope
+
+Use the existing-resource Azure CLI release path in subscription
+`ME-MngEnvMCAP246494-sagoudie-1` (`837e8181-490b-4b26-88de-1e3a895924e0`),
+resource group `rg-supplyguard-dev-def4`, Sweden Central. Deploy the React
+frontend and .NET API to `app-supplyguard-dev-def4`, and the compatible
+.NET isolated Functions code to `func-supplyguard-dev-def4`, retaining its
+`SupplyGuardHub` Azure Storage backend. Existing identities, roles, private
+network boundaries, workflow history and business records remain in place.
+
+No Azure resources are proposed: Scheduler, new Function App, quota changes,
+network changes and additional role assignments are out of scope. Existing B1,
+Flex and Fabric F2 consumption continues. Fabric publication runs on the
+existing bounded F2 Spark pool and can incur compute charges; genuine model
+investigations incur Azure OpenAI charges. The previous observed F2 base
+estimate was approximately £0.29/hour, not a quoted total for publication.
+Confirm the live capacity state, billing controls and cost policy before
+publication. Preserve any pre-existing schedule; do not create or enable a
+new one.
+
+Preparation, subject to approval of this plan:
+
+1. Make the full Fabric notebook generate the same future-risk variant as the
+   local demo. Bind the variant to the hashed publication source and release
+   identity, keep prior releases immutable, preserve SQL and manifest checks,
+   and retain conditional pointer promotion. Ensure any future refresh uses
+   the same selected variant without enabling a new schedule.
+2. Verify release builds and required compatibility checks without running
+   optional local tests. Check that the existing Function provider and hub
+   remain unchanged, old in-flight completions/decisions can be handled,
+   SQL schema changes are backwards-compatible, and the published variant
+   meets the actual 50-medicine, eight-gap, no-first-month and premium quote
+   requirements. Resolve failures rather than marking them passed.
+3. Inventory and protect the existing dataset, cases, approval and outbox
+   state and deployment configuration. Retain the captured web snapshot and
+   acknowledge that the current Functions package is not independently
+   backed up; the owner accepted that specific risk. No Storage history or
+   business record is discarded or reset.
+4. Finalise the exact release and publication source hashes, obtain current
+   required validation evidence, and resolve the Durable Scheduler checklist
+   for this existing backend. Do not mark the release validated if the
+   workflow requires Scheduler or any other check fails. The Azure platform
+   supports Azure Storage; that does not by itself prove this workflow will
+   accept the release.
+5. Before any live action, present the exact package/data scope, expected
+   restart, costs and recovery limitations for explicit approval. Deploy via
+   the validated release procedure, publish the verified synthetic Fabric
+   release using its existing conditional controls, and check live health,
+   release identity, all forecast criteria and preserved records. Retain
+   prior releases for a guarded, separately reviewed pointer rollback.
+6. Only run a bounded hosted investigation after explicit approval of the
+   persisted case and metered model calls. Report actual recorded specialist
+   outputs and sourcing-tool use; Replay alone is not model evidence.
+
+## Read-only infrastructure evidence
+
+On 18 November 2026 the required application client IDs and audiences were
+read from the current applications' non-secret authentication configuration.
+Subscription-scope ARM validation of `infra\main.bicep` then returned
+`Succeeded`. A `ResourceIdOnly` what-if returned 63 `Deploy`, 19 `Ignore` and
+9 `Unsupported`; `Deploy` at that detail level is not proof of actual change
+and unsupported results remain unresolved. No infrastructure deployment is
+proposed or authorised. These results validate neither the application nor the
+Fabric publication and are not a successful `azure-validate` release.
+
+## All validation checks pass
+
+- [x] 1. Core Validation (CLI, auth, build, validate, what-if) — ran the
+  AZCLI `validate-deployment` script at subscription scope. See the important
+  correction to its change counts below; infrastructure is not being applied.
+- [x] 2. Docker Build (if containerized) — not applicable to these existing
+  App Service and Functions packages.
+- [ ] 3. Azure Policy Validation — nine current non-compliance findings across
+  four resources must be resolved or an applicable formal exemption verified.
+- [ ] Build verification for the complete current application release.
+- [ ] Static role verification and Node.js runtime applicability.
+- [ ] Record the exact current validation proof and resolve all failures.
+- [ ] Verify backward compatibility and deployment/data recovery gates;
+  validate the publication source and obtain separate live-action approval.
+
+## Section 7: Validation Proof
+
+- The AZCLI core helper returned `OVERALL: PASS` with the full verified
+  non-secret parameter set. Its text parser reported 14 creations, 70
+  modifications and 84 deletions, but an independent machine-readable
+  `FullResourcePayloads` what-if returned 42 resource `Modify`, 21 `NoChange`,
+  19 `Ignore`, nine `Unsupported`, and **zero resource Delete or Create**.
+  The helper appears to count property-diff lines as resources. The nine
+  unsupported results and modification details have not been assessed for
+  an infrastructure deployment; none is proposed or authorised.
+- Policy Insights reports nine non-compliant evaluation rows for four
+  existing resources, all Audit or AuditIfNotExists rather than Deny:
+  Key Vault (secret expiry, diagnostic logs, deletion protection), App
+  Service (resource logs), SQL server (auditing, threat detection and
+  vulnerability findings), and virtual network (the preview firewall route
+  policy). These are current findings, not evidence that the planned
+  code-only deployment would be denied. The validation recipe nevertheless
+  requires policy issues to be resolved before release. Do not silently
+  alter shared security, routing, diagnostics or create policy exemptions.
+- The inherited policy named `Block Azure RM Resource Creation` was read:
+  its deny rule applies to listed Classic resource types under the specified
+  tag condition. No new resource creation is planned.
+- Frontend assets are built into the .NET website; neither deployed app uses
+  a Node.js server runtime. Both targets are .NET 8; the owner accepted its
+  out-of-support risk temporarily, but that is not runtime support.
+- Static Bicep review shows resource-scoped Key Vault, Blob, Queue, Table and
+  Azure OpenAI roles for the API and Function identities. This does not prove
+  live assignments or effective access.
+- The validation workflow remains at its recipe-validation step. The policy,
+  compatibility and data recovery gates are unresolved. No successful
+  release validation, Fabric publication or deployment has been claimed.
+
+---
+
+# Historical planning: single-app Scheduler migration - 18 November 2026
+
+Historical status: Draft — planning only. The owner selected preparation of a migration
+using the existing Function App, a new Durable Task Scheduler and private
+networking, with new investigations paused until existing workflows finish.
+This is not approval of a completed plan or authorisation to provision or
+interrupt service.
+
+**Planning finding:** Microsoft states that histories cannot be migrated
+between Durable providers and advises creating a new app when changing
+provider. The published guidance does not establish that switching this same
+host after draining is a supported alternative. Do not characterise the
+single-host cutover as supported or execute it without resolving that question.
+The owner previously declined a second Function App. See
+[storage providers](https://learn.microsoft.com/azure/durable-task/common/durable-task-storage-providers).
+
+Target: subscription `837e8181-490b-4b26-88de-1e3a895924e0`, resource group
+`rg-supplyguard-dev-def4`, Sweden Central. Reuse
+`func-supplyguard-dev-def4`; do not create a second Function App. Preserve
+the current Azure Storage task hub and historical data. Existing orchestration
+histories cannot be migrated to Scheduler.
+
+Planning must establish a reliable drain and inventory of active workflows,
+an enforceable start pause, exact private Scheduler networking and roles,
+cost and quota, same-host package/configuration cutover and rollback,
+validation, and a production Fabric publication for the synthetic outlook.
+The local scenario is not a production release. The owner accepted the risk
+of lacking an independently verified current Function package, but safe
+workflow draining and recovery still require proof.
+
+## Single-host preparation findings and release gates
+
+- The provider is registered and lists Sweden Central. A read-only
+  subscription-wide Scheduler resource listing returned no schedulers.
+  Published Consumption limits are ten schedulers per region per subscription
+  and five hubs per scheduler, but that is not proof of provisioning
+  availability, sufficient networking capacity or permission to create roles.
+  The existing Function App is running. No Scheduler was provisioned.
+- The standalone private Scheduler module was drafted for a different
+  side-by-side design; it is not an approved or validated deployment entry
+  point. The current Function App has a system-assigned identity. Confirm the
+  selected endpoint subnet, private DNS zone and link, name availability,
+  permissions and role scope, plus private connectivity from that host.
+- The local API has no general investigation-start maintenance switch.
+  `ScenarioRunner:Enabled` gates new scenarios, but does not stop case
+  investigations or prove all queued dispatches have drained. A safe pause
+  must block every new start and retry atomically while allowing existing
+  callbacks, decisions and cleanup. It requires a separately validated,
+  backwards-compatible release or another proven mechanism.
+- Establish an authoritative complete inventory of the Storage task hub's
+  running, pending, suspended and other non-terminal instances; correlate
+  pending outbox messages, investigation decisions, scenarios and Fabric
+  capacity cleanup. The present operator environment cannot read the private
+  workflow storage directly, and no complete read-only inventory has been
+  demonstrated. Do not infer completion from an empty UI, elapsed time or
+  application logs. Do not terminate workflows to manufacture a drain.
+- Existing investigations can await approval for four hours; a scenario
+  workflow can poll for up to 24 hours and may need manual cleanup. The drain
+  has no guaranteed duration. Do not switch provider until every old workflow,
+  outstanding signal and owned cleanup is resolved and verified.
+- Rollback must preserve both backends: after any Scheduler-owned work starts,
+  restoring the Storage host alone cannot process that new history. Pause and
+  drain/reconcile Scheduler work before reverting, keep both histories, and
+  restore verified application configuration and code. Neither the Scheduler
+  package nor these steps have been validated as a safe single-host rollback.
+- The current source's Fabric notebook still invokes the baseline generator.
+  Implement and validate an immutable, variant-bound production publication
+  and scheduled refresh before claiming the 50-medicine mixed outlook is live.
+  Preserve the previous release, SQL/manifest checks and conditional pointer.
+- On 18 November 2026 the Azure retail pricing API returned £0.0029 per
+  Consumption action and £0.6695 per Dedicated capacity-unit hour for Sweden
+  Central. Retail estimates exclude tax, discounts, compute, networking,
+  Fabric and model calls. The current scenario workflow polls every 20 seconds
+  for up to 24 hours; three illustrative actions per poll would be roughly
+  12,960 actions, or £37.58 per full-day run on Consumption, before retries.
+  This is an estimate, not a measured bill. Confirm workload counts and the
+  subscription's actual pricing before a spending decision. See
+  [Scheduler billing](https://learn.microsoft.com/azure/durable-task/scheduler/durable-task-scheduler-billing).
+- ARM validation and what-if remain incomplete; the required application
+  registration values must be resolved from authorised configuration without
+  exposing credentials. The earlier web snapshot is not the original package
+  and the exact existing Function package remains unverified.
+
+Do not mark this plan approved or Ready for Validation, change production, or
+claim a working migration while these gates are unresolved. Reassess the
+deployment approach with the owner in light of the documented provider
+guidance. The Azure Storage provider remains supported by Azure, although
+whether the deployment workflow accepts a release without Scheduler has not
+been established.
+
+The following sections are the earlier side-by-side/code-only proposals and
+evidence. They are historical and do not authorise the new single-app plan.
+
+---
+
+# SupplyGuard Durable backend migration and recovery - 18 November 2026
+
+Status: Blocked — existing Function App only; required Durable Task Scheduler
+validation is unresolved. The owner
+approved deploying the redesigned web/API and compatible Functions code to the
+existing apps, keeping the legacy Function App and its Azure Storage Durable
+backend in place. No new Function App or workflow backend migration is in this
+scope. The owner accepts the residual risk that the exact original Functions
+package has no independently verified backup. This is not deployment approval in place of the required validation.
+
+The deployment checklist's Durable Task Scheduler requirement remains
+unresolved for this existing Azure Storage-backed app; validation must decide
+whether this release can proceed without changing the existing backend. Do not
+bypass a failed mandatory gate. No infrastructure, app settings, roles,
+workflow history, Fabric release or paid inference may be changed under this
+code-only approval. The mixed-horizon outlook fixture is local-only; the Fabric
+notebook still uses the baseline generator.
+
+On 18 November 2026 the owner requested rapid production deployment and
+explicitly confirmed the existing Function App route after being told its
+current package has no independently verified backup. The live web files have
+since been captured as recorded in Recovery and rollback below. This approval
+does not convert the local synthetic fixture into a Fabric publication or
+approve a paid live investigation.
+On 18 November 2026 the owner declined the prepared side-by-side Scheduler and
+new-Function-App design and confirmed that only the existing Function App is
+in scope. Keep its Azure Storage backend; do not provision new Azure resources
+or switch backend. The mandatory Scheduler validation therefore remains a
+release blocker, not a risk the code deployment can waive.
+
+## Synthetic outlook publication scope
+
+The production Fabric notebook calls `generate(config)` without the local
+`outlook_demo` option. Publishing the local fixture directly would bypass the
+Fabric SQL, manifest, hash and release-pointer checks and would not make
+scheduled refreshes reproduce the desired outlook.
+
+The release plan must therefore include a Fabric-generated full outlook
+scenario, not just a website deployment. Its variant must be included in the
+source identity (the local fixture salts the source hash for this reason),
+with immutable release IDs and the existing SQL/manifest verification and
+conditional pointer update preserved. Existing releases and evidence remain
+available. Scheduled refresh behaviour and a guarded rollback to the previous
+pointer must be specified before publication. Verify all 50 medicines are in
+stock, eight have a first projected gap after week five and within 26 weeks,
+and those gaps are spread across the three displayed windows; each gap needs
+a viable higher-price quote and explicit human approval. These are release
+acceptance criteria, not evidence that production currently meets them.
+
+The owner requested a separate plan to unblock the AI demonstration release.
+Preserve the existing Azure Storage workflow and business data while assessing a
+side-by-side Durable Task Scheduler deployment and recovery. The earlier
+approval covered local preparation only; the later production request is
+recorded above. This draft does not approve specific resource, settings, role
+or paid inference changes.
+
+Local preparation: the API can accept an old Function result with no
+specialist trace without inventing one, while retaining deterministic
+validation. Case workflow starts and decision outbox messages route by
+persisted backend ownership; callbacks require the matching tenant and
+Function managed identity, then check the recorded case, start version and
+instance ID. New Scheduler starts default off and require both
+`Workflow:SchedulerEnabled` and `Workflow:SchedulerOwnershipReconciled`, plus
+the configured Scheduler identity and HTTPS endpoint/audience. While Scheduler
+is enabled, unmapped historical case callbacks, decision events, outbox
+messages and scenario state fail closed instead of being assigned to a host.
+The .NET suite passed 103 tests in Release configuration.
+An isolated Scheduler Function project builds with a short output path. The
+normal build can include it using `-SchedulerArtifactsPath`, and CI is
+configured to do so. A session-local .NET 10 SDK compiled the project without
+the previous analyzer warning; it still targets the unsupported .NET 8 runtime,
+so this is not a runtime upgrade. The owner chose to retain .NET 8 temporarily
+and explicitly accepted the unsupported-runtime risk; this decision does not
+authorise provisioning or deployment. A supported-runtime upgrade remains
+necessary. Functions Core Tools 4.16.1 is
+installed in session-local storage. In an isolated local test, the Function
+host connected to the Scheduler emulator and Azurite, rejected an
+unauthenticated request and accepted a synthetic scenario start twice without
+creating a second instance. The scenario orchestrator reached its activity;
+the activity deliberately failed on a non-HTTPS placeholder callback, so this
+is not an end-to-end success or evidence of live AI. A separate synthetic
+investigation also reached `BeginAnalysis`, with its identity and API
+endpoints deliberately pointed at an unreachable local address; it did not
+call the model. The emulator's `default` task hub required a local override
+of the `host.json` hub name: the hub name and connection string must match.
+The test host and both test containers were stopped afterwards.
+New SQL-backed case starts now persist a legacy owner alongside the case and
+outbox event in one transaction. Dispatch and versioned callbacks reject recorded ownership for another case or
+a non-legacy backend; dispatch also verifies the recorded start version and
+instance ID before sending a mapped event. Pre-existing unmapped messages and
+callbacks retain the legacy path only while Scheduler routing is disabled.
+New scenarios record backend ownership in their state; dispatch, recovery,
+cancellation and advancement route by that owner and reject callbacks from the
+other host. Historical scenario states without that field use legacy only
+while Scheduler is disabled. Local results: SQL ownership 5/5, Azurite scenario
+ownership 18/18, and .NET 103 passed with 2 service-dependent integration tests
+skipped. The legacy Functions and Scheduler Functions both build; the Scheduler
+build has zero warnings and errors. No historical owners have been backfilled
+and this does not enable Scheduler routing. Historical ownership
+reconciliation, the full side-by-side infrastructure and end-to-end Scheduler
+validation remain incomplete.
+Decision writes now verify the proposal's investigation ID and, when an
+owner exists, lock and check that owner in the same SQL transaction as the
+case and outbox write. A scheduler-owned or mismatched instance fails without
+recording the decision. Unmapped historical decisions use the legacy path only
+while Scheduler routing is disabled; dual-backend operation requires the
+recorded owner and matching Function identity.
+`infra\modules\durable-scheduler-private.bicep` is a standalone draft for a
+private-only Consumption scheduler, its task hub, private endpoint and
+task-hub-scoped identity role. It compiles locally but is not connected to a
+deployment entry point and has not been validated or provisioned in Azure.
+The DNS zone name and existing zone link still need authoritative
+verification; the draft requires an explicitly supplied verified zone ID.
+It does not create the Function App, host storage or deployment container.
+The [scheduler resource schema](https://learn.microsoft.com/azure/templates/microsoft.durabletask/2026-02-01/schedulers)
+defines disabled public access, and the [managed identity guidance](https://learn.microsoft.com/azure/durable-task/scheduler/durable-task-scheduler-identity)
+recommends task-hub scope. Local compilation does not establish regional API
+availability, actual networking or role effectiveness.
+Scenario advancement now reads the state blob's entity tag (ETag) after taking
+the capacity lease, requires the run ID and recorded backend to remain
+unchanged, and uses conditional writes. A concurrent change fails closed
+instead of allowing a stale worker to overwrite it. An Azurite test verifies
+the conditional write and ownership conflict locally. This is not a
+cross-host ownership protocol: every host must use the same lease and
+conditional-write rules before a second backend is enabled.
+The repeatable local blob check is
+`scripts\Test-ScenarioOwnershipAzurite.ps1`; it runs only against a disposable
+loopback-bound Azurite container and requires a restored .NET test project.
+The repeatable local database check is `scripts\Test-WorkflowOwnershipSql.ps1`;
+it requires explicit SQL Server Developer licence acceptance, a restored
+.NET test project and Docker. It binds only to loopback and removes its
+disposable container and synthetic database after the test.
+The expiry callback now checks an explicitly supplied workflow version against
+the current proposal. For a versionless callback it derives the current
+proposal's start version and checks any recorded legacy owner, but cannot
+prove which historical workflow sent it. Versionless legacy callbacks remain
+accepted only while Scheduler routing is disabled; dual-backend operation
+requires ownership reconciliation and a versioned callback.
+
+## Objective and decision
+
+Make the locally implemented five-specialist AI demonstration releasable
+without losing cases, approvals, scenario runs or their workflow histories.
+This is an existing-app modernisation in subscription
+`ME-MngEnvMCAP246494-sagoudie-1` (`837e8181-490b-4b26-88de-1e3a895924e0`),
+tenant `b1687307-eff6-4c06-98a5-b11dd5b1c503`, resource group
+`rg-supplyguard-dev-def4`, Sweden Central. The target was established for
+the earlier application release; no new target or work has been approved.
+
+**Selected approach:** use a second Function App with Durable Task Scheduler
+(DTS), while the existing Storage-backed Function App remains responsible for
+its own in-flight instances. Add explicit, durable per-instance routing before
+starting anything on the new backend. This is more work than a global endpoint
+switch, but avoids deliberately stopping new investigations for the duration
+of outstanding workflows. Consumption is the cost-oriented demo option for
+low activity; Dedicated with three capacity units is the high-availability
+alternative. The owner selected Consumption for planning, not provisioning.
+Measure scenario polling costs before approving production use.
+
+The owner selected retaining the unchanged legacy host as the fallback rather
+than opening its storage for package recovery. This is a rollback route, not
+an independent backup: if the legacy host or its package is lost or corrupted,
+the exact package cannot currently be restored. The owner has explicitly
+accepted that residual risk for the unchanged legacy host.
+
+Azure Storage remains a supported Durable Functions provider; it is not an
+Azure platform error. The present deployment checklist requires DTS for this
+release. Microsoft states that orchestration data cannot be migrated between
+providers: existing instances must finish on their original backend, and their
+history must remain there. SQL business records and Durable history are
+different stores and must both be retained.
+
+## Architecture and proposed resources
+
+Keep the existing B1 website/API, SQL database, evidence and source data,
+Azure OpenAI deployment, Fabric capacity and legacy Function App. A new
+system-assigned identity and existing private virtual network are proposed
+for the new Functions host. The new host would use its own task hub and a
+separate private StorageV2 account for Functions host/deployment needs.
+The account is still required even though DTS, not Azure Storage, stores the
+new Durable orchestration history.
+
+| Resource or change | Proposed quantity | Purpose and constraint |
+| --- | ---: | --- |
+| DTS scheduler | 1 | Consumption for planning; provisioning requires separate approval. |
+| DTS task hub | 1 | Separate history for the new host; never reuse it as a migration target for old instances. |
+| Flex Consumption Function App and FC1 plan | 1 of each | New host alongside the old one; Flex permits only one app per plan. |
+| StorageV2 account and deployment container | 1 of each | Private host storage and an independent package container. Do not share the legacy app's deployment container: publishing would overwrite its package. |
+| Private endpoints | Up to 4 | One for DTS and provisionally Blob, Queue and Table for the new storage account; verify the exact host/network requirements. |
+| Private DNS | Up to 1 new DTS zone and virtual-network link | Reuse existing storage zones/links where appropriate; verify DNS names, subnet space and policy. |
+| System-assigned identity and scoped roles | 1 identity; exact assignments to be designed | DTS task-hub data access, Functions host/deployment storage, API callback and existing model access; grant only necessary permissions. |
+| SQL change | Additive, backwards-compatible ownership mapping | Persist backend ownership with workflow instance and outbox records atomically; rehearse and approve separately. |
+
+No separate Foundry agents are proposed: the five role-specific model steps
+run inside the same Durable investigation. Reuse existing monitoring and
+authentication where compatible. A smaller alternative may reuse the existing
+host storage account with a **separate** deployment container, but only after
+reviewing least-privilege access and isolation of the old task hub. Do not
+silently widen storage roles or networking to make this work.
+
+Private Link is supported for both scheduler SKUs. Provision and verify
+private DNS, virtual-network routing, HTTPS/gRPC connectivity and managed
+identity access; retain or strengthen existing public-access restrictions.
+Do not use a public allow-all firewall rule, storage keys, publishing
+passwords or an authentication bypass as a shortcut.
+
+## Availability, limits and cost
+
+- A read-only quota tool returned "No Limit" for the generic
+  `Microsoft.Web/sites` and `Microsoft.DurableTask/schedulers` resource types.
+  It did not report Flex Consumption regional capacity or scheduler SKU
+  availability, so those checks remain unresolved.
+- An isolated Azure CLI session for the target tenant lists Sweden Central
+  for Flex Consumption. This establishes regional listing, not available
+  subscription memory quota or capacity.
+- The owner cannot obtain the actual quota figures and declined submitting
+  an Azure Support request. The quota verification gate remains open.
+- On 18 November 2026 the read-only Azure provider catalogue listed Sweden
+  Central for schedulers. This does **not** establish that the chosen SKU,
+  subscription, network policy or capacity can be provisioned.
+- Microsoft documents a fixed Consumption limit of 10 schedulers per region
+  per subscription and 5 task hubs per scheduler; Dedicated permits 25 hubs
+  per scheduler. A new one-hub scheduler fits its documented hub limit.
+  A target-subscription resource inventory returned no visible DTS schedulers
+  in Sweden Central and did find the known Function App as a positive control.
+  Access may limit visibility, so this is not proof of remaining quota.
+  A separate Resource Graph count was discarded because its positive control
+  did not find that Function App.
+- On 18 November 2026 an authorised, isolated CLI sign-in confirmed the target
+  subscription and tenant without changing the shared CLI default.
+  `Microsoft.DurableTask` and `Microsoft.Quota` were `NotRegistered`;
+  `Microsoft.Web`, `Microsoft.Storage` and `Microsoft.Network` were registered.
+  The owner later approved registering `Microsoft.DurableTask` only. It
+  reached `Registered` on 18 November 2026; the provider still listed
+  Sweden Central. `Microsoft.Quota` remained `NotRegistered`. No scheduler,
+  role assignment or deployment was created.
+  DTS quota queries returned `BadRequest`; Web and Network quota queries
+  returned `MissingRegistrationForResourceProvider` for `Microsoft.Quota`.
+  These responses do not establish available quota.
+- The service-specific Sweden Central read-only usage queries reported
+  3/250 storage accounts, 9/65,536 private endpoints and 9/65,536 network
+  interfaces. The proposed extra storage account and up to four endpoints
+  would imply approximately 4/250 accounts and 13/65,536 of each network
+  resource, subject to the final design and current usage. The existing
+  endpoint subnet is `10.42.3.0/24` with nine reported private endpoints;
+  the workflow account has Blob, Queue and Table private endpoints.
+  Its read-only ARM properties reported public network access disabled,
+  default network action Deny, no bypass, three private endpoint connections
+  and one virtual-network rule. Verify subnet free addresses, reservations
+  and policies separately.
+- Actual Flex regional compute quota and usage, plus Web plan/site
+  provisioning limits, remain unverified. The App Service regional usage API
+  returned only `Total Regional VMs` at 0/11; it does not establish Flex quota.
+  The existing Function App's read-only Flex Consumption Quota detector
+  is available, but its API response only presents a Sweden Central region
+  selection; the read-only diagnostic returned no quota values. AppLens
+  could not access the tenant. Before execution, use the Azure portal's
+  **Diagnose and solve problems > Flex Consumption Quota** tool and select
+  Sweden Central, then verify the relevant Web limits and capacity.
+  The owner reported being unable to access that quota tool. Microsoft
+  Quota's documented supported providers do not establish Flex quota support,
+  so registering it is not assumed to resolve this; an authorised operator
+  or Microsoft support must provide the actual values.
+  An additional read-only Azure quota tool query returned `0/0` labelled
+  `No Limit` for generic `Microsoft.Web/sites` and `serverFarms`; it exposed
+  no Flex regional compute value and is not evidence that quota is available.
+  Microsoft's published defaults are not evidence of this subscription's
+  actual limits. No quota increase or `Microsoft.Quota` registration is
+  authorised.
+- DTS currently limits each serialised orchestration input/output, activity
+  input/output, external event and custom status to 1 MB, and a work-item
+  completion request to 3.9 MB. Validate real bounded payload sizes and
+  the 100-character instance ID limit before deployment.
+- Consumption charges per dispatched action and retains scheduler history for
+  at most 30 days; Dedicated charges per capacity unit and retains it for up
+  to 90 days. Dedicated requires three units for high availability.
+  Consumption is not the high-availability option; neither SKU guarantees
+  end-to-end availability of the website, Fabric or external services.
+  Keep the application evidence and approval ledger under their own retention
+  policy rather than relying on scheduler history.
+- On 18 November 2026 the Azure retail pricing API returned the following
+  Sweden Central **GBP scheduler-only** rates. They are estimates, not the
+  subscription's negotiated bill, and exclude tax and the other resources:
+
+  | SKU | Retail rate | Illustrative scheduler cost |
+  | --- | --- | --- |
+  | Consumption | £0.0029 per dispatched action | £2.90 per 1,000 actions, or £2,900 per million. |
+  | Dedicated | £0.6695 per capacity unit per hour | Three units for 730 hours: approximately £1,466/month. |
+
+  At these rates, scheduler-only costs are approximately equal at 505,588
+  Consumption actions per 730-hour month. This comparison does not account
+  for Dedicated's high availability, workload variation, networking,
+  compute or discounts. Confirm the final regional meter and negotiated
+  price in the owner's Azure pricing calculator before a spending decision.
+- Include extra Flex execution/GB-seconds, any always-ready baseline, four
+  possible private endpoints and data processing, Storage, DNS/logging,
+  temporary overlap with the old host and any Azure OpenAI calls. Existing
+  SQL, B1 and Fabric charges continue. The scenario workflow polls every
+  20 seconds for up to 24 hours: up to about 4,320 polls per run before
+  retries. Illustratively, three billable actions per poll would be about
+  12,960 actions, or £37.58 on Consumption for one full-day run, before
+  start/termination overhead, retries, compute and other charges. Measure
+  actual action counts; this is not a guaranteed per-run price. Free grants,
+  actual rates and subscription discounts must not be assumed.
+- Expect a brief website/API restart or transient failed requests when the
+  compatible API is deployed; an exact interruption has not been measured.
+  Old and new workflows can coexist rather than requiring a 24-hour blackout.
+  Active scenario cleanup can take up to 24 hours, or longer if manual
+  reconciliation is required; approvals can wait four hours. Agree a
+  maintenance window and recovery criteria before release.
+- **Runtime risk:** both current applications target .NET 8, whose support
+  ended on 10 November 2026. A .NET 10 LTS upgrade is recommended but is
+  not part of this approval. The owner accepted the unsupported-runtime risk
+  temporarily; verify Functions package/runtime compatibility and applicable
+  policy before any release, and plan a supported-runtime upgrade separately.
+- The separate Fabric F2 availability problem remains: external governance
+  can pause the capacity. DTS, an always-ready Function and App Service
+  Always On do not override it. Do not add a restart loop or bypass governance.
+
+## Safe cutover design
+
+1. Recheck current app versions, active/failed/awaiting-approval cases,
+   pending outbox entries, active scenario state and Fabric ownership,
+   schema, identities and non-secret settings fingerprints. Capture the
+   recovery artefacts described below. Take no action if ownership or data
+   preservation cannot be demonstrated.
+2. Implement and test a backwards-compatible API locally:
+   transition: bind each workflow **instance**, not merely each case, to its
+   backend. Atomically persist new case version, owner and outbox event in
+   the same SQL transaction. Route retries and approval/rejection events
+   using that immutable owner. Implemented and locally tested. Existing
+   instances and pending messages remain on the legacy host; ambiguous,
+   malformed or unmapped historical messages block cutover until reconciled
+   rather than being guessed or discarded.
+   The existing schema migration assigns `InstanceId = 'legacy'` to older
+   outbox rows; those rows do not by themselves establish a unique instance
+   and need reconciliation. Do not treat that literal as an ownership map.
+3. Keep the start-selection feature on the legacy backend until all API
+   workers and dispatchers run the compatible router. An old dispatcher cannot
+   safely coexist with newly created DTS-bound outbox messages. Support both
+   explicitly authorised Function identities, and verify that each callback
+   matches its persisted instance owner, version and source fingerprint.
+   Implemented and locally tested. Never broadly accept any identity from the
+   tenant. Expiry callbacks with an explicit version reject a different
+   proposal version. Versionless callbacks are legacy-only and blocked once
+   Scheduler routing is enabled; reconcile them first.
+4. Handle legacy completions deliberately: the new validation currently
+   requires five recorded specialist outputs, whereas old in-flight Functions
+   may return none. A narrowly authenticated legacy compatibility path must
+   retain deterministic safety checks and label specialist activity
+   unrecorded; it must not fabricate five outputs. New DTS runs remain subject
+   to the full five-specialist validation.
+5. Give scenarios equally durable backend ownership, including their
+   `state.json`, recovery dispatch and callback/cleanup path. The current
+   `ScenarioRunner` now persists and routes each run by backend, and verifies
+   the callback identity against that owner. Implemented and locally tested.
+   Historical states without an owner remain legacy-only while Scheduler
+   routing is disabled; block dual-backend operation until those runs are
+   reconciled.
+6. Only after local tests, infrastructure validation, private connectivity,
+   identity checks, API recovery and quota gates pass, deploy the new
+   host and compatible API with new starts still disabled. Verify old
+   callbacks and routing first; then explicitly switch **new** starts to DTS.
+   Do not assume changing `Workflow:FunctionUrl` migrates existing instances.
+7. Leave the old host and Storage task hub available until all legacy
+   instances, timers, scenario cleanup and outbox events are terminal and
+   reconciled. Preserve history and take a separate decision on retirement;
+   never delete the old account or its data as part of this plan.
+8. The deployment checklist's DTS requirement must be satisfied for the new
+   deployment **and** safe temporary coexistence with the old Storage host
+   must be accepted by the validation process. Do not assume the checklist
+   permits coexistence or bypass a failed gate.
+
+**Simpler alternative:** stop new investigations and scenario starts, allow
+existing decisions and cleanup, then switch only once every legacy instance
+and pending outbox message is terminal. This avoids a long-lived dual router,
+but freezes those features for up to 24 hours or longer if cleanup is stuck;
+it conflicts with the user's availability goal and needs explicit approval.
+
+## Recovery and rollback
+
+Before any release, obtain and verify the exact current web package; record
+deployment IDs, SHA-256 hashes, contents and matching non-secret runtime
+fingerprints. Capture settings/identity/network configuration securely,
+including slot flags, without displaying secrets. Verify SQL backup/restore
+capability and retain a consistent inventory of cases, approvals, pending
+outbox and scenario ownership. A restore rehearsal must use an isolated
+target and needs separate approval; never blindly restore live SQL over
+subsequent user decisions.
+
+Two local web package candidates exist in the session's
+`files\non-expiring-snapshots-20261117` directory. `api-before.zip` hashes to
+`bcddfe3e27b2a99187a0ab025da77e4c6dd8cad8d2055ae062c8e74218ec86c9`,
+matching the recorded pre-release backup; `api-after.zip` hashes to
+`28756176956fd00f9099b9838815e61e432684ff2ad78fcbec7c85826a5b6efd`.
+Neither has been verified against the current live site after the subsequent
+static wording release. Treat them as candidates, not an exact current
+rollback package; capture or verify the actual current site before release.
+
+On 18 November 2026, authenticated read-only Kudu export captured the live
+web app's `site/wwwroot` as
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\production-web-current-wwwroot-20261118.zip`.
+Its SHA-256 is
+`51f6e8e63c8ec87bef425a9612c29e4fe45f01235d84a1f4226e16f92a563642`.
+The archive opens and contains 111 entries including the API assembly and
+frontend index; deployment `3b804698-ae34-4a16-97e8-483af98609f8` was active
+before and after capture. This is a snapshot of deployed files, not proof of
+the original deployment package or a rehearsed restore. Validate its
+completeness and restoration procedure before treating it as a rollback.
+
+For this side-by-side release, preserve the current Flex Function App, its
+configuration, deployed package, storage and task hub untouched. Use a
+separate new host and deployment container; verify that its deployment cannot
+overwrite or alter the legacy host. Record the legacy host's non-secret
+configuration and deployment identifiers, and demonstrate that compatible
+API routing can return new work to that host without misrouting any DTS-owned
+instances. Retaining a live host is not an independent backup and does not
+recover its package after deletion or corruption. The current package remains
+unverified; do not represent this as disaster recovery. The owner accepted
+this residual risk while the legacy host remains untouched. If the legacy
+host must be changed, redeployed or
+removed, obtain and verify that package first and seek separate approval.
+
+For Functions, use the app's configured `deploymentpackage` Blob container.
+Microsoft documents that each Flex deployment overwrites the current package
+and that this container is not deployment history. The previous read returned
+403, so the current package is not verified. A subsequent read-only storage
+metadata query also returned 403 (`AuthorizationFailure`); the response lists
+missing data-plane RBAC, storage network/firewall restrictions, or
+invalid/expired credentials as possible causes, and does not distinguish them.
+The target-tenant CLI read then confirmed that public network access is
+disabled, the default network action is Deny, and bypass is None. A Blob
+listing was explicitly blocked by the storage network rules. Although the
+account has private Blob, Queue and Table endpoints and a virtual-network
+rule, this machine resolved the Blob hostname to public IP `57.150.59.97`,
+not the private DNS address `10.42.3.11`. The Function App is VNet-integrated
+to the `functions` subnet, so its private storage path is consistent with the
+configured design; this external agent host is not on that network and has no
+route to the private address. TCP 443 to the public address succeeds, but the
+storage firewall denies the request. The read-only subscription VM inventory
+found no existing VM that could provide an approved private-network recovery
+path. The package remains inaccessible until such a path is available. The
+Function App is Running, but that control-plane status does not recover its
+package. From that network, use an
+authorised target-tenant identity
+with Blob data-plane read/list permissions, and an existing approved private
+network path or authenticated private tunnel. Control-plane Reader alone
+does not grant Blob data access. If a temporary, container-scoped Storage Blob
+Data Reader assignment is necessary, obtain explicit approval before adding
+or removing it. Do not turn on public storage access or use account keys.
+The earlier archived package is not accepted as this release's rollback
+without a new, explicit release-specific decision.
+
+The current worktree has no `functions.zip`; its GitHub Actions workflow runs
+builds and tests but does not publish or retain a deployment package. Older
+deployment notes describe a direct `config-zip` upload from a different
+workspace and cannot establish the bytes now mounted in Azure. Neither is an
+acceptable substitute for recovering and hashing the exact current package.
+
+Use the supported Flex package deployment mechanism for a future restore;
+copying a ZIP directly into the container does not deploy it. Retain the
+independently verified packages and settings snapshots securely.
+
+- **Before any DTS start:** stop the release and restore the verified
+  compatible web package if necessary; leave the legacy Function App and
+  its storage untouched.
+- **After DTS starts exist:** do not restore an API version that cannot route
+  them. Disable new DTS starts, keep a known-good dual router, both Function
+  identities and both backends available, and let existing DTS instances
+  and messages drain. Route new work back to the legacy host only if the
+  compatibility path is verified. If routing is broken, temporarily block
+  affected writes and repair/reconcile; do not silently redirect decisions.
+- Reconcile pending deliveries and callbacks, versions, approvals, scenario
+  cleanup and hashes after either rollback. Preserve new SQL business state
+  and both workflow histories; a backend rollback does not undo decisions.
+
+## Verification and release gates
+
+- Add focused tests for owner persistence and atomicity, old and new starts,
+  retries/duplicates, mixed approvals, expiry, stale versions, restart and
+  partial failures, cross-backend/identity rejection, scenario recovery
+  and cleanup, and legacy output without invented specialist traces.
+- Validate the .NET isolated DTS extension and `host.json` in an emulator
+  before Azure deployment. The existing DurableTask extension is `1.2.2`,
+  meeting Microsoft's documented minimum, but the additional Azure-managed
+  package and exact compatible versions still need to be selected and tested.
+  Validate private DNS, role propagation, managed-identity authentication,
+  task-hub binding and payload sizes in the deployed environment.
+- Confirm healthy website/API, old and new callbacks, unchanged historical
+  case/approval/source fingerprints, no lost outbox events, scenario cleanup,
+  and preserved access controls. Run `azure-validate` and resolve every gate
+  before `azure-deploy`; this draft is not Ready for Validation.
+- A new hosted synthetic investigation creates a persisted case and invokes
+  metered Azure OpenAI. Obtain separate explicit approval for one bounded run.
+  Only after it succeeds show the five actual recorded outputs and sourcing
+  tool evidence; local Replay and older hosted runs do not prove this release.
+- Beyond the completed `Microsoft.DurableTask` provider registration, no
+  migration, provisioning, role changes, deployment, paid test, commit or
+  push is authorised. Confirm separately whether the owner wants the
+  existing work committed and pushed.
+
+## Official references
+
+- [Durable storage providers and migration limitation](https://learn.microsoft.com/azure/durable-task/common/durable-task-storage-providers)
+- [Scheduler regions, limits and payload sizes](https://learn.microsoft.com/azure/durable-task/scheduler/durable-task-scheduler)
+- [Scheduler billing](https://learn.microsoft.com/azure/durable-task/scheduler/durable-task-scheduler-billing) and [Azure Functions GBP pricing](https://azure.microsoft.com/en-gb/pricing/details/functions/)
+- [Sweden Central Scheduler GBP retail meters](https://prices.azure.com/api/retail/prices?currencyCode=%27GBP%27&%24filter=armRegionName%20eq%20%27swedencentral%27%20and%20serviceName%20eq%20%27Durable%20Task%20Scheduler%27)
+- [Scheduler private endpoints](https://learn.microsoft.com/azure/durable-task/scheduler/durable-task-scheduler-private-endpoints)
+- [.NET isolated Scheduler quickstart](https://learn.microsoft.com/azure/durable-task/scheduler/quickstart-durable-task-scheduler)
+- [Flex hosting limits and quota](https://learn.microsoft.com/azure/azure-functions/flex-consumption-plan) and [Flex deployment containers](https://learn.microsoft.com/azure/azure-functions/flex-consumption-how-to#configure-deployment-settings)
+- [App Service regional usage API](https://learn.microsoft.com/rest/api/appservice/get-usages-in-location/list?view=rest-appservice-2024-11-01) and [resource provider registration](https://learn.microsoft.com/azure/azure-resource-manager/management/resource-providers-and-types)
+- [Recover the current Flex package](https://learn.microsoft.com/azure/azure-functions/deployment-zip-push#download-your-function-app-files) and [Flex rollback](https://learn.microsoft.com/azure/azure-functions/functions-rollback-deployments)
+- [.NET support policy](https://dotnet.microsoft.com/platform/support/policy/dotnet-core)
+
+---
+
+# SupplyGuard AI investigation demonstration - 18 November 2026
+
+Status: Blocked before production deployment (existing-app plan approved)
+
+## Project and requirements
+
+Modify the existing demonstration application: publish the locally prepared UI and
+specialist-investigation changes and make the recorded AI activity easy to show on
+the website. Keep the existing Nordic design and colourful home cards. Explain that
+the five specialist roles share one workflow, that deterministic rules retain
+decision authority, and that Replay is not AI. Show only actually recorded model
+and tool activity; do not fabricate results or per-step progress.
+
+The target is the existing app in subscription
+`ME-MngEnvMCAP246494-sagoudie-1` (`837e8181-490b-4b26-88de-1e3a895924e0`),
+resource group `rg-supplyguard-dev-def4`, Sweden Central. The CLI default is a
+different directory; target this subscription explicitly without changing the
+shared default. The owner approved this existing target and code-only plan.
+
+## Components and recipe
+
+Use the existing-resource AZCLI application-release recipe: React frontend and
+.NET 8 API on `app-supplyguard-dev-def4` (B1), and .NET 8 isolated Functions on
+`func-supplyguard-dev-def4` (Flex Consumption). Retain the existing managed
+identities, private networking, Azure OpenAI deployment, Fabric data, Azure Storage
+workflow state, authentication, logging and Key Vault configuration. Do not apply
+infrastructure templates, change resource settings, create resources or migrate
+the Durable backend under this code-only plan.
+
+Provisioning inventory: **zero new resources**; regional provisioning quotas are
+not applicable to this application-only release. Existing service charges continue.
+Live model inference is metered and is not included in this approval.
+
+## Execution and release gates
+
+1. Add a prominent, accessible AI demonstration route with a clear distinction
+   between genuine persisted specialist traces, Replay and older unrecorded cases.
+   Let the user explicitly initiate a synthetic case/run; disclose that it persists
+   a case and may incur model charges. No inference starts merely by opening a page.
+2. Review the model/tool and failure paths, preserving all deterministic safety
+   controls; run focused .NET/frontend tests, builds and a local browser check.
+3. Before release, inspect the exact live hosts, active work and existing data;
+   verify backwards compatibility and capture current recovery packages and
+   non-secret fingerprints. The owner accepts deploying to the existing
+   Function App without an independently verified copy of its current package.
+   The exact deployed web files were captured on 18 November, but restoration
+   has not been rehearsed.
+4. The current Functions project uses Azure Storage for Durable state. The
+   deployment checklist requires a Durable Task Scheduler check; resolve that
+   requirement before deployment. Do not create a scheduler or change backend,
+   networking, roles or running orchestration state without separate approval.
+5. Complete `azure-validate` with current-release proof, then use the approved
+   deployment workflow for compatible staged packages only when all gates pass.
+   Preserve existing cases, approvals, datasets, settings and integrations;
+   report any required interruption and verify hosted health afterwards.
+6. A real synthetic investigation creates a persisted case and incurs model
+   charges. Seek separate explicit approval before running one; until it succeeds,
+   do not claim new live specialist evidence or assessment completion.
+
+## All validation checks pass
+
+- [ ] AZCLI core validation using `scripts\validate-deployment.ps1` at
+  subscription scope (the Bicep template target scope); review what-if and
+  apply no infrastructure changes under this code-only plan.
+- [x] Bicep compilation and static review of existing scoped role assignments;
+  no role changes proposed.
+- [ ] ARM validate/what-if with the full, release-authorised parameter set.
+- [ ] Confirm runtime support. The frontend is built into .NET; no Node.js
+  runtime is deployed. The existing .NET 8 runtimes are now out of support.
+- [ ] Resolve the mandatory Durable Task Scheduler checklist for this
+  Azure-Storage-backed Durable Functions release. Do not deploy if unresolved.
+- [ ] Build verification using the already completed release builds below;
+  no additional optional local test run is requested.
+
+## Section 7: Validation proof
+
+Incomplete; this release has **not** passed `azure-validate` and must not be
+deployed until all mandatory gates pass. Earlier release proofs below do not
+validate it.
+
+- On 18 November 2026, the frontend build and 31 frontend tests passed. The API
+  and Functions builds and 95 .NET tests passed. An isolated Replay API verified
+  case creation, investigation, approval guards and invalidation; a second
+  isolated run used the exact local synthetic fixture. Browser checks verified
+  the demo, case trace and 375/768/1024 px layouts. Replay is not AI.
+- The updated local preview uses the existing synthetic fixture and all three
+  saved cases; the local ledger hash was unchanged across its restart.
+- The Azure MCP read confirmed the target Function App is running and the active
+  web deployment remains `3b804698-ae34-4a16-97e8-483af98609f8`. No production
+  mutation, release or paid inference was performed.
+- On 18 November 2026, the isolated target-tenant Azure CLI passed installation,
+  authentication and `az bicep build --file .\infra\main.bicep`. The first
+  resource-group validation attempt correctly failed because `main.bicep` is
+  subscription-scoped. The corrected `scripts\validate-deployment.ps1`
+  subscription-scope run then failed both ARM validate and what-if: the
+  parameters file intentionally omits `appClientId`, `functionClientId`,
+  `apiAudience` and `functionAudience`; non-interactive CLI returned EOF when
+  prompted for `appClientId`. No infrastructure deployment was attempted.
+- Static review of `infra\modules\role-assignments.bicep` confirmed existing
+  resource-scoped Key Vault, Storage and Azure OpenAI assignments for the API
+  and Functions identities. No assignment was created or changed; this review
+  does not establish live role effectiveness.
+- The deployment targets are .NET 8 (`DOTNETCORE|8.0` and
+  `dotnet-isolated|8.0`); .NET 8 support ended on 10 November 2026. A prior
+  risk acceptance does not establish that the current release is supported.
+  See <https://dotnet.microsoft.com/platform/support/policy/dotnet-core>.
+- **Durable gate unresolved:** the deployment checklist requires Durable Task
+  Scheduler for a plan involving Durable Functions. This code-only release
+  targets the existing app and leaves its supported Azure Storage provider and
+  existing workflow histories unchanged. Microsoft documents that orchestration
+  data cannot be migrated between providers. Do not silently add a Scheduler,
+  change providers or bypass a failed checklist.
+- **Functions recovery risk accepted by the owner:** a read of the existing
+  private `deploymentpackage` container returned HTTP 403, so the current
+  Functions package has not been captured or verified. The owner explicitly
+  chose to proceed with the existing Function App after this risk was explained.
+  The web `wwwroot` snapshot is recorded in Recovery and rollback; it has not
+  been restore-rehearsed.
+
+# SupplyGuard daytime availability recovery - 18 November 2026
+
+Status: Deployed / Verified (approved daytime recovery only)
+
+## Diagnosis and approved scope
+
+The normal workspace is healthy with non-expiring release
+sg-a7f878db29368ed6475f3907; the reported warning is Fabric chat discovery.
+Azure audit records an explicit successful capacities/suspend/action at
+2026-11-18T00:38:27.3214516Z, correlation
+d03a9e3c-3f87-4d70-bac4-213d10887ed6. The application ID resolves to
+MCAPSGovernance-AutomationApp, not either SupplyGuard managed identity.
+No governance exemption, policy modification or restart loop is authorised.
+An approved governance exemption is still required for overnight availability.
+
+The owner explicitly approved restoring chat now by normally resuming existing
+F2 and enabling Always On on the existing Basic B1 app, after reviewing ongoing
+approximately GBP 0.29/hour base capacity cost. Always On is currently false;
+the existing Bicep already declares true. This narrow configuration correction
+does not upgrade the plan or guarantee availability against a future governance
+shutdown, platform outage or required user reauthentication.
+
+## Execution and recovery
+
+Existing-target AZCLI/configuration-only operation in the established subscription
+837e8181-490b-4b26-88de-1e3a895924e0, tenant
+b1687307-eff6-4c06-98a5-b11dd5b1c503, rg-supplyguard-dev-def4, Sweden Central:
+
+1. Capture current configuration/settings fingerprints, deployment ID, source and
+   case/scenario fingerprints. Confirm exact F2/B1 and current identities.
+2. Set only app-supplyguard-dev-def4 siteConfig.alwaysOn=true and normally resume
+   fabsgdevdef4 once. Do not edit governance tags, roles or automation; never add
+   automatic resume. No app/code/Functions/data deployment or new resource.
+3. Verify Active F2 and true Always On, app health/workspace/readiness and delegated
+   read-only MCP discovery. No model question, News query or notebook run.
+4. Preserve data, cases/results, all app settings/slot flags, identities/network
+   and runtime. On an unsuccessful setting write reconcile before retry; on
+   failed verification report exact state and restore only owned Always On change
+   if it caused the failure. Do not blindly pause shared F2 on a website issue.
+
+## All validation checks pass
+
+- [x] CLI/auth/current target and read-only configuration/role checks.
+- [x] Supported Always On on existing B1 and exact documented F2 resume operation.
+- [x] No build needed: no application source/package changes.
+- [x] No Node runtime: existing DOTNETCORE|8.0 and static frontend remain.
+- [x] Infrastructure validate/what-if and Docker build not applicable: no ARM
+  template/provisioning/container is used; only two existing-resource operations.
+- [x] Policy boundary: daytime restore only as approved, no governance bypass or
+  claimed exemption, role expansion, scaling, recurring action or extra paid test.
+
+## Section 7: Validation proof
+
+Read-only Azure/app checks: F2 Paused; B1 capacity one; app Running/Normal;
+Always On false; runtime DOTNETCORE|8.0. Latest deployment remains
+3b804698-ae34-4a16-97e8-483af98609f8. Authenticated workspace is 200 with the
+original non-expiring release, chat discovery unavailable with loginRequired=false.
+No resource/network/authentication change has been made during diagnosis.
+Before-state backups are DPAPI encrypted in the session's availability-20261118
+artefacts: 42 app settings/slot flags and full web configuration. Five API roles
+were captured. Case/user hashes still match the 17 November acceptance; all three
+saved runs remain terminal/non-owning with identical result hashes. Configuration
+only; no dependency restore, build/test suite or infrastructure preview is needed.
+Microsoft documents paused Fabric content unavailability and resume billing,
+and Always On preventing idle unload rather than overriding Fabric shutdown:
+https://learn.microsoft.com/fabric/enterprise/pause-resume
+https://learn.microsoft.com/azure/app-service/configure-common
+
+## Recovery result and remaining limitation
+
+F2 was normally resumed once and verified Active at 10:32:49 UTC. Existing B1
+remains one worker with Always On enabled. App Service normalised three companion
+fields when enabling Always On: minimumElasticInstanceCount 0 -> 1, the root
+virtual application's preloadEnabled false -> true, and inactive
+remoteDebuggingVersion null -> VS2022. A surgical documented configuration PATCH
+did not remove those service defaults. Remote debugging remains false, elastic
+scaling is not enabled and B1 worker count remains one; no SKU/scale upgrade.
+All other configuration, all 42 app settings/slot flags and five API roles match
+the before-state. The initial display-region guard and encrypted-backup parsing
+were corrected before any mutation; existing mutation markers were never reset.
+
+Health/workspace/readiness return 200. Delegated MCP discovery now reports
+available=true/loginRequired=false without another sign-in or model question.
+The original dataset ID/hash, case/user hashes and full three-run collection hash
+are unchanged. No notebook, model/News query, deployment, schedule or new identity.
+The existing page is refreshed only after confirming no unsaved text/conversation.
+Detailed encrypted backups and content-free acceptance are in the session's
+files\availability-20261118 artefacts.
+
+This restores today's approved service; it does not fulfil unrestricted overnight
+availability. MCAPSGovernance-AutomationApp remains unchanged and may pause F2
+again. The governance owner must grant a supported always-on exemption, or the
+owner must select an appropriately approved hosting subscription. No exemption,
+auto-resume loop, identity/role removal or policy bypass was attempted.
+
+---
+
 # SupplyGuard non-expiring synthetic snapshots - 17 November 2026
 
 Status: Deployed / Verified
@@ -3854,3 +7249,187 @@ The existing case remains version 5, simulated, with the same receipt as the pre
 API managed-identity roles were rechecked unchanged, and SCM basic publishing remains false.
 No infrastructure, Functions, model or authentication configuration changes, and no hosted case mutations were performed.
 The previous `.artifacts\api.zip` remains available for recovery. No commit or push was made.
+
+---
+
+# Synthetic supplier price-shock review case
+
+Status: Validated
+
+## 1. Project overview
+
+Add a dedicated synthetic case scenario for a medicine with a published
+forecasted shortfall within 90 days. Only one supplier will have stock, and
+its scenario quote will be three times the usual unit price. Clearly label
+the quote and supplier availability as scenario assumptions. Keep the case
+pending human approval and do not change the shared Fabric source release.
+
+## 2. Requirements and Azure context
+
+Existing development proof-of-value; use the already deployed resources only.
+
+- Subscription: `ME-MngEnvMCAP246494-sagoudie-1`
+  (`837e8181-490b-4b26-88de-1e3a895924e0`).
+- Region: Sweden Central.
+- App Service: `app-supplyguard-dev-def4`, resource group
+  `rg-supplyguard-dev-def4`.
+- Endpoint: `https://app-supplyguard-dev-def4.azurewebsites.net/`.
+- No infrastructure, identity, network, configuration, Fabric publication or
+  Function App changes.
+- One live investigation uses the existing Azure OpenAI workflow and may incur
+  model charges. No approval or simulated purchase execution is included.
+
+## 3. Components
+
+Modify the existing .NET API and Core case-source workflow. The existing
+frontend already renders server-provided case-source options and proposal
+summaries; do not rebuild or replace frontend assets. The un-deployed
+full-page chat changes and unrelated working-tree edits are explicitly out of
+scope.
+
+The synthetic case will use Warfarin (`MED-7029`), whose published outlook
+first reaches negative net stock in 56 days. Its per-case source will have
+only `SUP-01` stocked (7,080 units), with a scenario quote of £30 per unit
+against its recorded £10 usual price. Other suppliers have zero available
+units. The quote and availability are clearly labelled synthetic assumptions,
+not actual supplier commitments or prices. A deterministic proposal reason
+will state that the 3× price requires human review.
+
+The case-specific source and evidence are append-only records in the existing
+source/evidence stores. The shared Fabric release and its current pointer are
+not modified. The case is to finish at `awaitingApproval` with approval
+`pending`; it must not be approved, executed or communicated externally.
+
+## 4. Recipe
+
+`recipe.type: azcli`. Build and publish the existing API to a ZIP package and
+deploy it to the existing App Service with the previously used Entra-
+authenticated `az webapp deploy --type zip` route. Do not deploy the Function
+App or provision infrastructure. Preserve the currently deployed frontend
+assets exactly. Prepare and verify a recovery package before any deployment;
+stop if the exact prior API package cannot be recovered.
+
+## 5. Architecture
+
+Keep the existing Linux App Service, .NET 8 API, Azure SQL case store, ADLS
+Gen2 per-case source releases, Blob evidence store and Durable Functions
+workflow. Add a Fabric-backed price-shock case source without changing the
+shared Fabric dataset. The case will use existing source fingerprinting and
+publication integrity checks. Investigation remains approval-gated.
+
+## 6. Provisioning limits
+
+No new resources or scaling; additional provisioning quota is not applicable.
+The single existing Azure OpenAI investigation is the only expected metered
+operation.
+
+## 7. Execution checklist
+
+- [x] Obtain approval of this exact release scope and investigation cost gate.
+- [x] Implement and test a fingerprinted case-specific source and deterministic
+  human-review summary; validate the 90-day forecast gate and zero stock for
+  the four non-selected suppliers.
+- [x] Verify the API build and focused tests; preserve current frontend assets
+  and capture an exact rollback package.
+- [x] Complete `azure-validate` successfully before deployment.
+- [ ] Deploy only the API to the verified existing App Service; confirm
+  liveness, authenticated workspace, and scenario availability.
+- [ ] After deployment, create one Warfarin case and, only with explicit
+  metered-investigation approval, run one hosted investigation.
+- [ ] Confirm the case is pending human review, no other cases changed, and
+  the shared Fabric release pointer is unchanged.
+
+## All validation checks pass
+
+- [x] 1. Core Validation (CLI, auth, build, validate, what-if) — all five
+  checks passed against the approved subscription.
+- [x] 2. Docker Build (not applicable; this is an App Service ZIP deployment).
+- [x] 3. Azure Policy Validation — the deployed App Service has ten effective
+  policy states and all are exempt; no policy denial applies to this code-only
+  release.
+- [x] Current API Release publish and focused Core tests.
+- [x] Static role verification; no role or infrastructure changes are included.
+- [x] Recheck the live target runtime and policy state after restoring access.
+
+## 8. Validation proof
+
+The Release API publish succeeded and the Core test suite passed (104 passed,
+2 skipped). Validated 20 November 2026 at 17:49 UTC. The AZCLI validation helper passed
+all five checks against subscription
+`837e8181-490b-4b26-88de-1e3a895924e0`: CLI installed, authenticated,
+Bicep compiled, subscription validation succeeded, and what-if succeeded.
+Its textual summary reports 14 create, 71 modify and 84 delete lines. The
+machine-readable full-resource what-if for the same isolated inputs returned
+42 resource modifications, 21 no-change, 19 ignored and nine unsupported,
+with zero resource creates or deletes. No infrastructure is included in this
+release.
+
+The Azure Policy MCP remains authenticated to the wrong tenant, so policy
+state was checked through the authenticated Azure CLI. The deployed App
+Service has ten effective policy states, all exempt (Audit/AuditIfNotExists);
+no policy denial applies to this API package deployment. Sixty-five existing
+Audit findings remain on the Key Vault; that resource and its configuration
+are unchanged and outside this code-only release.
+
+Static Bicep review confirmed existing API and Function role assignments are
+scoped to the Key Vault, storage accounts and Foundry account; this API-only
+release changes no identity or role. Azure CLI confirms the App Service is
+running in Sweden Central with `DOTNETCORE|8.0`; `/` and `/healthz` return
+HTTP 200. Node.js 26.13.0 is used only for local frontend tooling.
+
+`dotnet test tests\SupplyGuard.Core.Tests\SupplyGuard.Core.Tests.csproj -c
+Release --no-restore` passed (104 passed, 2 skipped), and the Release API
+publish succeeded.
+
+The Release ZIP SHA-256 is
+`CECF4F04533CCE867B37E0131B79C6F549910B17B4812BD9E89F0A17BBEBF1E6`; the
+rollback ZIP SHA-256 is
+`150DCF5CB4EAD3304FC38484881F71850E400A3086E98582899CCD2551965950`.
+Release package:
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\price-shock-case-release-07ba4e3012cd4ddba48b79fecfca4059\api-release.zip`.
+Rollback package:
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\price-shock-case-release-07ba4e3012cd4ddba48b79fecfca4059\api-rollback.zip`.
+Both contain the current live index (`7B8988ED09429C1C24B8FF488680A815036D25B2DA7CE242E5EA762C88936D21`),
+JavaScript (`06833BEFEAF1B0E84EEAEF33852A5D589ADA5FCF6DBEF0F01A9E7886819298CC`)
+and CSS (`BA94E9385848DB3671CF45D42CCC76DD27951941F1530869EAA0993B0BF07E34`),
+matching the 20 November release record. The original deployed API ZIP is retained at
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\release-package-20261118-2019\api.zip`.
+The API deployment, case creation and hosted investigation have not run.
+
+## 9. Deployment and live verification
+
+Pre-deployment checks completed 20 November 2026: the owner confirmed the
+existing subscription and Sweden Central location; the resource group exists,
+the App Service is running with `DOTNETCORE|8.0`, and `/healthz` returns 200.
+The live index and both directly referenced assets still match the recorded
+release hashes. Existing API and Function role assignments were captured at
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\price-shock-case-release-07ba4e3012cd4ddba48b79fecfca4059\roles-before.json`.
+
+The verified API ZIP was deployed with `az webapp deploy`, `--clean false`,
+`--restart true` and synchronous completion. Deployment
+`839a53a9-1407-43a9-8042-deee8744644e` completed as `RuntimeSuccessful` with
+one successful instance and no failed instances. The post-deployment `/` and
+`/healthz` endpoints return HTTP 200; `/` still matches the approved frontend
+index hash. API and Function role assignments each still match their five-role
+baseline. The authenticated workspace showed the existing Fabric dataset
+release `sg-6f0205ada0c919ca62c86bc7`; no Fabric publication or investigation
+was run.
+
+On 23 November 2026, created and ran one approved hosted investigation for
+Warfarin (`MED-7029`) using the synthetic 3x supplier price-shock scenario.
+Case `fa764c41c6ea4e0eae35b63c947625eb` completed at version 3 with status
+`awaitingApproval`; its approval status is `pending`. The investigation used
+seven model calls and three read-only supplier-tool calls. It found SUP-01 was
+the only eligible supplier, with synthetic stock of 7,080 units and a quote of
+£30/unit versus its £10 usual price. The forecast shortfall is in 56 days.
+The human-review reason explicitly calls out the 3x increase. The review
+deadline shown by the app is 23 November 2026 at 14:51 UTC.
+
+The live workspace still has eight cases, including the unintended open
+Amoxicillin case `f30072d71f4848bc8488dce9dac97663` (version 1) created while
+opening the form before the pause. It remains uninvolved in the Warfarin
+investigation; no approval, simulated action or deletion was performed.
+The current Fabric release remains `sg-6f0205ada0c919ca62c86bc7` with SHA-256
+`1b1104c3f51ed8630d9614fe71bcadcd5079770683c3bf0334263239c1187b68`.
+No Fabric publication, Functions deployment, configuration or infrastructure
+change was made.

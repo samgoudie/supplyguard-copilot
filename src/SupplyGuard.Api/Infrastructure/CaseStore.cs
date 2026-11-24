@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Security.Claims;
 using Microsoft.Data.SqlClient;
 using SupplyGuard.Core;
 
@@ -10,15 +11,94 @@ public interface ICaseStore
     Task InitializeAsync(CancellationToken ct);
     Task<IReadOnlyList<SupplyCase>> ListAsync(CancellationToken ct);
     Task<SupplyCase?> GetAsync(string id, CancellationToken ct);
+    Task<WorkflowInstanceOwner?> GetWorkflowOwnerAsync(string instanceId, CancellationToken ct);
     Task<bool> InsertAsync(SupplyCase item, CancellationToken ct);
     Task<bool> ReplaceAsync(SupplyCase item, int expectedVersion, CancellationToken ct, WorkflowSignal? signal = null);
+    Task<bool> SupersedeAsync(string id, int version, string retainedId, int retainedVersion, string actor, CancellationToken ct);
     Task<IReadOnlyList<WorkflowOutboxMessage>> PendingOutboxAsync(CancellationToken ct);
     Task MarkOutboxDeliveredAsync(string id, string? error, CancellationToken ct);
     Task<bool> IsReadyAsync(CancellationToken ct);
 }
 
-public sealed record WorkflowSignal(string Event, int Version, string InstanceId);
-public sealed record WorkflowOutboxMessage(string Id, string CaseId, string Event, int Version, string InstanceId);
+public sealed record WorkflowSignal(string Event, int Version, string InstanceId, string Backend = "legacy");
+public sealed record WorkflowInstanceOwner(string InstanceId, string CaseId, int StartVersion, string Backend);
+public sealed record WorkflowOutboxMessage(string Id, string CaseId, string Event, int Version, string InstanceId,
+    string? OwnerCaseId = null, string? Backend = null, int? OwnerStartVersion = null);
+
+public static class WorkflowOwnership
+{
+    public static bool IsLegacyOwner(WorkflowInstanceOwner? owner, string caseId, int startVersion) =>
+        IsBackendOwner(owner, caseId, startVersion, "legacy", allowUnmappedLegacy: true);
+
+    public static bool IsBackendOwner(WorkflowInstanceOwner? owner, string caseId, int startVersion,
+        string backend, bool allowUnmappedLegacy = false) =>
+        (owner is null && backend == "legacy" && allowUnmappedLegacy) ||
+        (owner is not null && owner.InstanceId == $"{caseId}-{startVersion}" &&
+         owner.CaseId == caseId && owner.StartVersion == startVersion && owner.Backend == backend);
+}
+
+public static class WorkflowBackendRouting
+{
+    public const string Legacy = "legacy";
+    public const string Scheduler = "scheduler";
+    public static bool IsSchedulerEnabled(IConfiguration configuration) =>
+        configuration.GetValue<bool>("Workflow:SchedulerEnabled") &&
+        configuration.GetValue<bool>("Workflow:SchedulerOwnershipReconciled");
+    public static bool AllowsUnmappedLegacy(IConfiguration configuration) =>
+        !configuration.GetValue<bool>("Workflow:SchedulerEnabled");
+
+    public static string SelectNewBackend(IConfiguration configuration)
+    {
+        var backend = configuration["Workflow:StartBackend"] ?? Legacy;
+        if (backend == Legacy) return backend;
+        if (backend != Scheduler || !IsSchedulerEnabled(configuration) ||
+            !Guid.TryParse(configuration["Workflow:SchedulerFunctionIdentityObjectId"], out _))
+            throw new InvalidOperationException("The selected workflow backend is not explicitly enabled.");
+        _ = GetEndpoint(configuration, backend);
+        return backend;
+    }
+
+    public static (string Url, string Audience) GetEndpoint(IConfiguration configuration, string backend)
+    {
+        if (backend == Scheduler && !IsSchedulerEnabled(configuration))
+            throw new InvalidOperationException("The Scheduler backend is not enabled.");
+        var urlKey = backend switch
+        {
+            Legacy => "Workflow:FunctionUrl",
+            Scheduler => "Workflow:SchedulerFunctionUrl",
+            _ => throw new InvalidOperationException("Unknown workflow backend.")
+        };
+        var audienceKey = backend switch
+        {
+            Legacy => "Workflow:FunctionAudience",
+            Scheduler => "Workflow:SchedulerFunctionAudience",
+            _ => throw new InvalidOperationException("Unknown workflow backend.")
+        };
+        var url = configuration[urlKey]?.TrimEnd('/');
+        var audience = configuration[audienceKey];
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var address) || address.Scheme != Uri.UriSchemeHttps ||
+            string.IsNullOrWhiteSpace(audience))
+            throw new InvalidOperationException($"{urlKey} and {audienceKey} are required HTTPS workflow routing settings.");
+        return (url, audience);
+    }
+
+    public static string? GetFunctionBackend(ClaimsPrincipal user, IConfiguration configuration)
+    {
+        static string? Find(ClaimsPrincipal principal, params string[] names) =>
+            principal.Claims.FirstOrDefault(c => names.Contains(c.Type, StringComparer.OrdinalIgnoreCase))?.Value;
+        var tenant = Find(user, "tid", "http://schemas.microsoft.com/identity/claims/tenantid");
+        if (!string.Equals(tenant, configuration["Authentication:TenantId"], StringComparison.OrdinalIgnoreCase))
+            return null;
+        var objectId = Find(user, "oid", "http://schemas.microsoft.com/identity/claims/objectidentifier");
+        if (string.Equals(objectId, configuration["Workflow:FunctionIdentityObjectId"], StringComparison.OrdinalIgnoreCase))
+            return Legacy;
+        if (IsSchedulerEnabled(configuration) &&
+            !string.IsNullOrWhiteSpace(configuration["Workflow:SchedulerFunctionIdentityObjectId"]) &&
+            string.Equals(objectId, configuration["Workflow:SchedulerFunctionIdentityObjectId"], StringComparison.OrdinalIgnoreCase))
+            return Scheduler;
+        return null;
+    }
+}
 
 public sealed class ReplayFileCaseStore(IConfiguration config, IWebHostEnvironment environment) : ICaseStore
 {
@@ -38,13 +118,16 @@ public sealed class ReplayFileCaseStore(IConfiguration config, IWebHostEnvironme
         try { return (await ReadAsync(ct)).FirstOrDefault(c => c.Id == id); }
         finally { _mutex.Release(); }
     }
+    public Task<WorkflowInstanceOwner?> GetWorkflowOwnerAsync(string instanceId, CancellationToken ct) =>
+        Task.FromResult<WorkflowInstanceOwner?>(null);
     public async Task<bool> InsertAsync(SupplyCase item, CancellationToken ct)
     {
         await _mutex.WaitAsync(ct);
         try
         {
             var cases = await ReadAsync(ct);
-            if (cases.Any(c => c.Id == item.Id)) return false;
+            if (cases.Any(c => c.Id == item.Id || (SupplyRules.IsCurrentCase(item) && SupplyRules.IsCurrentCase(c) &&
+                string.Equals(c.Product.Code, item.Product.Code, StringComparison.OrdinalIgnoreCase)))) return false;
             cases.Add(item);
             await WriteAsync(cases, ct);
             return true;
@@ -58,8 +141,25 @@ public sealed class ReplayFileCaseStore(IConfiguration config, IWebHostEnvironme
         {
             var cases = await ReadAsync(ct);
             var index = cases.FindIndex(c => c.Id == item.Id);
-            if (index < 0 || cases[index].Version != expectedVersion || item.Version != expectedVersion + 1) return false;
+            if (index < 0 || cases[index].Version != expectedVersion || item.Version != expectedVersion + 1 ||
+                (SupplyRules.IsCurrentCase(item) && cases.Any(c => c.Id != item.Id && SupplyRules.IsCurrentCase(c) &&
+                    string.Equals(c.Product.Code, item.Product.Code, StringComparison.OrdinalIgnoreCase)))) return false;
             cases[index] = item;
+            await WriteAsync(cases, ct);
+            return true;
+        }
+        finally { _mutex.Release(); }
+    }
+    public async Task<bool> SupersedeAsync(string id, int version, string retainedId, int retainedVersion, string actor, CancellationToken ct)
+    {
+        await _mutex.WaitAsync(ct);
+        try
+        {
+            var cases = await ReadAsync(ct);
+            var index = cases.FindIndex(c => c.Id == id && c.Version == version);
+            var retained = cases.FirstOrDefault(c => c.Id == retainedId && c.Version == retainedVersion);
+            if (index < 0 || retained is null) return false;
+            cases[index] = SupplyRules.SupersedeCase(cases[index], retained, DateTimeOffset.UtcNow, actor);
             await WriteAsync(cases, ct);
             return true;
         }
@@ -86,10 +186,27 @@ public sealed class ReplayFileCaseStore(IConfiguration config, IWebHostEnvironme
     }
 }
 
-public sealed class SqlCaseStore(IConfiguration config, ILogger<SqlCaseStore> logger) : ICaseStore
+public sealed class SqlCaseStore : ICaseStore
 {
-    private readonly string _connectionString = ValidateConnectionString(config.GetConnectionString("SupplyGuard"));
+    private readonly IConfiguration config;
+    private readonly ILogger<SqlCaseStore> logger;
+    private readonly Func<SqlConnection> createConnection;
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public SqlCaseStore(IConfiguration config, ILogger<SqlCaseStore> logger)
+    {
+        this.config = config;
+        this.logger = logger;
+        var connectionString = ValidateConnectionString(config.GetConnectionString("SupplyGuard"));
+        createConnection = () => new SqlConnection(connectionString);
+    }
+
+    internal SqlCaseStore(IConfiguration config, ILogger<SqlCaseStore> logger, Func<SqlConnection> createConnection)
+    {
+        this.config = config;
+        this.logger = logger;
+        this.createConnection = createConnection;
+    }
     private static string ValidateConnectionString(string? connectionString)
     {
         if (string.IsNullOrWhiteSpace(connectionString))
@@ -103,7 +220,7 @@ public sealed class SqlCaseStore(IConfiguration config, ILogger<SqlCaseStore> lo
     private int _schemaReady;
     public async Task InitializeAsync(CancellationToken ct)
     {
-        await using var connection = new SqlConnection(_connectionString);
+        await using var connection = createConnection();
         for (var attempt = 1; ; attempt++)
         {
             try { await connection.OpenAsync(ct); break; }
@@ -167,13 +284,30 @@ public sealed class SqlCaseStore(IConfiguration config, ILogger<SqlCaseStore> lo
             END
             IF COL_LENGTH(N'dbo.SupplyGuardOutbox', N'InstanceId') IS NULL
               ALTER TABLE dbo.SupplyGuardOutbox ADD InstanceId nvarchar(160) NOT NULL CONSTRAINT DF_SupplyGuardOutbox_InstanceId DEFAULT N'legacy';
+            IF OBJECT_ID(N'dbo.SupplyGuardWorkflowInstances', N'U') IS NULL
+            BEGIN
+              BEGIN TRY
+                CREATE TABLE dbo.SupplyGuardWorkflowInstances(
+                  InstanceId nvarchar(160) NOT NULL PRIMARY KEY,
+                  CaseId nvarchar(64) NOT NULL,
+                  StartVersion int NOT NULL,
+                  Backend nvarchar(16) NOT NULL,
+                  CreatedAt datetime2 NOT NULL,
+                  CONSTRAINT CK_SupplyGuardWorkflowInstances_Backend CHECK (Backend IN (N'legacy', N'scheduler'))
+                );
+              END TRY
+              BEGIN CATCH
+                IF ERROR_NUMBER() <> 2714 OR OBJECT_ID(N'dbo.SupplyGuardWorkflowInstances', N'U') IS NULL
+                  THROW;
+              END CATCH
+            END
             """, connection);
         await command.ExecuteNonQueryAsync(ct);
         Volatile.Write(ref _schemaReady, 1);
     }
     public async Task<IReadOnlyList<SupplyCase>> ListAsync(CancellationToken ct)
     {
-        await using var connection = new SqlConnection(_connectionString);
+        await using var connection = createConnection();
         await connection.OpenAsync(ct);
         await EnsureSchemaAsync(connection, ct);
         await using var command = new SqlCommand("SELECT Payload,RowVersion FROM dbo.SupplyCases ORDER BY UpdatedAt DESC", connection);
@@ -185,7 +319,7 @@ public sealed class SqlCaseStore(IConfiguration config, ILogger<SqlCaseStore> lo
     }
     public async Task<SupplyCase?> GetAsync(string id, CancellationToken ct)
     {
-        await using var connection = new SqlConnection(_connectionString);
+        await using var connection = createConnection();
         await connection.OpenAsync(ct);
         await EnsureSchemaAsync(connection, ct);
         await using var command = new SqlCommand("SELECT Payload,RowVersion FROM dbo.SupplyCases WHERE Id=@id", connection);
@@ -195,22 +329,77 @@ public sealed class SqlCaseStore(IConfiguration config, ILogger<SqlCaseStore> lo
             ? JsonSerializer.Deserialize<SupplyCase>(reader.GetString(0), Json)! with { RowVersionToken = reader.GetFieldValue<byte[]>(1) }
             : null;
     }
-    public async Task<bool> InsertAsync(SupplyCase item, CancellationToken ct)
+    public async Task<WorkflowInstanceOwner?> GetWorkflowOwnerAsync(string instanceId, CancellationToken ct)
     {
-        await using var connection = new SqlConnection(_connectionString);
+        await using var connection = createConnection();
         await connection.OpenAsync(ct);
         await EnsureSchemaAsync(connection, ct);
-        await using var command = new SqlCommand("INSERT dbo.SupplyCases(Id,Version,UpdatedAt,Payload) VALUES(@id,@version,@updated,@payload)", connection);
+        await using var command = new SqlCommand("""
+            SELECT InstanceId,CaseId,StartVersion,Backend
+            FROM dbo.SupplyGuardWorkflowInstances WHERE InstanceId=@instanceId
+            """, connection);
+        command.Parameters.AddWithValue("@instanceId", instanceId);
+        await using var reader = await command.ExecuteReaderAsync(ct);
+        return await reader.ReadAsync(ct)
+            ? new WorkflowInstanceOwner(reader.GetString(0), reader.GetString(1), reader.GetInt32(2), reader.GetString(3))
+            : null;
+    }
+    private static async Task<bool> HasCurrentDuplicateAsync(SqlConnection connection, SqlTransaction transaction, SupplyCase item, CancellationToken ct)
+    {
+        await using var command = new SqlCommand("""
+            SELECT TOP (1) 1 FROM dbo.SupplyCases WITH (UPDLOCK,HOLDLOCK)
+            WHERE Id <> @id AND UPPER(JSON_VALUE(Payload, '$.product.code')) = UPPER(@code)
+              AND JSON_QUERY(Payload, '$.receipt') IS NULL
+              AND LOWER(JSON_VALUE(Payload, '$.status')) NOT IN (N'superseded', N'simulated', N'rejected', N'completed', N'expired')
+            """, connection, transaction);
+        command.Parameters.AddWithValue("@id", item.Id);
+        command.Parameters.AddWithValue("@code", item.Product.Code);
+        return await command.ExecuteScalarAsync(ct) is not null;
+    }
+    public async Task<bool> InsertAsync(SupplyCase item, CancellationToken ct)
+    {
+        await using var connection = createConnection();
+        await connection.OpenAsync(ct);
+        await EnsureSchemaAsync(connection, ct);
+        await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(ct);
+        if (SupplyRules.IsCurrentCase(item) && await HasCurrentDuplicateAsync(connection, transaction, item, ct))
+        {
+            await transaction.RollbackAsync(ct);
+            return false;
+        }
+        await using var command = new SqlCommand("INSERT dbo.SupplyCases(Id,Version,UpdatedAt,Payload) VALUES(@id,@version,@updated,@payload)", connection, transaction);
         AddParameters(command, item);
-        try { await command.ExecuteNonQueryAsync(ct); return true; }
+        try { await command.ExecuteNonQueryAsync(ct); await transaction.CommitAsync(ct); return true; }
         catch (SqlException ex) when (ex.Number is 2601 or 2627) { return false; }
     }
     public async Task<bool> ReplaceAsync(SupplyCase item, int expectedVersion, CancellationToken ct, WorkflowSignal? signal = null)
     {
-        await using var connection = new SqlConnection(_connectionString);
+        if (signal is not null)
+        {
+            if (signal.Backend is not ("legacy" or "scheduler"))
+                throw new InvalidOperationException("Unknown workflow backend.");
+            if (signal.Version != item.Version)
+                throw new InvalidOperationException("The workflow event must identify the new case version.");
+            if (signal.Event == "start")
+            {
+                if (signal.InstanceId != $"{item.Id}-{item.Version}")
+                    throw new InvalidOperationException("The workflow start must identify the new case version.");
+                if (signal.Backend == "scheduler" && !WorkflowBackendRouting.IsSchedulerEnabled(config))
+                    throw new InvalidOperationException("The Scheduler backend is not enabled.");
+            }
+            else if (signal.Event is not ("approve" or "reject") || item.Proposal is not { } proposal ||
+                     signal.InstanceId != $"{item.Id}-{proposal.Version - 1}")
+                throw new InvalidOperationException("The workflow decision must identify the proposal's investigation.");
+        }
+        await using var connection = createConnection();
         await connection.OpenAsync(ct);
         await EnsureSchemaAsync(connection, ct);
         await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(ct);
+        if (SupplyRules.IsCurrentCase(item) && await HasCurrentDuplicateAsync(connection, transaction, item, ct))
+        {
+            await transaction.RollbackAsync(ct);
+            return false;
+        }
         await using var command = new SqlCommand(
             "UPDATE dbo.SupplyCases SET Version=@version,UpdatedAt=@updated,Payload=@payload WHERE Id=@id AND Version=@expected AND RowVersion=@rowVersion", connection, transaction);
         AddParameters(command, item);
@@ -220,6 +409,37 @@ public sealed class SqlCaseStore(IConfiguration config, ILogger<SqlCaseStore> lo
         var changed = await command.ExecuteNonQueryAsync(ct);
         if (changed == 1 && signal is not null)
         {
+            if (signal.Event == "start")
+            {
+                await using var owner = new SqlCommand("""
+                    INSERT dbo.SupplyGuardWorkflowInstances(InstanceId,CaseId,StartVersion,Backend,CreatedAt)
+                    VALUES(@instanceId,@caseId,@version,@backend,@createdAt)
+                    """, connection, transaction);
+                owner.Parameters.AddWithValue("@instanceId", signal.InstanceId);
+                owner.Parameters.AddWithValue("@caseId", item.Id);
+                owner.Parameters.AddWithValue("@version", signal.Version);
+                owner.Parameters.AddWithValue("@backend", signal.Backend);
+                owner.Parameters.AddWithValue("@createdAt", DateTime.UtcNow);
+                await owner.ExecuteNonQueryAsync(ct);
+            }
+            else
+            {
+                await using var findOwner = new SqlCommand("""
+                    SELECT InstanceId,CaseId,StartVersion,Backend
+                    FROM dbo.SupplyGuardWorkflowInstances WITH (UPDLOCK,HOLDLOCK)
+                    WHERE InstanceId=@instanceId
+                    """, connection, transaction);
+                findOwner.Parameters.AddWithValue("@instanceId", signal.InstanceId);
+                await using var reader = await findOwner.ExecuteReaderAsync(ct);
+                var existing = await reader.ReadAsync(ct)
+                    ? new WorkflowInstanceOwner(reader.GetString(0), reader.GetString(1), reader.GetInt32(2), reader.GetString(3))
+                    : null;
+                if (!WorkflowOwnership.IsBackendOwner(existing, item.Id, item.Proposal!.Version - 1,
+                    signal.Backend, allowUnmappedLegacy: WorkflowBackendRouting.AllowsUnmappedLegacy(config)))
+                    throw new InvalidOperationException("The workflow decision is not owned by this case and selected backend.");
+                if (existing is null)
+                    logger.LogWarning("Legacy workflow decision for case {CaseId} has no recorded owner.", item.Id);
+            }
             await using var outbox = new SqlCommand(
                 "INSERT dbo.SupplyGuardOutbox(Id,CaseId,Event,Version,InstanceId,CreatedAt) VALUES(@outboxId,@caseId,@event,@signalVersion,@instanceId,@createdAt)",
                 connection, transaction);
@@ -234,23 +454,61 @@ public sealed class SqlCaseStore(IConfiguration config, ILogger<SqlCaseStore> lo
         if (changed == 1) await transaction.CommitAsync(ct); else await transaction.RollbackAsync(ct);
         return changed == 1;
     }
-    public async Task<IReadOnlyList<WorkflowOutboxMessage>> PendingOutboxAsync(CancellationToken ct)
+    public async Task<bool> SupersedeAsync(string id, int version, string retainedId, int retainedVersion, string actor, CancellationToken ct)
     {
-        await using var connection = new SqlConnection(_connectionString);
+        await using var connection = createConnection();
         await connection.OpenAsync(ct);
         await EnsureSchemaAsync(connection, ct);
-        await using var command = new SqlCommand(
-            "SELECT TOP (20) Id,CaseId,Event,Version,InstanceId FROM dbo.SupplyGuardOutbox WITH (READPAST,UPDLOCK) WHERE DeliveredAt IS NULL ORDER BY CreatedAt", connection);
+        await using var transaction = (SqlTransaction)await connection.BeginTransactionAsync(ct);
+        var records = new List<SupplyCase>();
+        await using (var read = new SqlCommand("""
+            SELECT Payload,RowVersion FROM dbo.SupplyCases WITH (UPDLOCK,HOLDLOCK)
+            WHERE Id IN (@id,@retainedId) ORDER BY Id
+            """, connection, transaction))
+        {
+            read.Parameters.AddWithValue("@id", id);
+            read.Parameters.AddWithValue("@retainedId", retainedId);
+            await using var reader = await read.ExecuteReaderAsync(ct);
+            while (await reader.ReadAsync(ct))
+                records.Add(JsonSerializer.Deserialize<SupplyCase>(reader.GetString(0), Json)! with { RowVersionToken = reader.GetFieldValue<byte[]>(1) });
+        }
+        var item = records.FirstOrDefault(c => c.Id == id && c.Version == version);
+        var retained = records.FirstOrDefault(c => c.Id == retainedId && c.Version == retainedVersion);
+        if (item is null || retained is null) { await transaction.RollbackAsync(ct); return false; }
+        var next = SupplyRules.SupersedeCase(item, retained, DateTimeOffset.UtcNow, actor);
+        await using var update = new SqlCommand(
+            "UPDATE dbo.SupplyCases SET Version=@version,UpdatedAt=@updated,Payload=@payload WHERE Id=@id AND Version=@expected AND RowVersion=@rowVersion", connection, transaction);
+        AddParameters(update, next);
+        update.Parameters.AddWithValue("@expected", version);
+        update.Parameters.Add("@rowVersion", System.Data.SqlDbType.Timestamp, 8).Value = item.RowVersionToken!;
+        var changed = await update.ExecuteNonQueryAsync(ct);
+        if (changed == 1) await transaction.CommitAsync(ct); else await transaction.RollbackAsync(ct);
+        return changed == 1;
+    }
+    public async Task<IReadOnlyList<WorkflowOutboxMessage>> PendingOutboxAsync(CancellationToken ct)
+    {
+        await using var connection = createConnection();
+        await connection.OpenAsync(ct);
+        await EnsureSchemaAsync(connection, ct);
+        await using var command = new SqlCommand("""
+            SELECT TOP (20) o.Id,o.CaseId,o.Event,o.Version,o.InstanceId,i.CaseId,i.Backend,i.StartVersion
+            FROM dbo.SupplyGuardOutbox o WITH (READPAST,UPDLOCK)
+            LEFT JOIN dbo.SupplyGuardWorkflowInstances i ON i.InstanceId=o.InstanceId
+            WHERE o.DeliveredAt IS NULL ORDER BY o.CreatedAt
+            """, connection);
         await using var reader = await command.ExecuteReaderAsync(ct);
         var messages = new List<WorkflowOutboxMessage>();
         while (await reader.ReadAsync(ct))
             messages.Add(new WorkflowOutboxMessage(reader.GetGuid(0).ToString("N"), reader.GetString(1),
-                reader.GetString(2), reader.GetInt32(3), reader.GetString(4)));
+                reader.GetString(2), reader.GetInt32(3), reader.GetString(4),
+                reader.IsDBNull(5) ? null : reader.GetString(5),
+                reader.IsDBNull(6) ? null : reader.GetString(6),
+                reader.IsDBNull(7) ? null : reader.GetInt32(7)));
         return messages;
     }
     public async Task MarkOutboxDeliveredAsync(string id, string? error, CancellationToken ct)
     {
-        await using var connection = new SqlConnection(_connectionString);
+        await using var connection = createConnection();
         await connection.OpenAsync(ct);
         await EnsureSchemaAsync(connection, ct);
         var delivered = error is null;
@@ -263,11 +521,12 @@ public sealed class SqlCaseStore(IConfiguration config, ILogger<SqlCaseStore> lo
     }
     public async Task<bool> IsReadyAsync(CancellationToken ct)
     {
-        await using var connection = new SqlConnection(_connectionString);
+        await using var connection = createConnection();
         await connection.OpenAsync(ct);
         await using var command = new SqlCommand("""
             SELECT CASE WHEN OBJECT_ID(N'dbo.SupplyCases', N'U') IS NOT NULL
-              AND OBJECT_ID(N'dbo.SupplyGuardOutbox', N'U') IS NOT NULL THEN 1 ELSE 0 END
+              AND OBJECT_ID(N'dbo.SupplyGuardOutbox', N'U') IS NOT NULL
+              AND OBJECT_ID(N'dbo.SupplyGuardWorkflowInstances', N'U') IS NOT NULL THEN 1 ELSE 0 END
             """, connection);
         return Convert.ToInt32(await command.ExecuteScalarAsync(ct)) == 1;
     }

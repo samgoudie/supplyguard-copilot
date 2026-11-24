@@ -18,7 +18,7 @@ $record = Join-Path $folder 'refresh-schedule.json'
 $source = [IO.File]::ReadAllText((Join-Path $root 'fabric\scenario.py'))
 $wrapper = [IO.File]::ReadAllText((Join-Path $root 'fabric\notebook.py'))
 $hash = [Convert]::ToHexString([Security.Cryptography.SHA256]::HashData(
-    [Text.Encoding]::UTF8.GetBytes($source+"`n"+$wrapper))).ToLowerInvariant()
+    [Text.Encoding]::UTF8.GetBytes($source+"`n"+$wrapper+"`noutlook-demo"))).ToLowerInvariant()
 $body = @{
     enabled = $true
     configuration = @{

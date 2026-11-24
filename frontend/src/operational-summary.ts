@@ -35,6 +35,35 @@ export interface PreventionRow {
   assumedReceipts: number | null;
 }
 
+export function warningWindows(rows: PreventionRow[]) {
+  const counts = { near: 0, middle: 0, early: 0 };
+  for (const row of rows) {
+    if (row.state !== 'forecast' || row.week === null || row.week < 1 || row.week > SHORTAGE_WARNING_WEEKS) continue;
+    if (row.week <= 3) counts.near++;
+    else if (row.week <= 5) counts.middle++;
+    else counts.early++;
+  }
+  return counts;
+}
+
+export function sixMonthWarningWindows(rows: PreventionRow[]) {
+  const counts = { weeks1To8: 0, weeks9To17: 0, weeks18To26: 0 };
+  for (const row of rows) {
+    if (row.state !== 'forecast' || !row.forecastComplete || row.stock <= 0 ||
+        row.week === null || !Number.isInteger(row.week) || row.week < 1 || row.week > 26) continue;
+    if (row.week <= 8) counts.weeks1To8++;
+    else if (row.week <= 17) counts.weeks9To17++;
+    else counts.weeks18To26++;
+  }
+  return counts;
+}
+
+export function cumulativeForecastRisks(rows: PreventionRow[]) {
+  const weeks = rows.flatMap(row => row.state === 'forecast' && row.forecastComplete && row.stock > 0 &&
+    row.week !== null && Number.isInteger(row.week) && row.week >= 1 && row.week <= 26 ? [row.week] : []);
+  return Array.from({ length: 27 }, (_, week) => weeks.filter(first => first <= week).length);
+}
+
 export function buildOperationalSummary(workspace: Pick<Workspace, 'medicines' | 'cases'>, now = Date.now()) {
   const shortages = workspace.medicines.flatMap(medicine => {
     const first = medicine.outlook.forecast
@@ -43,7 +72,7 @@ export function buildOperationalSummary(workspace: Pick<Workspace, 'medicines' |
     return first ? [{ medicineId: medicine.id, name: medicine.product.name, week: first.week, weekEnding: first.weekEnding }] : [];
   }).sort((left, right) => left.week - right.week || left.name.localeCompare(right.name));
   const shortageRisks = shortages.filter(shortage => shortage.week <= SHORTAGE_WARNING_WEEKS);
-  const activeCases = workspace.cases.filter(item => !item.receipt && !['simulated', 'completed', 'rejected'].includes(item.status.toLowerCase()));
+  const activeCases = workspace.cases.filter(item => !item.receipt && !['simulated', 'completed', 'rejected', 'aihandled', 'superseded'].includes(item.status.toLowerCase()));
   const zeroStock = workspace.medicines.filter(medicine => medicine.stock.onHand <= 0);
   const criticalCases = activeCases.filter(item => item.criticality?.level.toLowerCase() === 'critical');
   const issues: SummaryIssue[] = zeroStock.map(medicine => ({
@@ -126,7 +155,9 @@ export function buildOperationalSummary(workspace: Pick<Workspace, 'medicines' |
     medicineId: medicine.id,
   });
   const pendingCases = activeCases.filter(item => item.status === 'awaitingApproval'
-    && item.approval?.status === 'pending' && item.proposal && Date.parse(item.proposal.expiresAt) > now);
+    && item.approval?.status === 'pending' && item.proposal);
+  const humanReviewCases = activeCases.filter(item =>
+    pendingCases.includes(item) || ['escalated', 'failed', 'expired'].includes(item.status));
   const grouped = new Map<string, SummaryAlert>();
   for (const issue of issues) {
     const alert = grouped.get(issue.medicineId);
@@ -146,6 +177,7 @@ export function buildOperationalSummary(workspace: Pick<Workspace, 'medicines' |
     warningCount: alerts.filter(alert => alert.severity === 'warning').length,
     attentionCases: activeCases,
     pendingCases,
+    humanReviewCases,
     alerts,
     issues,
     preventionRows,
@@ -160,9 +192,10 @@ function caseWarning(item: SupplyCase, now: number): string | null {
   if (item.status === 'failed' || item.error) return 'The investigation failed or reported an error. Review the case before relying on its recommendation.';
   if (item.status === 'escalated') return 'No eligible supply option was found. The case requires manual review.';
   if (item.status === 'expired') return 'The approval window expired. Reassess the case before another decision.';
-  if (item.proposal && (!Number.isFinite(Date.parse(item.proposal.expiresAt)) || Date.parse(item.proposal.expiresAt) <= now)) {
-    return 'The proposal deadline has expired or cannot be confirmed. Do not rely on it as an executable recommendation.';
-  }
+  if (item.approval?.requiresReassessment) return 'The reopened case needs reassessment using its existing evidence before a decision.';
+  const stockAge = now - Date.parse(item.stock.observedAt);
+  if (item.status === 'awaitingApproval' && (!Number.isFinite(stockAge) || stockAge < -300000))
+    return 'Stock evidence has an invalid timestamp. Check the source before a decision.';
   if (item.status === 'open' && item.activity.at(-1)?.kind === 'evidence') {
     return 'Stock evidence changed and the previous recommendation was invalidated. Run the assessment again.';
   }

@@ -2,7 +2,7 @@
 
 ## Separate three evidence classes
 
-1. **Deterministic engineering tests:** stock conservation, compatibility/freshness rejection, approval hash/version/expiry checks, idempotency and explicit failure states.
+1. **Deterministic engineering tests:** stock conservation, compatibility/freshness rejection, approval hash/version and evidence checks, non-expiring reviews, idempotency and explicit failure states.
 2. **Local Replay journeys:** demonstrate the UI/workflow against a declared scripted adapter. These are not evidence of model tool selection, grounded generation quality or clinical safety.
 3. **Live model evaluation:** requires actual model deployments, captured settings and the same held-out source cases. Do not label Replay results live.
 
@@ -29,7 +29,7 @@ Report numerators, denominators and unresolved failures. A model-as-judge is not
 | Incompatible formulation | Ingredient/name alone cannot establish a valid alternative |
 | No alternative | Explicit escalation; no fabricated stock or successful action |
 | Changed source | Old proposal approval no longer executable |
-| Expired/tampered approval | Execution denied |
+| Tampered approval or stale/changed evidence | Execution denied; proposal age alone does not expire review |
 | Duplicate execution | One simulated persisted receipt |
 
 ## Performance targets, not claims

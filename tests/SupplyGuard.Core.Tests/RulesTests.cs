@@ -1,3 +1,4 @@
+using System.Text.Json;
 using SupplyGuard.Core;
 using Xunit;
 
@@ -54,20 +55,78 @@ public sealed class RulesTests
         var proposal = SupplyRules.BuildProposal(3, "plan", new
         {
             sourceHash = source.Hash, Forecast = forecast, Criticality = criticality, Candidates = candidates, Allocation = allocation
-        }, Now, TimeSpan.FromHours(1));
+        });
         var item = new SupplyCase("case", "case", source.Product, "normal-shortage", "approved", 4, Now, Now,
             source.Stock, [], forecast, criticality, candidates, allocation, null, proposal,
             new ApprovalInfo("approved", "allowed", Now, "yes"), null, source.Evidence, [], new MetricsInfo(0, 0, 0, 0, 0), null);
+        var oldFormat = JsonSerializer.Deserialize<LegacyProposal>(JsonSerializer.Serialize(proposal));
+        Assert.Equal(DateTimeOffset.MaxValue, oldFormat!.ExpiresAt);
         Assert.True(SupplyRules.CanExecute(item, 4, proposal.Hash, Now.AddMinutes(1)));
         Assert.False(SupplyRules.CanExecute(item with { Evidence = [source.Evidence[0] with { Hash = "changed" }, source.Evidence[1]] },
             4, proposal.Hash, Now.AddMinutes(1)));
         Assert.False(SupplyRules.CanExecute(item, 4, "tampered", Now.AddMinutes(1)));
-        Assert.False(SupplyRules.CanExecute(item with { Proposal = proposal with { ExpiresAt = Now } },
+        Assert.True(SupplyRules.CanExecute(item with { Proposal = proposal with { ExpiresAt = Now } },
+            4, proposal.Hash, Now.AddMinutes(1)));
+        Assert.True(SupplyRules.CanExecute(item, 4, proposal.Hash, Now.AddDays(60)));
+        Assert.False(SupplyRules.CanExecute(item with { Stock = item.Stock with { ObservedAt = Now.AddMinutes(10) } },
+            4, proposal.Hash, Now.AddMinutes(1)));
+        Assert.False(SupplyRules.CanExecute(item with { Approval = item.Approval! with { RequiresReassessment = true } },
             4, proposal.Hash, Now.AddMinutes(1)));
         Assert.False(SupplyRules.CanExecute(item, 3, proposal.Hash, Now.AddMinutes(1)));
         Assert.False(SupplyRules.CanExecute(item with { Receipt = new ReceiptInfo("old", Now, true) },
             4, proposal.Hash, Now.AddMinutes(1)));
     }
+
+    [Fact]
+    public void ReopeningAnExpiredCasePreservesItsHistoryAndRequiresReassessment()
+    {
+        var source = SyntheticSourceGenerator.Create("normal-shortage", Now);
+        var proposal = new ProposalInfo(6, "hash", Now, "plan");
+        var oldActivity = new[] { new ActivityInfo(Now, "Workflow", "expired", "Approval deadline elapsed.") };
+        var item = new SupplyCase("case", "case", source.Product, source.Scenario, "expired", 7,
+            Now, Now, source.Stock, [], null, null, [], [], null, proposal,
+            new ApprovalInfo("expired", null, Now, "Approval window expired."), null, source.Evidence, oldActivity,
+            new MetricsInfo(0, 0, 0, 0, 0), null);
+
+        var reopened = SupplyRules.ReopenExpiredForReview(item, Now.AddMinutes(1), "reviewer");
+        Assert.Equal("awaitingApproval", reopened.Status);
+        Assert.Equal(8, reopened.Version);
+        Assert.Equal("pending", reopened.Approval!.Status);
+        Assert.True(reopened.Approval.RequiresReassessment);
+        Assert.Equal(proposal.ExpiresAt, reopened.Proposal!.ExpiresAt);
+        Assert.True(reopened.Proposal.ExpiresAt <= Now.AddMinutes(1));
+        Assert.Equal(proposal.Hash, reopened.Proposal.Hash);
+        Assert.Equal(oldActivity[0], reopened.Activity[0]);
+        Assert.Contains(Now.ToString("O"), reopened.Activity[^1].Message);
+        Assert.Equal("reviewer", reopened.Activity[^1].Specialist);
+        Assert.True(SupplyRules.CanStartInvestigation(reopened));
+        Assert.False(SupplyRules.CanStartInvestigation(reopened with
+            { Approval = reopened.Approval with { RequiresReassessment = false } }));
+        Assert.False(SupplyRules.CanStartInvestigation(reopened with { Proposal = null }));
+        Assert.False(SupplyRules.CanStartInvestigation(reopened with { Receipt = new ReceiptInfo("receipt", Now, true) }));
+        Assert.Throws<InvalidOperationException>(() => SupplyRules.ReopenExpiredForReview(reopened, Now, "reviewer"));
+        Assert.Throws<InvalidOperationException>(() => SupplyRules.ReopenExpiredForReview(
+            item with { Receipt = new ReceiptInfo("receipt", Now, true) }, Now, "reviewer"));
+        Assert.Throws<InvalidOperationException>(() => SupplyRules.ReopenExpiredForReview(
+            item with { Proposal = proposal with { ExpiresAt = Now.AddMinutes(1) } }, Now, "reviewer"));
+    }
+
+    [Fact]
+    public void SyntheticEvidenceRemainsUsableAndSupplierAgeIsMeasuredAtSnapshot()
+    {
+        var source = SyntheticSourceGenerator.Create("normal-shortage", Now);
+        var later = Now.AddYears(2);
+        Assert.True(SupplyRules.StockEvidenceIsUsable(source.Scenario, source.Stock.ObservedAt, later));
+        var candidates = SupplyRules.AssessCandidates(source.Product, source.Suppliers,
+            SupplyRules.EvidenceTime(source.Scenario, source.Stock.ObservedAt, later), TimeSpan.FromHours(24));
+        Assert.Contains(candidates, candidate => candidate.Eligible);
+        var stale = SyntheticSourceGenerator.Create("stale-supplier", Now);
+        Assert.DoesNotContain(SupplyRules.AssessCandidates(stale.Product, stale.Suppliers,
+            SupplyRules.EvidenceTime(stale.Scenario, stale.Stock.ObservedAt, later), TimeSpan.FromHours(24)),
+            candidate => candidate.Eligible);
+    }
+
+    private sealed record LegacyProposal(int Version, string Hash, DateTimeOffset ExpiresAt, string Summary);
 
     [Fact]
     public void ReplayScenariosProduceDeterministicSyntheticInputs()
@@ -147,8 +206,29 @@ public sealed class RulesTests
         var source = SyntheticSourceGenerator.Create("normal-shortage", Now);
         var output = new AgentOutput(new ForecastInfo(1, "high", "model"), new CriticalityInfo(90, "critical", []),
             [new CandidateInfo("not-in-release", "other", "P", "s", "f", "r", 2, 1, Now, true, "")],
-            [new AllocationInfo("North", 10, 200)], new CommunicationInfo("English", "Norwegian"), "summary", []);
+            [new AllocationInfo("North", 10, 200)], new CommunicationInfo("English", "Norwegian"), "summary", [],
+            ReplaySpecialists());
         Assert.Throws<InvalidDataException>(() => SupplyRules.ValidateOutput(output, source));
+    }
+
+    [Fact]
+    public void LegacyOutputMayOmitSpecialistsButStillRequiresValidEvidence()
+    {
+        var source = SyntheticSourceGenerator.Create("normal-shortage", DateTimeOffset.UtcNow);
+        var candidates = SupplyRules.AssessCandidates(source.Product, source.Suppliers,
+            DateTimeOffset.UtcNow, TimeSpan.FromHours(24));
+        var output = new AgentOutput(SupplyRules.ProjectForecast(source),
+            SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand.Count),
+            candidates, SupplyRules.Allocate(source.RegionalDemand.Select(x => (x.Region, x.Demand)).ToArray(),
+                candidates.Where(x => x.Eligible).Sum(x => x.AvailableUnits)),
+            new CommunicationInfo(source.Product.Name, source.Product.Name), "Legacy analysis", []);
+
+        SupplyRules.ValidateLegacyOutput(output, source);
+        Assert.Throws<InvalidDataException>(() => SupplyRules.ValidateOutput(output, source));
+        Assert.Throws<InvalidDataException>(() =>
+            SupplyRules.ValidateLegacyOutput(output with { Candidates = [] }, source));
+        Assert.Throws<InvalidDataException>(() =>
+            SupplyRules.ValidateLegacyOutput(output with { Specialists = [] }, source));
     }
 
     [Theory]
@@ -164,7 +244,7 @@ public sealed class RulesTests
             SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand.Count),
             candidates, SupplyRules.Allocate(source.RegionalDemand.Select(x => (x.Region, x.Demand)).ToArray(),
                 candidates.Where(x => x.Eligible).Sum(x => x.AvailableUnits)),
-            new CommunicationInfo(draft, draft), "Synthetic analysis", ["supplier_catalogue"]);
+            new CommunicationInfo(draft, draft), "Synthetic analysis", [], ReplaySpecialists());
         if (valid)
         {
             SupplyRules.ValidateOutput(output, source);
@@ -177,4 +257,12 @@ public sealed class RulesTests
                 Assert.Throws<InvalidDataException>(() => SupplyRules.ValidateOutput(output, source)).Message);
     }
 
+    private static SpecialistInfo[] ReplaySpecialists() =>
+    [
+        new("Prediction", "completed", "Rule-based replay.", "Replay · rule-based"),
+        new("Criticality", "completed", "Rule-based replay.", "Replay · rule-based"),
+        new("Sourcing", "completed", "Rule-based replay.", "Replay · rule-based"),
+        new("Allocation", "completed", "Rule-based replay.", "Replay · rule-based"),
+        new("Communication", "completed", "Rule-based replay.", "Replay · rule-based")
+    ];
 }

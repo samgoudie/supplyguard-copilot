@@ -53,7 +53,7 @@ public sealed class SupplyGuardWorkflow(
             var existing = await durableClient.GetInstanceAsync(payload.InstanceId, false, ct);
             if (existing is null)
             {
-                await durableClient.ScheduleNewOrchestrationInstanceAsync("SupplyGuardOrchestrator",
+                await durableClient.ScheduleNewOrchestrationInstanceAsync("SupplyGuardOrchestratorV2",
                     new WorkflowInput(payload.CaseId, payload.ApiBaseUrl ?? "", payload.Version),
                     new StartOrchestrationOptions { InstanceId = payload.InstanceId }, ct);
                 logger.LogInformation("Scheduled Durable investigation instance.");
@@ -64,7 +64,12 @@ public sealed class SupplyGuardWorkflow(
         else if (action == "signal" && (payload.Event is "approve" or "reject") &&
                  !string.IsNullOrWhiteSpace(payload.InstanceId))
         {
-            await durableClient.RaiseEventAsync(payload.InstanceId, "Decision", payload.Event, ct);
+            var existing = await durableClient.GetInstanceAsync(payload.InstanceId, false, ct);
+            if (existing is null) return request.CreateResponse(HttpStatusCode.NotFound);
+            if (existing.RuntimeStatus is OrchestrationRuntimeStatus.Running or OrchestrationRuntimeStatus.Pending or OrchestrationRuntimeStatus.Suspended)
+                await durableClient.RaiseEventAsync(payload.InstanceId, "Decision", payload.Event, ct);
+            else
+                logger.LogInformation("Decision recorded after the Durable investigation ended with status={Status}.", existing.RuntimeStatus);
         }
         else return request.CreateResponse(HttpStatusCode.BadRequest);
         var response = request.CreateResponse(HttpStatusCode.Accepted);
@@ -72,6 +77,7 @@ public sealed class SupplyGuardWorkflow(
         return response;
     }
 
+    // Keep the original orchestration unchanged so already-running histories replay safely.
     [Function("SupplyGuardOrchestrator")]
     public static async Task<string> Orchestrate([OrchestrationTrigger] TaskOrchestrationContext context)
     {
@@ -89,6 +95,13 @@ public sealed class SupplyGuardWorkflow(
         }
         await context.CallActivityAsync("RecordExpiry", input);
         return "expired";
+    }
+
+    [Function("SupplyGuardOrchestratorV2")]
+    public static async Task<string> OrchestrateV2([OrchestrationTrigger] TaskOrchestrationContext context)
+    {
+        var input = context.GetInput<WorkflowInput>() ?? throw new InvalidOperationException("Missing workflow input.");
+        return await context.CallActivityAsync<string>("BeginAnalysis", input);
     }
 
     [Function("BeginAnalysis")]

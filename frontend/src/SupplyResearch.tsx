@@ -2,8 +2,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { researchMedicine } from './api';
 import type { MedicineAvailability, ResearchAnswer } from './contracts';
 
-export default function SupplyResearch({ medicines, selectedMedicineId }: {
-  medicines: MedicineAvailability[]; selectedMedicineId: string | null;
+export default function SupplyResearch({ medicines, selectedMedicineId, blocked = false, onSearchStarted }: {
+  medicines: MedicineAvailability[]; selectedMedicineId: string | null; blocked?: boolean; onSearchStarted?: () => void;
 }) {
   const id = useId();
   const [choice, setChoice] = useState<string | null>(null);
@@ -17,9 +17,10 @@ export default function SupplyResearch({ medicines, selectedMedicineId }: {
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; controller.current?.abort(); }; }, []);
 
   async function search() {
-    if (!medicine || controller.current) return;
+    if (blocked || !medicine || controller.current) return;
     const active = new AbortController();
     controller.current = active;
+    onSearchStarted?.();
     setChoice(medicineId); setBusy(true); setError(null); setAnswer(null);
     try {
       const result = await researchMedicine(medicineId, active.signal);
@@ -36,14 +37,15 @@ export default function SupplyResearch({ medicines, selectedMedicineId }: {
     <h3>Research official medicine alerts</h3>
     <p>Search the Medicines and Healthcare products Regulatory Agency (MHRA) on GOV.UK.
       These are publisher search matches, not confirmation of a shortage, matching batch or equivalent formulation.</p>
+    {blocked && <p className="chat-notice" role="status">Research is paused while workspace data is historical or unverified. Check current data before searching.</p>}
     <form onSubmit={event => { event.preventDefault(); void search(); }}>
       <label htmlFor={`${id}-medicine`}>Medicine to research</label>
-      <select id={`${id}-medicine`} value={medicineId} disabled={busy || medicines.length === 0}
+      <select id={`${id}-medicine`} value={medicineId} disabled={blocked || busy || medicines.length === 0}
         onChange={event => { setChoice(event.target.value); setAnswer(null); setError(null); }}>
         {medicines.length === 0 && <option value="">Current catalogue unavailable</option>}
         {medicines.map(item => <option key={item.id} value={item.id}>{item.product.name}</option>)}
       </select>
-      <button className="button primary" type="submit" disabled={busy || !medicine}>Search official alerts</button>
+      <button className="button primary" type="submit" disabled={blocked || busy || !medicine}>Search official alerts</button>
       {busy && <button className="button secondary" type="button" onClick={() => controller.current?.abort()}>Stop search</button>}
     </form>
     <p className="chat-context">Only the selected medicine name is sent to GOV.UK.

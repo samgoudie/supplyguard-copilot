@@ -255,7 +255,9 @@ def run_fabric():
                         **({"products": 6, "sites": 2, "suppliers": 2, "days": 90}
                            if run_mode == "pilot" else {}))
         check()
-        tables, serving = generate(config)
+        tables, serving = generate(config, outlook_demo=True)
+        if run_mode == "full":
+            validate_outlook_demo(serving)
         release_id = config.release_id
         actual_counts, delta_bytes = {}, {}
         for name, rows in tables.items():
