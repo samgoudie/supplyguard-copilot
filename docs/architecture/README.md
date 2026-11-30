@@ -1,6 +1,27 @@
 # Architecture assets
 
-## Fabric target-state option
+## Current reference diagrams
+
+- `supplyguard-overview.svg`: current four-lane Azure and Microsoft Fabric
+  reference architecture (embedded in the root [README](../../README.md)),
+  with official Microsoft Azure, Microsoft Fabric, and Microsoft Entra icons.
+- `bounded-autonomy-flow.svg`: five-stage bounded-autonomy decision contract
+  and fail-closed guarantees (embedded in
+  [Bounded autonomy for medicine-shortage decisions](../bounded-autonomy.md)),
+  with official Microsoft Azure and Microsoft Entra icons.
+
+## Historical October 2026 baseline diagrams
+
+> **Historical baseline note:** The older static diagrams below capture the
+> October 2026 six-medicine Azure foundation and proposed Microsoft Fabric
+> extension, preserved for traceability. For the current architecture,
+> bounded-autonomy control flow and 50-medicine Fabric integration, see
+> `supplyguard-overview.svg`, `bounded-autonomy-flow.svg`, the
+> [README](../../README.md),
+> [Bounded autonomy for medicine-shortage decisions](../bounded-autonomy.md) and
+> [Fabric scope and trade-offs](../fabric-extension.md).
+
+### Fabric target-state option (historical)
 
 - `supplyguard-fabric-target.svg`: presentation-style four-lane diagram with embedded Azure icons, matching the supplied visual reference.
 - `supplyguard-fabric-target.excalidraw`: editable layout alongside the scalable source.

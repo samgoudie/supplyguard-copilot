@@ -1,4 +1,13 @@
+<p align="left">
+  <img src="docs/branding/supplyguard-logo.svg" alt="SupplyGuard Powered by Copilot" height="64" />
+</p>
+
 # SupplyGuard Copilot
+
+[![CI](https://github.com/samgoudie/supplyguard-copilot/actions/workflows/ci.yml/badge.svg)](https://github.com/samgoudie/supplyguard-copilot/actions/workflows/ci.yml)
+[![Interactive Explorer](https://img.shields.io/badge/Interactive%20Explorer-GitHub%20Pages-0078D4?logo=microsoftazure&logoColor=white)](https://samgoudie.github.io/supplyguard-copilot/presentation/supplyguard-process-explorer.html)
+[![Azure & Fabric](https://img.shields.io/badge/Azure%20%2B%20Microsoft%20Fabric-Reference%20Architecture-0F766E)](docs/bounded-autonomy.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 **A decision-support demonstration for spotting medicine supply risks earlier and helping people investigate what to do next.**
 
@@ -28,12 +37,17 @@ measured reductions in shortages or validated forecast accuracy.
 
 ## Architecture and thought leadership
 
-[Bounded autonomy for medicine-shortage decisions](docs/bounded-autonomy.md)
-sets out when to use deterministic rules, bounded artificial intelligence
-(AI) and human review, with a worked example and practical decision guide.
-
-Supporting evidence: [assessment evidence index](docs/assessment-evidence.md),
-[evaluation protocol](docs/evaluation.md) and [architecture decisions](docs/decisions.md).
+- **[Bounded autonomy for medicine-shortage decisions](docs/bounded-autonomy.md)** —
+  architectural viewpoint on separating deterministic rules, bounded artificial
+  intelligence (AI) investigation and version-bound human approvals, with
+  reusable .NET patterns, observed probe trade-offs and a practical decision
+  checklist.
+- **[Interactive process explorer (live GitHub Pages)](https://samgoudie.github.io/supplyguard-copilot/presentation/supplyguard-process-explorer.html)** —
+  visual walkthrough of the end-to-end shortage workflow, control boundaries
+  and simulated approval flow.
+- **Supporting engineering docs:** [architecture decisions](docs/decisions.md),
+  [evaluation protocol](docs/evaluation.md), [dated cost model](docs/cost-model.md)
+  and [security threat model](docs/threat-model.md).
 
 ## App walkthrough
 
@@ -62,6 +76,8 @@ recording a decision.
 ![Synthetic shortage case awaiting a human review after an illustrative supplier price increase](docs/screenshots/shortage-review.png)
 
 ## How it works
+
+![SupplyGuard Copilot Azure and Microsoft Fabric reference architecture showing Microsoft Entra ID, Azure App Service, Azure SQL Database, ADLS Gen2 and Blob Storage, Microsoft Fabric, Azure Durable Functions, Azure OpenAI, Private Endpoints, Key Vault, Azure Monitor, and Managed Identities](docs/architecture/supplyguard-overview.svg)
 
 - **React and TypeScript** provide the web workspace; a **.NET API** serves it
   and manages cases.
@@ -109,3 +125,7 @@ development only and must not be exposed as a shared authenticated service.
 The [historical README](README-history.md) preserves earlier release notes and
 local instructions. Its dated deployment status is historical, not a current
 operational status report.
+
+## Licence
+
+Released under the [MIT License](LICENSE).

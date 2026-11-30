@@ -1,5 +1,12 @@
 # Build and deployment evidence
 
+> **Historical baseline note:** This file preserves the dated 15–16 October 2026
+> baseline build, probe and deployment observations (six-medicine phase) for
+> audit traceability. For current repository architecture, live Fabric
+> integration and automated Continuous Integration (CI) checks, see the
+> [README](../README.md), [Bounded autonomy](bounded-autonomy.md) and GitHub
+> Actions history.
+
 Recorded 15 October 2026; deployment and regression evidence updated 16 October. All scenario data is synthetic.
 
 ## Current publication status - 16 October 2026

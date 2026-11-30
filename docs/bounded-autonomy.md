@@ -1,5 +1,7 @@
 # Bounded autonomy for medicine-shortage decisions
 
+*By Sam Goudie, Azure Infrastructure Solution Engineer · Reference implementation: [samgoudie/supplyguard-copilot](https://github.com/samgoudie/supplyguard-copilot)*
+
 > SupplyGuard is a synthetic reference
 > implementation, not a clinical or regulatory service. This article
 > presents an architectural position and engineering observations, not
@@ -69,6 +71,8 @@ the application records a review against that proposal and rechecks the
 evidence before simulated execution. A changed proposal or evidence must not
 quietly inherit a previous approval.
 
+![The Bounded Autonomy Decision Contract: five stages across ADLS Gen2 and .NET Core deterministic rules, Azure Durable Functions and Azure OpenAI bounded read-only investigation, Azure SQL Database hash-locked ledger, Microsoft Entra ID human authorisation, and App Service plus Blob Storage pre-execution recheck and idempotent receipt](architecture/bounded-autonomy-flow.svg)
+
 The implementation uses Azure Functions for orchestration, with application
 code executing the permitted tool calls. SQL stores business decisions rather
 than treating orchestration history as the approval ledger. That separation
@@ -81,6 +85,49 @@ These are engineering controls, not clinical or legal certification. In
 particular, the demonstration has no authorised real supplier feed, partner
 write, prescribing function or statutory reporting integration. See the
 [regulatory boundaries](regulatory-boundaries.md).
+
+## Concrete implementation patterns you can adapt
+
+An architect adopting this pattern in a regulated workflow can reuse three
+concrete mechanisms directly from the codebase:
+
+1. **Deterministic-first orchestration with hard execution budgets
+   ([`AzureOpenAiAgentService.cs`](../src/SupplyGuard.Core/AzureOpenAiAgentService.cs)).**
+   The service computes `ProjectForecast`, `ScoreCriticality`, `AssessCandidates`
+   and `Allocate` in ordinary .NET code *before* calling Azure OpenAI, then passes
+   those values as read-only grounded evidence. Hard guardrails cap every run at
+   `MaxTokens = 16000`, `MaxRounds = 10`, `MaxToolCalls = 12` and a 90-second
+   cancellation timeout, with `JsonUnmappedMemberHandling.Disallow` rejecting
+   unexpected response fields. Only the **Sourcing** specialist receives read-only
+   tools (`supplier_catalogue`, `supplier_list`, `supplier_read`); the other four
+   specialists run with zero tools. If live model settings are missing, the
+   service fails closed rather than silently falling back to Replay. Finally,
+   `SupplyRules.ValidateOutput` verifies the combined result against the pinned
+   source snapshot before anything is saved.
+2. **Evidence- and version-bound approval hashing
+   ([`Rules.cs`](../src/SupplyGuard.Core/Rules.cs)).**
+   `SupplyRules.BuildProposal` computes a SHA-256 hash over
+   `{ version, summary, facts }` — binding the source-evidence hash, forecast,
+   criticality, candidates and regional allocation into the proposal identity.
+   Before simulated execution can proceed, `SupplyRules.CanExecute` verifies the
+   optimistic concurrency version, confirms the approval status, recomputes the
+   proposal hash from persisted evidence and rechecks 24-hour supplier freshness
+   and allocation conservation. Any tampered or changed proposal fails closed
+   with HTTP 409, and duplicate execution requests return the same persisted
+   simulated receipt.
+3. **Explicit cost and latency budgeting
+   ([`cost-model.md`](cost-model.md), [`build-status.md`](build-status.md)).**
+   Private networking dominates standing platform cost in a small regulated
+   environment (nine private endpoints and seven private DNS zones account for
+   £51.92/month of an estimated £85–£150/month list-price envelope before VAT
+   and Microsoft Defender for Cloud charges), whereas pay-per-token inference is
+   small per case. In single-sample live probes on the normal-shortage synthetic
+   release (16 October 2026, EU Data Zone), `gpt-5.4-mini` completed 4 model
+   calls and 4 tool calls in 8.284 seconds using 4,398 input and 657 output
+   tokens (~£0.0052 uncached list-price estimate), while `gpt-5-mini` took
+   14.072 seconds using 5,037 input and 1,651 output tokens. These are
+   single-run observations, not a production benchmark, and failed attempts must
+   always remain in the unit-economics numerator.
 
 ## A concrete failure: five regions, no shortfall
 
@@ -96,10 +143,12 @@ shortfall produces one. Other factors still contribute to the score, so zero
 affected regions does **not** mean zero overall criticality.
 
 The previously saved assessment was deliberately left unchanged. New
-assessments use the corrected rule; an old decision should not be silently
-rewritten to make history look consistent with later code. The
-[release record](../.azure/deployment-plan.md#amoxicillin-regional-shortfall-correction)
-describes the correction and its scope.
+assessments use the corrected rule (`SupplyRules.ScoreCriticality` in
+[`src/SupplyGuard.Core/Rules.cs`](../src/SupplyGuard.Core/Rules.cs), verified by
+`CriticalityCountsOnlyRegionsWithProjectedShortfall` in
+[`tests/SupplyGuard.Core.Tests/RulesTests.cs`](../tests/SupplyGuard.Core.Tests/RulesTests.cs),
+commit `c1faf53`); an old decision should not be silently rewritten to make
+history look consistent with later code.
 
 The transferable lesson is that model guardrails cannot compensate for a
 wrong deterministic input. Make the calculation testable, retain the evidence
@@ -129,27 +178,38 @@ tests, local Replay and live model evaluation. Passing a unit test does not
 prove clinical safety; Replay does not prove live model tool selection; and a
 synthetic forecast does not prove earlier real-world shortage detection.
 
-## What remains to be established
+## Production readiness boundaries
 
-Practitioner engagement and its effect on the recommendation need to be
-documented with the participants' permission. The repository does not establish
-clinical validation, legal compliance, representative real-world forecasting
-accuracy or demonstrated business benefit. A real implementation would also
-need current duty-holder and reporting-scope analysis, approved data-sharing
-arrangements, qualified translation, separation of duties and a security and
-operational assessment.
+This reference implementation demonstrates enforceable engineering boundaries on
+synthetic data. Moving from a demonstrator to a production medicine-supply
+service requires organisational and assurance work that code alone cannot
+supply:
 
-Public availability alone does not demonstrate that practitioners received or
-used the work.
+- **Clinical, legal and reporting governance:** real-world deployment requires
+  current duty-holder and statutory reporting analysis, clinical safety
+  validation, qualified multilingual review and approved data-sharing
+  agreements.
+- **Segregation of duties and security assurance:** a single demo identity
+  conveniently combines operator and reviewer roles here; production use
+  requires distinct reviewer/approver roles, formal threat-model sign-off and
+  independent security testing.
+- **Repeated live evaluation:** synthetic forecasts and single-sample probes do
+  not prove real-world lead-time improvement or production model reliability.
+  Before expanding automated authority, run repeated held-out evaluations across
+  candidate models and review failures with domain owners.
 
 ## References and supporting evidence
 
-- [SupplyGuard architecture decisions](decisions.md) and
+- [SupplyGuard architecture decisions](decisions.md),
+  [dated cost model](cost-model.md) and
   [architecture overview](architecture/README.md).
-- [Scoring implementation](../src/SupplyGuard.Core/Rules.cs) and
+- [Bounded agent orchestration](../src/SupplyGuard.Core/AzureOpenAiAgentService.cs),
+  [deterministic rules and proposal hashing](../src/SupplyGuard.Core/Rules.cs) and
   [focused regression tests](../tests/SupplyGuard.Core.Tests/RulesTests.cs).
 - [Evaluation protocol](evaluation.md) and
   [regulatory boundaries](regulatory-boundaries.md).
 - [Microsoft: AI agent orchestration patterns](https://learn.microsoft.com/en-us/azure/architecture/ai-ml/guide/ai-agent-design-patterns).
+- [Microsoft: Azure Well-Architected Framework — Responsible AI in Azure workloads](https://learn.microsoft.com/en-us/azure/well-architected/ai/responsible-ai).
+- [Microsoft: Azure Well-Architected Framework — Design principles for AI workloads](https://learn.microsoft.com/en-us/azure/well-architected/ai/design-principles).
 - [Microsoft: Durable Functions code constraints](https://learn.microsoft.com/en-us/azure/azure-functions/durable/durable-functions-code-constraints).
 - [European Medicines Agency: European Shortages Monitoring Platform](https://esmp.ema.europa.eu/).

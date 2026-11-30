@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="650" viewBox="0 0 1440 650">
+<defs>
+  <linearGradient id="hdrGrad2" x1="0%" y1="0%" x2="100%" y2="0%">
+    <stop offset="0%" stop-color="#0f172a"/>
+    <stop offset="50%" stop-color="#1e3a5f"/>
+    <stop offset="100%" stop-color="#0f766e"/>
+  </linearGradient>
+  <filter id="cardShadow2" x="-8%" y="-8%" width="116%" height="122%">
+    <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0f172a" flood-opacity="0.07"/>
+  </filter>
+  <marker id="arrStep" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+    <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+  </marker>
+</defs>
+<rect width="1440" height="650" rx="18" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5"/>
+<g font-family="Segoe UI, -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif">
+  <!-- Header -->
+  <path d="M 18 0 H 1422 Q 1440 0 1440 18 V 88 H 0 V 18 Q 0 0 18 0 Z" fill="url(#hdrGrad2)"/>
+  <text x="36" y="40" font-size="24" font-weight="700" fill="#ffffff">The Bounded Autonomy Decision Contract</text>
+  <text x="36" y="66" font-size="13.5" fill="#cbd5e1">Five explicit control boundaries — deterministic facts first, read-only AI exploration second, version-bound human sign-off before execution</text>
+
+<rect x="32" y="114" width="250" height="316" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" filter="url(#cardShadow2)"/>
+<path d="M 46 114 H 268 Q 282 114 282 120 H 32 Q 32 114 46 114 Z" fill="#0078d4"/>
+<text x="48" y="144" font-size="11" font-weight="700" letter-spacing="0.8" fill="#64748b">STAGE 1</text>
+<rect x="48" y="154" width="218" height="24" rx="12.0" fill="#e0f2fe" /><text x="157.0" y="169.675" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0369a1">CODE OWNS FACTS</text>
+<rect x="48" y="192" width="42" height="42" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+<svg x="54" y="198" width="30" height="30" viewBox="0 0 18 18" overflow="visible"><defs><linearGradient id="ico12_ad4c4f96-09aa-4f91-ba10-5cb8ad530f74" x1="9" y1="15.83" x2="9" y2="5.79" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#b3b3b3" /><stop offset="0.26" stop-color="#c1c1c1" /><stop offset="1" stop-color="#e6e6e6" /></linearGradient></defs><path d="M.5,5.79h17a0,0,0,0,1,0,0v9.48a.57.57,0,0,1-.57.57H1.07a.57.57,0,0,1-.57-.57V5.79A0,0,0,0,1,.5,5.79Z" fill="url(#ico12_ad4c4f96-09aa-4f91-ba10-5cb8ad530f74)" /><path d="M1.07,2.17H16.93a.57.57,0,0,1,.57.57V5.79a0,0,0,0,1,0,0H.5a0,0,0,0,1,0,0V2.73A.57.57,0,0,1,1.07,2.17Z" fill="#37c2b1" /><path d="M2.81,6.89H15.18a.27.27,0,0,1,.26.27v1.4a.27.27,0,0,1-.26.27H2.81a.27.27,0,0,1-.26-.27V7.16A.27.27,0,0,1,2.81,6.89Z" fill="#fff" /><path d="M2.82,9.68H15.19a.27.27,0,0,1,.26.27v1.41a.27.27,0,0,1-.26.27H2.82a.27.27,0,0,1-.26-.27V10A.27.27,0,0,1,2.82,9.68Z" fill="#37c2b1" /><path d="M2.82,12.5H15.19a.27.27,0,0,1,.26.27v1.41a.27.27,0,0,1-.26.27H2.82a.27.27,0,0,1-.26-.27V12.77A.27.27,0,0,1,2.82,12.5Z" fill="#258277" /></svg>
+<text x="48" y="260" font-size="15.5" font-weight="700" fill="#0f172a">Deterministic Rules</text>
+<text x="48" y="279" font-size="12" font-weight="500" fill="#475569">ADLS Gen2 + .NET Core</text>
+<line x1="48" y1="293" x2="266" y2="293" stroke="#e2e8f0" stroke-width="1"/>
+<circle cx="54" cy="313" r="2.6" fill="#0078d4"/>
+<text x="64" y="317" font-size="12" fill="#334155">Pins source snapshot (SHA-256)</text>
+<circle cx="54" cy="338" r="2.6" fill="#0078d4"/>
+<text x="64" y="342" font-size="12" fill="#334155">Computes forecast &amp; criticality</text>
+<circle cx="54" cy="363" r="2.6" fill="#0078d4"/>
+<text x="64" y="367" font-size="12" fill="#334155">Checks compatibility &amp; freshness</text>
+<circle cx="54" cy="388" r="2.6" fill="#0078d4"/>
+<text x="64" y="392" font-size="12" fill="#334155">Runs before any model call</text>
+<path d="M 284 272.0 H 310" fill="none" stroke="#475569" stroke-width="2.4" marker-end="url(#arrStep)"/>
+<rect x="313" y="114" width="250" height="316" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" filter="url(#cardShadow2)"/>
+<path d="M 327 114 H 549 Q 563 114 563 120 H 313 Q 313 114 327 114 Z" fill="#4f46e5"/>
+<text x="329" y="144" font-size="11" font-weight="700" letter-spacing="0.8" fill="#64748b">STAGE 2</text>
+<rect x="329" y="154" width="218" height="24" rx="12.0" fill="#e0e7ff" /><text x="438.0" y="169.675" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3730a3">AI EXPLORES · READ-ONLY</text>
+<rect x="329" y="192" width="42" height="42" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+<svg x="335" y="198" width="30" height="30" viewBox="0 0 18 18" overflow="visible"><defs><linearGradient id="ico13_b403aca7-f387-4434-96b4-ae157edc835f" x1="-175.993" y1="-343.723" x2="-175.993" y2="-359.232" gradientTransform="translate(212.573 370.548) scale(1.156 1.029)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fea11b" /><stop offset="0.284" stop-color="#fea51a" /><stop offset="0.547" stop-color="#feb018" /><stop offset="0.8" stop-color="#ffc314" /><stop offset="1" stop-color="#ffd70f" /></linearGradient></defs><g><path d="M2.37,7.475H3.2a.267.267,0,0,1,.267.267v6.148a.533.533,0,0,1-.533.533H2.1a0,0,0,0,1,0,0V7.741a.267.267,0,0,1,.267-.267Z" transform="translate(12.507 16.705) rotate(134.919)" fill="#50e6ff" /><path d="M2.325,3.6h.833a.267.267,0,0,1,.267.267v6.583a0,0,0,0,1,0,0H2.591a.533.533,0,0,1-.533-.533V3.865A.267.267,0,0,1,2.325,3.6Z" transform="translate(5.759 0.114) rotate(44.919)" fill="#1490df" /></g><g><path d="M14.53,7.475h.833a.533.533,0,0,1,.533.533v6.148a.267.267,0,0,1-.267.267H14.8a.267.267,0,0,1-.267-.267V7.475a0,0,0,0,1,0,0Z" transform="translate(12.223 -7.555) rotate(45.081)" fill="#50e6ff" /><path d="M15.108,3.6h.833a0,0,0,0,1,0,0v6.583a.267.267,0,0,1-.267.267h-.833a.267.267,0,0,1-.267-.267V4.131a.533.533,0,0,1,.533-.533Z" transform="translate(31.022 1.222) rotate(135.081)" fill="#1490df" /></g><path d="M8.459,9.9H4.87a.193.193,0,0,1-.2-.181.166.166,0,0,1,.018-.075L8.991,1.13a.206.206,0,0,1,.186-.106h4.245a.193.193,0,0,1,.2.181.165.165,0,0,1-.035.1L8.534,7.966h4.928a.193.193,0,0,1,.2.181.176.176,0,0,1-.052.122L5.421,16.788c-.077.046-.624.5-.356-.189h0Z" fill="url(#ico13_b403aca7-f387-4434-96b4-ae157edc835f)" /></svg>
+<rect x="379" y="192" width="42" height="42" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+<svg x="385" y="198" width="30" height="30" viewBox="0 0 18 18" overflow="visible"><defs><radialGradient id="ico14_uuid-2a7407aa-b787-48dd-a96a-0d81ab6e93bb" cx="-67.981" cy="793.199" r=".45" gradientTransform="translate(-17939.03 20368.029) rotate(45) scale(25.091 -34.149)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#83b9f9" /><stop offset="1" stop-color="#0078d4" /></radialGradient></defs><path d="m0,2.7v12.6c0,1.491,1.209,2.7,2.7,2.7h12.6c1.491,0,2.7-1.209,2.7-2.7V2.7c0-1.491-1.209-2.7-2.7-2.7H2.7C1.209,0,0,1.209,0,2.7ZM10.8,0v3.6c0,3.976,3.224,7.2,7.2,7.2h-3.6c-3.976,0-7.199,3.222-7.2,7.198v-3.598c0-3.976-3.224-7.2-7.2-7.2h3.6c3.976,0,7.2-3.224,7.2-7.2Z" fill="url(#ico14_uuid-2a7407aa-b787-48dd-a96a-0d81ab6e93bb)" stroke-width="0" /></svg>
+<text x="329" y="260" font-size="15.5" font-weight="700" fill="#0f172a">Bounded AI Investigation</text>
+<text x="329" y="279" font-size="12" font-weight="500" fill="#475569">Durable Functions + OpenAI</text>
+<line x1="329" y1="293" x2="547" y2="293" stroke="#e2e8f0" stroke-width="1"/>
+<circle cx="335" cy="313" r="2.6" fill="#4f46e5"/>
+<text x="345" y="317" font-size="12" fill="#334155">Read-only tools on Sourcing only</text>
+<circle cx="335" cy="338" r="2.6" fill="#4f46e5"/>
+<text x="345" y="342" font-size="12" fill="#334155">16k tokens · 10 rounds · 90s cap</text>
+<circle cx="335" cy="363" r="2.6" fill="#4f46e5"/>
+<text x="345" y="367" font-size="12" fill="#334155">Strict JSON schema enforcement</text>
+<circle cx="335" cy="388" r="2.6" fill="#4f46e5"/>
+<text x="345" y="392" font-size="12" fill="#334155">SupplyRules.ValidateOutput check</text>
+<path d="M 565 272.0 H 591" fill="none" stroke="#475569" stroke-width="2.4" marker-end="url(#arrStep)"/>
+<rect x="594" y="114" width="250" height="316" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" filter="url(#cardShadow2)"/>
+<path d="M 608 114 H 830 Q 844 114 844 120 H 594 Q 594 114 608 114 Z" fill="#b45309"/>
+<text x="610" y="144" font-size="11" font-weight="700" letter-spacing="0.8" fill="#64748b">STAGE 3</text>
+<rect x="610" y="154" width="218" height="24" rx="12.0" fill="#fef3c7" /><text x="719.0" y="169.675" text-anchor="middle" font-size="10.5" font-weight="700" fill="#92400e">LEDGER LOCKS EVIDENCE</text>
+<rect x="610" y="192" width="42" height="42" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+<svg x="616" y="198" width="30" height="30" viewBox="0 0 18 18" overflow="visible"><defs><linearGradient id="ico15_ef16bf9d-a8b6-4181-b6cd-66fc5203f956" x1="2.59" y1="10.16" x2="15.41" y2="10.16" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#005ba1" /><stop offset="0.07" stop-color="#0060a9" /><stop offset="0.36" stop-color="#0071c8" /><stop offset="0.52" stop-color="#0078d4" /><stop offset="0.64" stop-color="#0074cd" /><stop offset="0.82" stop-color="#006abb" /><stop offset="1" stop-color="#005ba1" /></linearGradient><radialGradient id="ico15_bf3846c3-4d74-4743-ab9a-f334c248bd92" cx="9.36" cy="10.57" r="7.07" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f2f2f2" /><stop offset="0.58" stop-color="#eee" /><stop offset="1" stop-color="#e6e6e6" /></radialGradient></defs><path d="M9,5.14c-3.54,0-6.41-1-6.41-2.32V15.18c0,1.27,2.82,2.3,6.32,2.32H9c3.54,0,6.41-1,6.41-2.32V2.82C15.41,4.11,12.54,5.14,9,5.14Z" fill="url(#ico15_ef16bf9d-a8b6-4181-b6cd-66fc5203f956)" /><path d="M15.41,2.82c0,1.29-2.87,2.32-6.41,2.32s-6.41-1-6.41-2.32S5.46.5,9,.5s6.41,1,6.41,2.32" fill="#e8e8e8" /><path d="M13.92,2.63c0,.82-2.21,1.48-4.92,1.48S4.08,3.45,4.08,2.63,6.29,1.16,9,1.16s4.92.66,4.92,1.47" fill="#50e6ff" /><path d="M9,3a11.55,11.55,0,0,0-3.89.57A11.42,11.42,0,0,0,9,4.11a11.15,11.15,0,0,0,3.89-.58A11.84,11.84,0,0,0,9,3Z" fill="#198ab3" /><path d="M12.9,11.4V8H12v4.13h2.46V11.4ZM5.76,9.73a1.83,1.83,0,0,1-.51-.31.44.44,0,0,1-.12-.32.34.34,0,0,1,.15-.3.68.68,0,0,1,.42-.12,1.62,1.62,0,0,1,1,.29V8.11a2.58,2.58,0,0,0-1-.16,1.64,1.64,0,0,0-1.09.34,1.08,1.08,0,0,0-.42.89c0,.51.32.91,1,1.21a2.88,2.88,0,0,1,.62.36.42.42,0,0,1,.15.32.38.38,0,0,1-.16.31.81.81,0,0,1-.45.11,1.66,1.66,0,0,1-1.09-.42V12a2.17,2.17,0,0,0,1.07.24,1.88,1.88,0,0,0,1.18-.33A1.08,1.08,0,0,0,6.84,11a1.05,1.05,0,0,0-.25-.7A2.42,2.42,0,0,0,5.76,9.73ZM11,11.32a2.34,2.34,0,0,0,.33-1.26A2.32,2.32,0,0,0,11,9a1.81,1.81,0,0,0-.7-.75,2,2,0,0,0-1-.26,2.11,2.11,0,0,0-1.08.27A1.86,1.86,0,0,0,7.49,9a2.46,2.46,0,0,0-.26,1.14,2.26,2.26,0,0,0,.24,1,1.76,1.76,0,0,0,.69.74,2.06,2.06,0,0,0,1,.3l.86,1h1.21L10,12.08A1.79,1.79,0,0,0,11,11.32ZM10,11.07a.94.94,0,0,1-.76.35.92.92,0,0,1-.76-.36,1.52,1.52,0,0,1-.29-1,1.53,1.53,0,0,1,.29-1,1,1,0,0,1,.78-.37.87.87,0,0,1,.75.37,1.62,1.62,0,0,1,.27,1A1.46,1.46,0,0,1,10,11.07Z" fill="url(#ico15_bf3846c3-4d74-4743-ab9a-f334c248bd92)" /></svg>
+<text x="610" y="260" font-size="15.5" font-weight="700" fill="#0f172a">Policy &amp; Hash Lock</text>
+<text x="610" y="279" font-size="12" font-weight="500" fill="#475569">Azure SQL Database</text>
+<line x1="610" y1="293" x2="828" y2="293" stroke="#e2e8f0" stroke-width="1"/>
+<circle cx="616" cy="313" r="2.6" fill="#b45309"/>
+<text x="626" y="317" font-size="12" fill="#334155">Hashes { version, summary, facts }</text>
+<circle cx="616" cy="338" r="2.6" fill="#b45309"/>
+<text x="626" y="342" font-size="12" fill="#334155">3x price shock forces review</text>
+<circle cx="616" cy="363" r="2.6" fill="#b45309"/>
+<text x="626" y="367" font-size="12" fill="#334155">Optimistic concurrency versioning</text>
+<circle cx="616" cy="388" r="2.6" fill="#b45309"/>
+<text x="626" y="392" font-size="12" fill="#334155">Never rewrites old decisions</text>
+<path d="M 846 272.0 H 872" fill="none" stroke="#475569" stroke-width="2.4" marker-end="url(#arrStep)"/>
+<rect x="875" y="114" width="250" height="316" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" filter="url(#cardShadow2)"/>
+<path d="M 889 114 H 1111 Q 1125 114 1125 120 H 875 Q 875 114 889 114 Z" fill="#0f766e"/>
+<text x="891" y="144" font-size="11" font-weight="700" letter-spacing="0.8" fill="#64748b">STAGE 4</text>
+<rect x="891" y="154" width="218" height="24" rx="12.0" fill="#ccfbf1" /><text x="1000.0" y="169.675" text-anchor="middle" font-size="10.5" font-weight="700" fill="#115e59">HUMAN DECIDES</text>
+<rect x="891" y="192" width="42" height="42" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+<svg x="897" y="198" width="30" height="30" viewBox="0 0 18 18" overflow="visible">
+  <path d="m3.802,14.032c.388.242,1.033.511,1.715.511.621,0,1.198-.18,1.676-.487,0,0,.001,0,.002-.001l1.805-1.128v4.073c-.286,0-.574-.078-.824-.234l-4.374-2.734Z" fill="#225086"/>
+  <path d="m7.853,1.507L.353,9.967c-.579.654-.428,1.642.323,2.111,0,0,2.776,1.735,3.126,1.954.388.242,1.033.511,1.715.511.621,0,1.198-.18,1.676-.487,0,0,.001,0,.002-.001l1.805-1.128-4.364-2.728,4.365-4.924V1s0,0,0,0c-.424,0-.847.169-1.147.507Z" fill="#6df"/>
+  <polygon points="4.636 10.199 4.688 10.231 9 12.927 9.001 12.927 9.001 12.927 9.001 5.276 9 5.275 4.636 10.199" fill="#cbf8ff"/>
+  <path d="m17.324,12.078c.751-.469.902-1.457.323-2.111l-4.921-5.551c-.397-.185-.842-.291-1.313-.291-.925,0-1.752.399-2.302,1.026l-.109.123h0s4.364,4.924,4.364,4.924h0s0,0,0,0l-4.365,2.728v4.073c.287,0,.573-.078.823-.234l7.5-4.688Z" fill="#074793"/>
+  <path d="m9.001,1v4.275s.109-.123.109-.123c.55-.627,1.377-1.026,2.302-1.026.472,0,.916.107,1.313.291l-2.579-2.909c-.299-.338-.723-.507-1.146-.507Z" fill="#0294e4"/>
+  <polygon points="13.365 10.199 13.365 10.199 13.365 10.199 9.001 5.276 9.001 12.926 13.365 10.199" fill="#96bcc2"/>
+</svg>
+<text x="891" y="260" font-size="15.5" font-weight="700" fill="#0f172a">Human Authorisation</text>
+<text x="891" y="279" font-size="12" font-weight="500" fill="#475569">Microsoft Entra ID</text>
+<line x1="891" y1="293" x2="1109" y2="293" stroke="#e2e8f0" stroke-width="1"/>
+<circle cx="897" cy="313" r="2.6" fill="#0f766e"/>
+<text x="907" y="317" font-size="12" fill="#334155">Named authenticated reviewer</text>
+<circle cx="897" cy="338" r="2.6" fill="#0f766e"/>
+<text x="907" y="342" font-size="12" fill="#334155">Sees pinned source &amp; rationale</text>
+<circle cx="897" cy="363" r="2.6" fill="#0f766e"/>
+<text x="907" y="367" font-size="12" fill="#334155">Approves exact proposal hash</text>
+<circle cx="897" cy="388" r="2.6" fill="#0f766e"/>
+<text x="907" y="392" font-size="12" fill="#334155">Explicit rejection &amp; escalation</text>
+<path d="M 1127 272.0 H 1153" fill="none" stroke="#475569" stroke-width="2.4" marker-end="url(#arrStep)"/>
+<rect x="1156" y="114" width="250" height="316" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" filter="url(#cardShadow2)"/>
+<path d="M 1170 114 H 1392 Q 1406 114 1406 120 H 1156 Q 1156 114 1170 114 Z" fill="#047857"/>
+<text x="1172" y="144" font-size="11" font-weight="700" letter-spacing="0.8" fill="#64748b">STAGE 5</text>
+<rect x="1172" y="154" width="218" height="24" rx="12.0" fill="#d1fae5" /><text x="1281.0" y="169.675" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">CODE RECHECKS</text>
+<rect x="1172" y="192" width="42" height="42" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+<svg x="1178" y="198" width="30" height="30" viewBox="0 0 18 18" overflow="visible"><defs><radialGradient id="ico17_e2cf8746-c9a8-4eee-86c2-4951983c6032" cx="13428.81" cy="3518.86" r="56.67" gradientTransform="translate(-2005.33 -518.83) scale(0.15)" gradientUnits="userSpaceOnUse"><stop offset="0.18" stop-color="#5ea0ef" /><stop offset="1" stop-color="#0078d4" /></radialGradient><linearGradient id="ico17_bdd213dd-d313-473c-8ff4-0133fd3a9033" x1="4.4" y1="11.48" x2="4.37" y2="7.53" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ccc" /><stop offset="1" stop-color="#fcfcfc" /></linearGradient><linearGradient id="ico17_afcc63c5-3649-4476-a742-bcb53a569f3c" x1="10.13" y1="15.45" x2="10.13" y2="11.9" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ccc" /><stop offset="1" stop-color="#fcfcfc" /></linearGradient><linearGradient id="ico17_bd873f0b-9954-4aa5-a3df-9f4c64e8729d" x1="14.18" y1="11.15" x2="14.18" y2="7.38" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ccc" /><stop offset="1" stop-color="#fcfcfc" /></linearGradient></defs><path id="ico17_ee75dd06-1aca-4f76-9d11-d05a284020ad" d="M14.21,15.72A8.5,8.5,0,0,1,3.79,2.28l.09-.06a8.5,8.5,0,0,1,10.33,13.5" fill="url(#ico17_e2cf8746-c9a8-4eee-86c2-4951983c6032)" /><path d="M6.69,7.23A13,13,0,0,1,15.6,3.65a8.47,8.47,0,0,0-1.49-1.44,14.34,14.34,0,0,0-4.69,1.1A12.54,12.54,0,0,0,5.34,6.13,2.76,2.76,0,0,1,6.69,7.23Z" fill="#fff" opacity="0.6" /><path d="M2.48,10.65a17.86,17.86,0,0,0-.83,2.62,7.82,7.82,0,0,0,.62.92c.18.23.35.44.55.65A17.94,17.94,0,0,1,3.9,11.37,2.76,2.76,0,0,1,2.48,10.65Z" fill="#fff" opacity="0.6" /><path d="M3.46,6.11a12,12,0,0,1-.69-2.94,8.15,8.15,0,0,0-1.1,1.45A12.69,12.69,0,0,0,2.24,7,2.69,2.69,0,0,1,3.46,6.11Z" fill="#f2f2f2" opacity="0.55" /><circle cx="4.38" cy="8.68" r="2.73" fill="url(#ico17_bdd213dd-d313-473c-8ff4-0133fd3a9033)" /><path d="M8.36,13.67A1.77,1.77,0,0,1,8.9,12.4a11.88,11.88,0,0,1-2.53-1.86,2.74,2.74,0,0,1-1.49.83,13.1,13.1,0,0,0,1.45,1.28A12.12,12.12,0,0,0,8.38,13.9,1.79,1.79,0,0,1,8.36,13.67Z" fill="#f2f2f2" opacity="0.55" /><path d="M14.66,13.88a12,12,0,0,1-2.76-.32.41.41,0,0,1,0,.11,1.75,1.75,0,0,1-.51,1.24,13.69,13.69,0,0,0,3.42.24A8.21,8.21,0,0,0,16,13.81,11.5,11.5,0,0,1,14.66,13.88Z" fill="#f2f2f2" opacity="0.55" /><circle cx="10.13" cy="13.67" r="1.78" fill="url(#ico17_afcc63c5-3649-4476-a742-bcb53a569f3c)" /><path d="M12.32,8.93a1.83,1.83,0,0,1,.61-1A25.5,25.5,0,0,1,8.47,3.79a16.91,16.91,0,0,1-2-2.92,7.64,7.64,0,0,0-1.09.42A18.14,18.14,0,0,0,7.53,4.47,26.44,26.44,0,0,0,12.32,8.93Z" fill="#f2f2f2" opacity="0.7" /><circle cx="14.18" cy="9.27" r="1.89" fill="url(#ico17_bd873f0b-9954-4aa5-a3df-9f4c64e8729d)" /><path d="M17.35,10.54,17,10.37l0,0-.3-.16-.06,0L16.38,10l-.07,0L16,9.8a1.76,1.76,0,0,1-.64.92c.12.08.25.15.38.22l.08.05.35.19,0,0,.86.45h0a8.63,8.63,0,0,0,.29-1.11Z" fill="#f2f2f2" opacity="0.55" /><circle cx="4.38" cy="8.68" r="2.73" fill="url(#ico17_bdd213dd-d313-473c-8ff4-0133fd3a9033)" /><circle cx="10.13" cy="13.67" r="1.78" fill="url(#ico17_afcc63c5-3649-4476-a742-bcb53a569f3c)" /></svg>
+<rect x="1222" y="192" width="42" height="42" rx="10" fill="#f8fafc" stroke="#e2e8f0"/>
+<svg x="1228" y="198" width="30" height="30" viewBox="0 0 18 18" overflow="visible"><defs><linearGradient id="ico18_ad4c4f96-09aa-4f91-ba10-5cb8ad530f74" x1="9" y1="15.83" x2="9" y2="5.79" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#b3b3b3" /><stop offset="0.26" stop-color="#c1c1c1" /><stop offset="1" stop-color="#e6e6e6" /></linearGradient></defs><path d="M.5,5.79h17a0,0,0,0,1,0,0v9.48a.57.57,0,0,1-.57.57H1.07a.57.57,0,0,1-.57-.57V5.79A0,0,0,0,1,.5,5.79Z" fill="url(#ico18_ad4c4f96-09aa-4f91-ba10-5cb8ad530f74)" /><path d="M1.07,2.17H16.93a.57.57,0,0,1,.57.57V5.79a0,0,0,0,1,0,0H.5a0,0,0,0,1,0,0V2.73A.57.57,0,0,1,1.07,2.17Z" fill="#37c2b1" /><path d="M2.81,6.89H15.18a.27.27,0,0,1,.26.27v1.4a.27.27,0,0,1-.26.27H2.81a.27.27,0,0,1-.26-.27V7.16A.27.27,0,0,1,2.81,6.89Z" fill="#fff" /><path d="M2.82,9.68H15.19a.27.27,0,0,1,.26.27v1.41a.27.27,0,0,1-.26.27H2.82a.27.27,0,0,1-.26-.27V10A.27.27,0,0,1,2.82,9.68Z" fill="#37c2b1" /><path d="M2.82,12.5H15.19a.27.27,0,0,1,.26.27v1.41a.27.27,0,0,1-.26.27H2.82a.27.27,0,0,1-.26-.27V12.77A.27.27,0,0,1,2.82,12.5Z" fill="#258277" /></svg>
+<text x="1172" y="260" font-size="15.5" font-weight="700" fill="#0f172a">Recheck &amp; Receipt</text>
+<text x="1172" y="279" font-size="12" font-weight="500" fill="#475569">App Service + Blob Storage</text>
+<line x1="1172" y1="293" x2="1390" y2="293" stroke="#e2e8f0" stroke-width="1"/>
+<circle cx="1178" cy="313" r="2.6" fill="#047857"/>
+<text x="1188" y="317" font-size="12" fill="#334155">Recomputes SHA-256 hash</text>
+<circle cx="1178" cy="338" r="2.6" fill="#047857"/>
+<text x="1188" y="342" font-size="12" fill="#334155">Re-verifies 24h supplier age</text>
+<circle cx="1178" cy="363" r="2.6" fill="#047857"/>
+<text x="1188" y="367" font-size="12" fill="#334155">Single idempotent receipt</text>
+<circle cx="1178" cy="388" r="2.6" fill="#047857"/>
+<text x="1188" y="392" font-size="12" fill="#334155">Zero external orders or writes</text>
+<rect x="32" y="458" width="1376" height="136" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.25" filter="url(#cardShadow2)"/>
+<text x="52" y="485" font-size="11.5" font-weight="700" letter-spacing="0.8" fill="#991b1b">FAIL-CLOSED GUARANTEES — TESTED UNCOMFORTABLE PATHS</text>
+<rect x="52" y="499" width="430" height="78" rx="10" fill="#fef2f2" stroke="#fecaca" stroke-width="1.2"/>
+<text x="66" y="522" font-size="13.5" font-weight="700" fill="#991b1b">Changed or tampered proposal</text>
+<text x="66" y="544" font-size="12" fill="#334155">Execution denied with HTTP 409; prior approval never</text>
+<text x="66" y="562" font-size="12" fill="#334155">silently transfers to updated evidence or rules.</text>
+<rect x="504" y="499" width="430" height="78" rx="10" fill="#fffbeb" stroke="#fde68a" stroke-width="1.2"/>
+<text x="518" y="522" font-size="13.5" font-weight="700" fill="#92400e">Duplicate execution request</text>
+<text x="518" y="544" font-size="12" fill="#334155">Returns the existing persisted simulated receipt</text>
+<text x="518" y="562" font-size="12" fill="#334155">idempotently; never executes a second time.</text>
+<rect x="956" y="499" width="432" height="78" rx="10" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1.2"/>
+<text x="970" y="522" font-size="13.5" font-weight="700" fill="#075985">Stale, incompatible, or missing supply</text>
+<text x="970" y="544" font-size="12" fill="#334155">Escalates explicitly with recorded reason; never</text>
+<text x="970" y="562" font-size="12" fill="#334155">fabricates stock or silently substitutes Replay.</text>
+<text x="34" y="625" font-size="12" fill="#64748b">Reference code: src/SupplyGuard.Core/AzureOpenAiAgentService.cs &amp; src/SupplyGuard.Core/Rules.cs</text>
+</g></svg>
