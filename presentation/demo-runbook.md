@@ -14,26 +14,38 @@ and a persistent chapter rail. Its content, illustrations and code are original;
 system fonts and embedded vectors keep the page self-contained. The RMG HTML
 remains the inspiration for grouped product cards, colour-coded animated
 connections and path highlighting. There are no RMG components or alternative
-"Option A/B" architectures. Three business-context chapters open the presentation:
+"Option A/B" architectures. Seven opening chapters frame the presentation:
 
-1. **01 / Why we are here** (`Business challenge`): surging
+1. **01 / Introduction** (`Case Study 10 / Introduction`): simple title slide
+   for *Multi-Agent Medicine Shortage Management for Contoso Pharma*,
+   presented by Sam Goudie, Sr Solution Engineer at Microsoft.
+2. **02 / Why we are here** (`Case Study 10 / Why we are here`): the case-study
+   problem statement in italics on the starry ambient background.
+3. **03 / The state of today** (`Business challenge`): surging
    shortage alerts across marketing-authorisation holders (MAHs), wholesalers
-   and hospitals; the four-step manual triage/sourcing bottleneck; and the fallout
-   for winter antibiotic/paediatric care and European Shortages Monitoring
-   Platform (ESMP) reporting.
-2. **02 / The business case** (`Business case & why now`): the 2025–2028
-   inflection window (Feb 2025 EMA ESMP mandate, winter parliamentary escalation,
-   and 2026 Norwegian Medical Products Agency notification reforms) and the value
-   at stake (cancelled treatments, 3–5× emergency import costs, tripled
-   notification volumes, and agency mandate/budget sponsored by the
-   Director-General and Ministry of Health).
-3. **03 / Target outcome** (`Target outcome & SupplyGuard Copilot`): target board
+   and hospitals; the four-step manual triage/sourcing bottleneck; and where
+   outputs are sent in the process (pharmacies and wholesalers for EU/EEA alternative
+   import orders and regional stock allocation, clinicians and patients for
+   substitution guidance and public alerts, and the EMA shortage platform for
+   European Shortages Monitoring Platform filings).
+4. **04 / The business case** (`Case Study 10 / The business case`): the three
+   core business drivers and objectives—**Regulatory mandate** (Feb 2025 mandatory
+   EMA ESMP reporting), **Financial cost** (up to 5× emergency import costs when
+   shortages are not detected early), and **Public trust** (shortage notifications
+   tripling over two years with parliamentary escalation).
+5. **05 / Target outcome** (`Target outcome & SupplyGuard Copilot`): target board
    outcomes (6–8 weeks earlier detection, faster Nordic/EU sourcing, fewer
    unmitigated critical shortages and ESMP reporting compliance) and how
    SupplyGuard Copilot delivers them through five governed specialist AI roles
    (Prediction, Criticality, Sourcing, Allocation, Communication) with a human
    gate for anything outside of standard practice.
-4. **04 / The agent network** (`Agentic architecture brief`): three-circle Venn
+6. **06 / Specialist agents** (`SupplyGuard Copilot / Specialist AI agents`): an
+   animated orchestration stage showing SupplyGuard Copilot at the top command hub
+   managing the five specialist agents (Shortage Prediction, Criticality
+   Assessment, Alternative Sourcing, Allocation Coordination, and Communication),
+   highlighting what each agent represents, the end-to-end job it owns, and how
+   all outputs consolidate into the human pharmacist approval gate.
+7. **07 / Agent governance** (`Agentic architecture brief`): three-circle Venn
    composition with the SupplyGuard Copilot shield at the central intersection
    between the shortage case supervisor and clinical pharmacist panel approval
    authority, surrounded by Every specialist agent (`L2–L4`), Every autonomy tier,
@@ -50,12 +62,12 @@ not a measured result or a claim based on the forecast horizon. Clinical
 validation, real procurement and reporting compliance are not claimed for the
 prototype. It still uses generated data and simulated actions.
 
-All four opening chapters use dedicated stages (`#challenge-stage`,
-`#business-case-stage`, `#target-outcome-stage` and `#agent-network-stage`) that pause cleanly when motion
+The opening chapters use dedicated stages (`#intro-stage`, `#challenge-stage`,
+`#business-case-stage`, `#target-outcome-stage`, `#agent-jobs-stage` and `#agent-network-stage`) that pause cleanly when motion
 is paused or reduced-motion is enabled. They use the existing staggered entrances,
 motion controls and chapter slider; nothing advances automatically.
 
-**Explore the app** leads into **05 / Overview**, with
+**Explore the app** leads into **08 / Overview**, with
 an original, luminous infinity-shaped story map inspired by the lifecycle
 composition on Ubiquitous Innovation slide 9. A centred, width-capped composition
 keeps the loop's natural 5:2 proportions and fits above the chapter slider rather
