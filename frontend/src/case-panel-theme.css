@@ -1,22 +1,22 @@
 .app[data-theme="navy"] .case-workspace > .panel:not(.welcome) {
   color-scheme: light;
-  --surface: #fff;
-  --paper: #fff;
-  --surface-soft: #f3f6f3;
-  --ink: #1c2925;
-  --muted: #4a5b54;
-  --border: #cbd7cf;
-  --control-border: #728378;
-  --accent: #286048;
-  --accent-hover: #1d4b38;
-  --accent-soft: #e6f1e9;
+  --surface: #edf5fb;
+  --paper: #f9fcff;
+  --surface-soft: #dfeaf4;
+  --ink: #192f42;
+  --muted: #435e72;
+  --border: #b8cbdc;
+  --control-border: #68849b;
+  --accent: #1f5878;
+  --accent-hover: #17435c;
+  --accent-soft: #d6e9f5;
   --teal: var(--accent);
   --teal-hover: var(--accent-hover);
   --teal-soft: var(--accent-soft);
   --copper: var(--accent);
   --copper-ink: var(--accent);
   --blue: var(--accent);
-  --blue-soft: #e6f1e9;
+  --blue-soft: #d6e9f5;
   --amber: #72410e;
   --amber-soft: #fff0d4;
   --danger: #a32929;
@@ -27,6 +27,20 @@
   --primary-hover: var(--accent-hover);
   --primary-ink: #fff;
   color: var(--ink);
+}
+
+.app[data-theme="navy"] .case-workspace > .panel.detail-header:not(.welcome) {
+  --surface: #243b59;
+  --surface-soft: #34516f;
+  --ink: #f3f8fc;
+  --muted: #d0dfeb;
+  --border: #607f9c;
+  --control-border: #a4bccc;
+  --accent: #d2e7fb;
+  --primary-background: #b9d8ff;
+  --primary-ink: #14233b;
+  --primary-hover: #d2e7ff;
+  --blue: #cfe4ff;
 }
 
 .app[data-theme="graphite"] .case-workspace > .panel:not(.welcome) {

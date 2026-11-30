@@ -53,7 +53,7 @@ public sealed class AzureOpenAiAgentService : IAgentService
         var totals = new RunTotals();
 
         var forecast = SupplyRules.ProjectForecast(source);
-        var criticality = SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand.Count);
+        var criticality = SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand);
         var candidates = SupplyRules.AssessCandidates(source.Product, source.Suppliers,
             SupplyRules.EvidenceTime(source.Scenario, source.Stock.ObservedAt, DateTimeOffset.UtcNow), TimeSpan.FromHours(24));
         var allocation = SupplyRules.Allocate(source.RegionalDemand.Select(x => (x.Region, x.Demand)).ToArray(),

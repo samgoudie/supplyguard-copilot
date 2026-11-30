@@ -27,6 +27,33 @@ public sealed class RulesTests
     }
 
     [Fact]
+    public void CriticalityCountsOnlyRegionsWithProjectedShortfall()
+    {
+        var noShortfall = SupplyRules.ScoreCriticality(15, 4,
+        [
+            new AllocationInfo("North", 0, 0),
+            new AllocationInfo("Central", 0, 0),
+            new AllocationInfo("West", 0, 0),
+            new AllocationInfo("East", 0, 0),
+            new AllocationInfo("South", 0, 0)
+        ]);
+        var oneShortfall = SupplyRules.ScoreCriticality(15, 4,
+        [
+            new AllocationInfo("North", 12, 12),
+            new AllocationInfo("Central", 0, 0),
+            new AllocationInfo("West", 0, 0),
+            new AllocationInfo("East", 0, 0),
+            new AllocationInfo("South", 0, 0)
+        ]);
+
+        Assert.Equal(40, noShortfall.Score);
+        Assert.Equal("moderate", noShortfall.Level);
+        Assert.Contains("0 regions with projected shortfall.", noShortfall.Factors);
+        Assert.Equal(45, oneShortfall.Score);
+        Assert.Contains("1 region with projected shortfall.", oneShortfall.Factors);
+    }
+
+    [Fact]
     public void CandidateAssessmentRejectsStaleAndIncompatibleEvidence()
     {
         var candidates = new[]
@@ -51,7 +78,7 @@ public sealed class RulesTests
         var allocation = SupplyRules.Allocate(source.RegionalDemand.Select(d => (d.Region, d.Demand)).ToArray(),
             candidates.Where(c => c.Eligible).Sum(c => c.AvailableUnits));
         var forecast = new ForecastInfo((int)Math.Ceiling(source.Stock.OnHand / source.Stock.DailyDemand), "moderate", "Synthetic balance");
-        var criticality = SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand.Count);
+        var criticality = SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand);
         var proposal = SupplyRules.BuildProposal(3, "plan", new
         {
             sourceHash = source.Hash, Forecast = forecast, Criticality = criticality, Candidates = candidates, Allocation = allocation
@@ -218,7 +245,7 @@ public sealed class RulesTests
         var candidates = SupplyRules.AssessCandidates(source.Product, source.Suppliers,
             DateTimeOffset.UtcNow, TimeSpan.FromHours(24));
         var output = new AgentOutput(SupplyRules.ProjectForecast(source),
-            SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand.Count),
+            SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand),
             candidates, SupplyRules.Allocate(source.RegionalDemand.Select(x => (x.Region, x.Demand)).ToArray(),
                 candidates.Where(x => x.Eligible).Sum(x => x.AvailableUnits)),
             new CommunicationInfo(source.Product.Name, source.Product.Name), "Legacy analysis", []);
@@ -241,7 +268,7 @@ public sealed class RulesTests
         var candidates = SupplyRules.AssessCandidates(source.Product, source.Suppliers, DateTimeOffset.UtcNow, TimeSpan.FromHours(24));
         var draft = length == 0 ? "" : source.Product.Name.PadRight(length, '.');
         var output = new AgentOutput(new ForecastInfo(4, "moderate", "Deterministic inventory balance"),
-            SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand.Count),
+            SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand),
             candidates, SupplyRules.Allocate(source.RegionalDemand.Select(x => (x.Region, x.Demand)).ToArray(),
                 candidates.Where(x => x.Eligible).Sum(x => x.AvailableUnits)),
             new CommunicationInfo(draft, draft), "Synthetic analysis", [], ReplaySpecialists());

@@ -13,7 +13,7 @@ public sealed class LegacyCompletionTests
         var source = SyntheticSourceGenerator.Create("normal-shortage", now);
         var candidates = SupplyRules.AssessCandidates(source.Product, source.Suppliers, now, TimeSpan.FromHours(24));
         var output = new AgentOutput(SupplyRules.ProjectForecast(source),
-            SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand.Count),
+            SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand),
             candidates, SupplyRules.Allocate(source.RegionalDemand.Select(x => (x.Region, x.Demand)).ToArray(),
                 candidates.Where(x => x.Eligible).Sum(x => x.AvailableUnits)),
             new CommunicationInfo(source.Product.Name, source.Product.Name), "Legacy analysis", []);
@@ -206,7 +206,7 @@ public sealed class LegacyCompletionTests
         source = source with { Hash = hash, Evidence = evidence.Select(item => item with { Hash = hash }).ToArray() };
         var candidates = SupplyRules.AssessCandidates(source.Product, source.Suppliers, now, TimeSpan.FromHours(24));
         var forecast = SupplyRules.ProjectForecast(source);
-        var criticality = SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand.Count);
+        var criticality = SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand);
         var tools = new[] { "supplier_catalogue", "supplier_list" };
         var specialists = new[] { "Prediction", "Criticality", "Sourcing", "Allocation", "Communication" }
             .Select(name => new SpecialistInfo(name, "completed", "Recorded synthetic assessment.", "Azure OpenAI", "test-model",

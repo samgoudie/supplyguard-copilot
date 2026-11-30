@@ -103,7 +103,7 @@ public sealed class FabricScenarioDataTests
         var allocation = SupplyRules.Allocate(source.RegionalDemand.Select(d => (d.Region, d.Demand)).ToArray(),
             candidates.Where(c => c.Eligible).Sum(c => c.AvailableUnits));
         var forecast = SupplyRules.ProjectForecast(source);
-        var criticality = SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand.Count);
+        var criticality = SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand);
         SupplyRules.ValidateOutput(new AgentOutput(forecast, criticality, candidates, allocation,
             new CommunicationInfo(source.Product.Name, source.Product.Name), "Synthetic snapshot", [],
             [

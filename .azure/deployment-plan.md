@@ -1,3 +1,278 @@
+# Amoxicillin regional shortfall correction
+
+Status: Validated
+Targets: `app-supplyguard-dev-def4` and `func-supplyguard-dev-def4`,
+`rg-supplyguard-dev-def4`, Sweden Central, subscription
+`837e8181-490b-4b26-88de-1e3a895924e0`.
+recipe.type: azcli
+
+Correct the inconsistency where Amoxicillin shows five regions affected while
+every regional forecast shortfall is zero. Count only regions with positive
+shortfall in the operational criticality calculation, and make zero-shortfall
+regional rows explicit in the UI. Add focused regression tests. The user
+approved deploying the coordinated App Service and Function App code
+correction while leaving the saved AI-approved case and all case data
+unchanged. No infrastructure, settings, runtime or role changes are in scope.
+
+- [x] Implement the correction and frontend regression test
+- [x] Run backend tests
+- [x] Validate the complete release
+- [x] Deploy the approved application-code change to the test apps
+
+- [ ] All validation checks pass
+  - [x] 1. Core Validation (CLI, authentication, Bicep, validate, what-if)
+  - [x] 2. Docker Build (not applicable; App Service)
+  - [x] 3. Azure Policy Validation
+
+## Validation Proof
+
+Release build: staged frontend `npm test` passed 70/70; `npm run build` passed
+TypeScript and Vite. Backend: temporary .NET SDK 8.0.428 was installed in the
+session workspace;
+`dotnet test tests\SupplyGuard.Core.Tests\SupplyGuard.Core.Tests.csproj
+--no-restore --verbosity quiet` passed 129, skipped 2; `dotnet build
+src\SupplyGuard.Api\SupplyGuard.Api.csproj --no-restore --verbosity quiet`
+passed with zero warnings or errors. API and Function App packages published
+successfully. A clean isolated Function publish hit a missing generated worker
+extension asset; publishing from the repository with its existing generated
+extension cache succeeded.
+
+Azure CLI and authentication passed. `az bicep build --file
+infra\main.bicep`, subscription-scope `az deployment sub validate`, and
+preview-only `az deployment sub what-if` passed using the existing app's
+parameters; what-if showed 15 creates, 74 modifications and 85 deletes. This
+is preview only; none of those infrastructure changes are authorised or
+applied. Azure Policy states for the resource group: 19 Compliant, 70 Exempt,
+zero NonCompliant. No infrastructure or RBAC files changed. Docker is not
+used by this App Service deployment.
+
+Frontend build Node version: 26.13.0; package engine requires >=24. App Service
+runtime remains `DOTNETCORE|8.0` and is not changed by this release. The saved
+Amoxicillin case remains unchanged; deployment approval applies to application
+code only.
+
+## Deployment scope and gate decision
+
+The existing Function App is Azure Storage-backed (`AzureWebJobsStorage__*`
+settings are present; no Durable Task Scheduler connection setting is
+configured). The deployment checklist calls for Durable Task Scheduler, but on
+30 November 2026 the user directed proceeding with the regional-distribution
+correction on this test app without that additional migration/check. Deploy only
+the coordinated App Service and Function App code packages. Do not change
+infrastructure, settings, runtime, identities, roles, or saved case data. A
+partial App Service-only release is unsafe because the API and Function App
+must use the same criticality rules.
+
+## Deployment outcome — 30 November 2026
+
+- App Service `app-supplyguard-dev-def4`: deployment
+  `db1861a5-0203-4ab6-b6b7-c61aec6aaa9a`, `RuntimeSuccessful`.
+- Function App `func-supplyguard-dev-def4`: deployment
+  `781e58ae-3be6-4fba-a145-45de4793c5f5`, successful; all seven functions
+  registered.
+- Package SHA-256: API
+  `CD9CACBDC0812660214F9B8445D4C028CE4B3D17887445863E03A0CB151BD25A`;
+  Functions
+  `9174A6F96C6D9393FF003068B8AE8D3AA6278EF58423C9BB25ECA5B20AB44B3D`.
+- `GET /healthz` returned HTTP 200. The browser confirmed the Amoxicillin
+  regional panel now says “No projected regional shortfall in the published
+  forecast”; JavaScript and stylesheet assets returned HTTP 200.
+- The stored case was not refreshed or edited. It remains AI Approved, v3,
+  with its previously saved priority/criticality; the corrected scoring applies
+  to new assessments.
+
+---
+
+# Failed cases display release
+
+Status: Validated
+Target: `app-supplyguard-dev-def4`, `rg-supplyguard-dev-def4`, Sweden Central,
+subscription `837e8181-490b-4b26-88de-1e3a895924e0`.
+recipe.type: azcli
+
+On 30 November 2026 the user approved a frontend-only change to display all
+failed cases under Past cases, without archiving or changing their stored
+state. Failed cases remain current in the backend and can be retried; they
+continue to occupy their medicine's current-case slot. Publish only the
+frontend assets and index on the exact live baseline. No data, API,
+infrastructure, role, setting or other case change is authorised.
+
+Validation must include frontend tests, build, and a live-based browser check.
+Upload fingerprinted assets before switching the index, preserve the current
+index and assets for rollback, and verify health and the authenticated case
+list after deployment. The user explicitly confirmed replacement of the live
+index after validation. No resources will be created or resized.
+
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if)
+  - [x] 2. Docker Build (not applicable; static frontend)
+  - [x] 3. Azure Policy Validation
+
+## Section 7: Validation Proof
+
+30 November 2026: worktree frontend tests passed 70/70; an isolated copy of
+the exact live source passed 69/69 and TypeScript/Vite production build.
+Before the change, rebuilding this source reproduced the live JavaScript
+and CSS SHA-256 hashes. A synthetic browser confirmed active cases appear
+above Past cases, failed cases appear under Past cases with their status,
+other past cases remain present, and the explanatory note is visible.
+
+The Azure CLI helper passed CLI, authentication, Bicep compilation,
+subscription validation and preview-only what-if (14 create, 71 modify,
+84 delete; none authorised or applied). The resource group's policy states
+were 19 Compliant and 70 Exempt, with no NonCompliant states. No
+infrastructure or role assignment files changed. The live runtime is
+`DOTNETCORE|8.0`; Node 26.13.0 was used only for the frontend build.
+
+Candidate JavaScript SHA-256:
+`57292397EB9D97FBEBF4A19F76C738C940D393400C8811CF5C353AA7B4BBC21F`.
+Candidate index SHA-256:
+`0DF9EE9685C16503498348218D4FDE32DDDC41D1D05F2EDD1D3392FDD690AEC3`.
+The generated CSS is unchanged from the live release.
+
+## Deployment verification
+
+30 November 2026: OneDeploy uploaded the JavaScript as deployment
+`8e621abb-8917-4336-9769-13020e4f83ff` and switched the approved index as
+deployment `0f303630-665f-46eb-a6b0-55d602169b36`; both returned status 4.
+Live index, JavaScript and CSS hashes matched the candidate, `/healthz`
+returned 200, and the previous JavaScript and both shared stylesheets
+remained available.
+
+The authenticated live case list showed five active cases above Past cases.
+Past cases contained Budesonide labelled Failed and the retry explanation.
+The workspace API still reported that case as `failed`, version 3. No case
+action was performed.
+
+Live role-assignment queries confirmed the existing API and Function identities'
+Key Vault, storage and OpenAI roles match the resource-scoped assignments in
+`infra/modules/role-assignments.bicep`; no role changes were made.
+
+---
+
+# Shortage cases visual release
+
+Status: Validated
+Target: `app-supplyguard-dev-def4`, `rg-supplyguard-dev-def4`, Sweden Central,
+subscription `837e8181-490b-4b26-88de-1e3a895924e0`.
+recipe.type: azcli
+
+The user approved deploying the blue case panels, investigation-card contrast,
+severity-coloured outlook and priority tiles, and removal of the highlighted
+historical supplier notice on 30 November 2026. Build a static frontend from the
+last deployed source with only these changes. Publish fingerprinted assets before
+switching the existing index; retain the exact previous index and existing chat
+stylesheet. Do not deploy infrastructure, restart the app, or change case data,
+settings or role assignments.
+
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if)
+  - [x] 2. Docker Build (not applicable; static frontend)
+  - [x] 3. Azure Policy Validation
+
+## Role Assignment Verification
+
+The existing Bicep assigns the API and Functions identities resource-scoped
+Key Vault, storage, OpenAI and scheduler roles. This release adds no backend,
+identity or role changes.
+
+## Section 7: Validation Proof
+
+30 November 2026: the isolated live-based candidate passed 68 frontend tests
+and `npm run build` with TypeScript checking. An unmodified rebuild reproduced
+the current live JavaScript and CSS hashes. The candidate differs from that
+source only in the approved case presentation files. A synthetic browser check,
+without injected preview CSS, confirmed the case colours, neutral unassessed
+state, historical notice removal, current supplier warning, specialist text and
+existing chat heading in all three themes.
+
+The Azure CLI helper passed CLI, authentication, Bicep compilation, subscription
+validation and preview-only what-if at 10:05 UTC (14 create, 71 modify,
+84 delete; none to apply). Policy returned ten Exempt states and no
+NonCompliant states. The App Service runtime is `DOTNETCORE|8.0`; Node 26.13.0
+was used only to build the static frontend, whose package requires `>=24`.
+
+Candidate SHA-256: index
+`6BA748EEC102A143EB27546E5F006A6171C0097086EBAFDF4B9D056285348F0A`;
+JavaScript `73809E3E4544083B7289B352D19ED91F6B819F74013656C10D293692DAD788F3`;
+CSS `2E07C80980D220C812830B4AB98A80D99A2946636BE8CA4836151F4D405AC6F2`.
+
+## Deployment verification
+
+30 November 2026: deployed the CSS, JavaScript and index in that order using
+static OneDeploy with cleaning and restart disabled. Deployment IDs
+`e5fd3fa2-04c8-477f-a36f-f281dad5b52a`,
+`add52bc6-1e17-49f6-bbce-8822103e573c` and
+`30eb407a-35d1-4103-9c74-8b363a48fc9a` completed with status 4.
+The live index and both new assets matched the candidate hashes, the previous
+assets and chat stylesheet remained available, and `/healthz` returned 200.
+The App Service was running.
+
+After reloading the authenticated live app without preview styles, the three
+themes showed the expected low, moderate, high and unassessed colours. The
+historical notice was absent, the other supplier warning remained, and the
+investigation trace and chat heading were readable. The lowest measured text
+contrast was 5.32:1 for the metric tiles, 4.79:1 for specialist details and
+10.69:1 for the chat heading.
+
+Live role verification for the App Service managed identity confirmed
+`Cognitive Services OpenAI User`, `Key Vault Secrets User`, `Storage Blob Data
+Contributor` on both storage accounts, and `SupplyGuard Scenario Capacity
+Operator` on the Fabric capacity. No infrastructure or role assignments were
+changed.
+
+The previous index is retained for rollback at
+`C:\Users\sagoudie\.copilot\session-state\c6472bba-852c-4460-ba93-694b18cc94fc\files\case-visual-live-release\previous-index.html`.
+
+---
+
+# Chat theme stylesheet release
+
+Status: Validated
+Target: `app-supplyguard-dev-def4`, `rg-supplyguard-dev-def4`, Sweden Central,
+subscription `837e8181-490b-4b26-88de-1e3a895924e0`.
+recipe.type: azcli
+
+The user approved releasing both chat designs on 30 November 2026. Upload
+only the fingerprinted stylesheet and add its link to the current live index;
+retain the original index for rollback. Do not deploy infrastructure, restart
+the app, or change data, settings or role assignments.
+
+- [x] All validation checks pass
+  - [x] 1. Core Validation (CLI, auth, build, validate, what-if)
+  - [x] 2. Docker Build (not applicable; static stylesheet)
+  - [x] 3. Azure Policy Validation
+
+## Section 7: Validation Proof
+
+30 November 2026: `npm --prefix frontend test` passed 66 tests and
+`npm --prefix frontend run build` passed with TypeScript checking. Node
+26.13.0 was used for building; the live runtime is `DOTNETCORE|8.0`.
+The Azure CLI validation helper passed CLI, authentication, Bicep compilation,
+subscription validation and preview-only what-if (14 create, 71 modify,
+84 delete; none to apply). Policy returned ten Exempt states and no
+NonCompliant states. No role definitions, assignments or backend code are
+part of this static release.
+
+## Deployment verification
+
+30 November 2026: uploaded `supply-chat-theme-5f1718bbff0851df.css` and
+switched the index only after verifying the stylesheet hash and unchanged
+baseline index. The published index matched the candidate, `/healthz`
+returned OK, and the live browser confirmed both chat surfaces followed
+all three theme selections. The original index is retained in the session
+release folder as `previous-index.html`.
+
+30 November 2026 follow-up: the live heading inherited the dark message
+colour, so added an explicit light heading colour for the dark-theme headers.
+Uploaded `supply-chat-theme-809c4768455ff3ab.css` and updated the index after
+checking the stylesheet hash and confirming the live index still matched the
+expected baseline. The updated index hash matched, `/healthz` returned OK,
+and computed live heading contrast is 10.69:1 in Midnight navy and was
+verified in both full-page and pop-up chat for Midnight navy and Warm graphite.
+
+---
+
 # News filter alignment frontend release
 
 Status: Validated

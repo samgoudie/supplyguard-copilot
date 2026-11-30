@@ -189,8 +189,11 @@ select, textarea { width: 100%; min-height: 44px; border: 1px solid var(--contro
 .trace-specialist dt { color: var(--muted); }
 .trace-specialist dd { margin: 0; overflow-wrap: anywhere; font-weight: 550; }
 .findings-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
-.findings-metrics > div { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
-.findings-metrics span, .findings-metrics small { display: block; color: var(--muted); font-size: 12px; }
+.findings-metrics > div { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 8px; padding: 16px; color: var(--metric-ink, var(--ink)); }
+.findings-metrics > [data-severity="low"] { --metric-ink: var(--success); background: var(--success-soft); border-color: var(--success); }
+.findings-metrics > [data-severity="moderate"], .findings-metrics > [data-severity="medium"] { --metric-ink: var(--amber); background: var(--amber-soft); border-color: var(--amber); }
+.findings-metrics > [data-severity="high"], .findings-metrics > [data-severity="critical"] { --metric-ink: var(--danger); background: var(--danger-soft); border-color: var(--danger); }
+.findings-metrics span, .findings-metrics small { display: block; color: var(--metric-ink, var(--muted)); font-size: 12px; }
 .findings-metrics strong { display: block; font-size: 20px; margin: 5px 0; text-transform: capitalize; }
 .factors { font-size: 13px; color: var(--muted); padding-left: 18px; }
 .findings h3 { margin-top: 26px; }

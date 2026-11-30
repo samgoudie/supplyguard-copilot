@@ -17,12 +17,12 @@ export default function SupplierScorecard({ item, historical }: { item: SupplyCa
       <span className="eyebrow">{historical ? 'Historical comparison' : recommendation.timing === 'at-or-after' ? 'Fallback supplier for review'
         : recommendation.timing === 'unknown' ? 'Highest-scoring supplier for review' : 'Recommended supplier for review'}</span>
       <strong>{supplierDisplayName(recommendation.candidate.supplier)}</strong>
-      <p>{recommendation.timing === 'before'
+      {(!historical || recommendation.timing !== 'unknown') && <p>{recommendation.timing === 'before'
         ? `Recorded lead time of ${number.format(recommendation.candidate.leadDays)} days was shorter than the projected time to shortfall at assessment.`
         : recommendation.timing === 'at-or-after'
           ? 'No scored, eligible supplier was projected to arrive before the shortfall. This fallback would not prevent the projected gap.'
           : 'No usable shortfall deadline was recorded for this comparison. Delivery in time for a shortage is not confirmed.'}
-        {' '}{historical ? 'Not a current recommendation.' : 'Verify terms and availability before acting.'}</p>
+        {' '}{historical ? 'Not a current recommendation.' : 'Verify terms and availability before acting.'}</p>}
     </div> : <p className="callout">{historical ? 'Historical comparison only. ' : ''}No eligible supplier has both available stock and enough data to rank.</p>}
     <p className="muted">The lead supplier is highlighted; arrival before the projected shortfall takes priority over score. Select a score to see its breakdown. Scores use recorded case inputs and labelled scenario assumptions. They do not change the case proposal or authorise a purchase.</p>
     <div className="supplier-score-list">

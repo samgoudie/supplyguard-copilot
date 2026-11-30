@@ -1,0 +1,98 @@
+.app:is([data-theme="navy"], [data-theme="graphite"]) .supply-chat {
+  color-scheme: light;
+  --ink: #182b3e;
+  --muted: #526977;
+  --surface: #f5f7f8;
+  --surface-soft: #fff;
+  --border: #c9d4db;
+  --control-border: #758b99;
+  --accent: #285d6e;
+  --accent-soft: #e1efed;
+  --blue: #285d6e;
+  --amber: #794009;
+  --amber-soft: #fff0dc;
+  --danger: #a32929;
+  --danger-soft: #fde8e8;
+  --primary-background: #1b5860;
+  --primary-hover: #13434a;
+  --primary-ink: #fff;
+  --chat-header: #243b59;
+  --chat-header-ink: #f5f8fc;
+  --chat-header-border: #92a9bd;
+  --chat-header-focus: #cfe4ff;
+  --chat-tools: #192e48;
+  --chat-tool: #263f5d;
+  --chat-tool-ink: #e4edf5;
+  --chat-compose: #192e48;
+  --chat-compose-meta: #d5e0eb;
+  --chat-compose-focus: #cfe4ff;
+}
+
+.app[data-theme="graphite"] .supply-chat {
+  --ink: #302f2c;
+  --muted: #655b50;
+  --surface: #f3efe9;
+  --surface-soft: #fffefa;
+  --border: #dfd7ca;
+  --control-border: #8d7b69;
+  --accent: #765025;
+  --accent-soft: #e6ddd1;
+  --blue: #765025;
+  --primary-background: #714d27;
+  --primary-hover: #573818;
+  --chat-header: #262a31;
+  --chat-header-ink: #fffaf3;
+  --chat-header-border: #a99a8a;
+  --chat-header-focus: #f2d9bf;
+  --chat-tools: #faf8f3;
+  --chat-tool: #ede8df;
+  --chat-tool-ink: #554c42;
+  --chat-compose: #faf8f3;
+  --chat-compose-meta: #655b50;
+  --chat-compose-focus: #765025;
+}
+
+.app:is([data-theme="navy"], [data-theme="graphite"]) .chat-heading {
+  background: var(--chat-header);
+  color: var(--chat-header-ink);
+}
+
+.app:is([data-theme="navy"], [data-theme="graphite"]) .chat-heading h2 {
+  color: var(--chat-header-ink);
+}
+
+.app:is([data-theme="navy"], [data-theme="graphite"]) .chat-heading .secondary {
+  background: transparent;
+  border-color: var(--chat-header-border);
+  color: inherit;
+}
+
+.app:is([data-theme="navy"], [data-theme="graphite"]) .chat-heading .secondary:hover:not(:disabled) {
+  background: #ffffff19;
+}
+
+.app:is([data-theme="navy"], [data-theme="graphite"]) .chat-close { color: inherit; }
+.app:is([data-theme="navy"], [data-theme="graphite"]) .chat-tools { background: var(--chat-tools); }
+
+.app:is([data-theme="navy"], [data-theme="graphite"]) .chat-tools button {
+  background: var(--chat-tool);
+  color: var(--chat-tool-ink);
+  border-color: transparent;
+}
+
+.app:is([data-theme="navy"], [data-theme="graphite"]) .chat-tools button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.app[data-theme="graphite"] .chat-tools button[aria-pressed="true"] { background: #f4dfbd; }
+.app[data-theme="graphite"] .chat-answer { border-inline-start: 3px solid #ba8c52; }
+.app:is([data-theme="navy"], [data-theme="graphite"]) .chat-composer { background: var(--chat-compose); }
+.app:is([data-theme="navy"], [data-theme="graphite"]) .chat-composer small { color: var(--chat-compose-meta); }
+.app[data-theme="navy"] .chat-composer .primary { border-color: #92a9bd; }
+.app:is([data-theme="navy"], [data-theme="graphite"]) .chat-message { font-size: 15px; line-height: 1.65; }
+.app:is([data-theme="navy"], [data-theme="graphite"]) .supply-chat :focus-visible { outline-color: var(--accent); }
+.app:is([data-theme="navy"], [data-theme="graphite"]) .chat-heading :focus-visible { outline-color: var(--chat-header-focus); }
+.app:is([data-theme="navy"], [data-theme="graphite"]) :is(.chat-tools, .chat-composer) :focus-visible { outline-color: var(--chat-compose-focus); }
+.app:is([data-theme="navy"], [data-theme="graphite"]) .chat-composer textarea:focus-visible { border-color: var(--accent); }

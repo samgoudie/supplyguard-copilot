@@ -15,7 +15,7 @@ public sealed class ReplayAgentService : IAgentService
         var eligible = candidates.Where(c => c.Eligible).OrderBy(c => c.LeadDays).ToArray();
         var allocation = SupplyRules.Allocate(source.RegionalDemand.Select(x => (x.Region, x.Demand)).ToArray(),
             eligible.Sum(c => c.AvailableUnits));
-        var criticality = SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand.Count);
+        var criticality = SupplyRules.ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand);
         var candidateNames = eligible.Length == 0 ? "none" : string.Join(", ", eligible.Select(c => c.Supplier));
         var firstGap = source.Outlook?.Forecast.FirstOrDefault(w => w.NetStock <= 0);
         var prediction = source.Outlook is null ? "This case has no published weekly forecast." :

@@ -6,6 +6,7 @@ import { clampChatPosition } from './chat-position';
 import type { ChatPosition } from './chat-position';
 import SupplyResearch from './SupplyResearch';
 import './supply-chat.css';
+import './supply-chat-theme.css';
 
 interface Exchange {
   question: string;

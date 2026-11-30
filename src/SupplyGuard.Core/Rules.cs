@@ -135,8 +135,11 @@ public static class SupplyRules
             "Published receipt-aware 26-week balance; dates are week-ending estimates");
     }
 
-    public static CriticalityInfo ScoreCriticality(int daysCover, int essentiality, int affectedRegions)
+    public static CriticalityInfo ScoreCriticality(int daysCover, int essentiality,
+        IReadOnlyList<AllocationInfo> regionalDemand)
     {
+        ArgumentNullException.ThrowIfNull(regionalDemand);
+        var affectedRegions = regionalDemand.Count(region => region.Demand > 0);
         var factors = new List<string>();
         var score = Math.Clamp(essentiality, 1, 5) * 10;
         if (daysCover <= 3) { score += 30; factors.Add("Cover is three days or less."); }
@@ -144,7 +147,9 @@ public static class SupplyRules
         else factors.Add("More than seven days of stock cover.");
         score += Math.Clamp(affectedRegions, 0, 5) * 5;
         factors.Add($"Synthetic essentiality rating {Math.Clamp(essentiality, 1, 5)} of 5.");
-        factors.Add($"{Math.Clamp(affectedRegions, 0, 5)} regions affected.");
+        var shortfallRegionCount = Math.Clamp(affectedRegions, 0, 5);
+        var regionLabel = shortfallRegionCount == 1 ? "region" : "regions";
+        factors.Add($"{shortfallRegionCount} {regionLabel} with projected shortfall.");
         score = Math.Min(100, score);
         return new CriticalityInfo(score, score >= 80 ? "critical" : score >= 55 ? "high" : score >= 30 ? "moderate" : "low", factors);
     }
@@ -257,7 +262,7 @@ public static class SupplyRules
             output.Candidates.Any(candidate => candidate is null) || output.Allocation.Any(allocation => allocation is null))
             throw new InvalidDataException("Model response omitted required fields.");
         var expectedForecast = ProjectForecast(source);
-        var expectedCriticality = ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand.Count);
+        var expectedCriticality = ScoreCriticality(source.Stock.DaysCover, 4, source.RegionalDemand);
         var evidenceTime = EvidenceTime(source.Scenario, source.Stock.ObservedAt, DateTimeOffset.UtcNow);
         if (output.Forecast != expectedForecast ||
             output.Criticality.Score != expectedCriticality.Score ||

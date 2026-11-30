@@ -67,6 +67,10 @@
   color: var(--ink);
   border-left: 4px solid var(--role-accent, var(--accent));
 }
+.app:is([data-theme="navy"], [data-theme="graphite"]) .case-workspace .trace-specialist {
+  --ink: var(--frame-ink);
+  --muted: var(--frame-muted);
+}
 .app[data-theme] .trace-specialist h3,
 .app[data-theme] .trace-specialist > p,
 .app[data-theme] .trace-specialist dd,

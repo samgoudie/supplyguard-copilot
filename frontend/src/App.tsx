@@ -27,6 +27,10 @@ const statusTone = (status: string) => /fail|reject|error|invalid|block|critical
     : /complet|approved|resolved|passed|ready|simulat|low|aihandled/i.test(status) ? 'success' : 'neutral';
 type MainView = 'dashboard' | 'forecasts' | 'cases' | 'agents' | 'simulations' | 'news' | 'chat';
 type Theme = 'light' | 'navy' | 'graphite';
+export function groupCasesForDisplay(allCases: SupplyCase[], currentCases: SupplyCase[]) {
+  const active = currentCases.filter(item => item.status.toLowerCase() !== 'failed');
+  return { active, past: allCases.filter(item => !active.includes(item)) };
+}
 const themes: { id: Theme; label: string }[] = [
   { id: 'light', label: 'Nordic light' },
   { id: 'navy', label: 'Midnight navy' },
@@ -129,7 +133,7 @@ export default function App() {
   const allCases = workspace?.cases ?? [];
   const current = allCases.find(item => item.id === selected);
   const cases = allCases.filter(item => !item.receipt && !['superseded', 'simulated', 'rejected', 'completed', 'expired'].includes(item.status.toLowerCase()));
-  const historicalCases = allCases.filter(item => !cases.includes(item));
+  const { active: displayedCases, past: historicalCases } = groupCasesForDisplay(allCases, cases);
   const medicines = workspace?.medicines ?? [];
   const recentCases = [...cases].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt));
   const demoMedicine = selectedMedicine ?? newMedicine;
@@ -236,13 +240,13 @@ export default function App() {
           </section> : <p className="panel empty">No medicines are available in this snapshot.</p>}
         </>}
         {workspace && view === 'cases' && <>
-          <div className="view-heading"><div><span className="dashboard-kicker">Your expertise. Every decision.</span><h1 ref={viewHeading} tabIndex={-1}>Shortage cases</h1><p>Investigate the evidence. Review the proposal. Record your decision.</p></div><div className="view-heading-actions"><span className="cases-view-count">{cases.length} {cases.length === 1 ? 'case' : 'cases'}</span><button className="button secondary" onClick={() => void act(refresh)} disabled={busy}><Icon name="refresh" />{busy ? 'Updating…' : 'Refresh data'}</button></div></div>
+          <div className="view-heading"><div><span className="dashboard-kicker">Your expertise. Every decision.</span><h1 ref={viewHeading} tabIndex={-1}>Shortage cases</h1><p>Investigate the evidence. Review the proposal. Record your decision.</p></div><div className="view-heading-actions"><span className="cases-view-count">{displayedCases.length} {displayedCases.length === 1 ? 'case' : 'cases'}</span><button className="button secondary" onClick={() => void act(refresh)} disabled={busy}><Icon name="refresh" />{busy ? 'Updating…' : 'Refresh data'}</button></div></div>
           {selected && !current && !busy && <div className="error" role="alert"><strong>Case not found.</strong> The requested case is not in this workspace. Choose another case below.</div>}
           <div className="operations-grid">
-              <section className="panel case-panel" aria-labelledby="cases-title"><div className="panel-header"><h2 id="cases-title">Shortage cases</h2><span className="count">{cases.length}</span></div>
+              <section className="panel case-panel" aria-labelledby="cases-title"><div className="panel-header"><h2 id="cases-title">Shortage cases</h2><span className="count">{displayedCases.length}</span></div>
                 <details className="demo-controls"><summary>Add a sample case</summary><div className="new-case"><label htmlFor="medicine">Choose medicine</label><select id="medicine" value={newMedicine} onChange={event => setNewMedicine(event.target.value)} disabled={busy || sourceBlocked}>{medicines.map(item => <option key={item.id} value={item.id}>{item.product.name} · {item.product.strength}</option>)}</select><label htmlFor="scenario">Case source</label><select id="scenario" value={scenario} onChange={event => setScenario(event.target.value)} disabled={busy || sourceBlocked}>{workspace.scenarios.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select><p>{workspace.scenarios.find(item => item.id === scenario)?.description}</p><button className="button primary" disabled={busy || sourceBlocked || !scenario || !newMedicine} onClick={() => void act(async () => { const item = await createCase(scenario, newMedicine, workspace.dataSource?.releaseId); setView('cases', newMedicine, item.id); })}>+ Add case</button></div></details>
-                <div className="case-list">{cases.length === 0 && <div className="empty">No cases have been assessed. Choose a medicine above to begin.</div>}{cases.map(item => <button key={item.id} aria-pressed={selected === item.id} className={selected === item.id ? 'case-card selected' : 'case-card'} onClick={() => openCase(item)}><div className="row"><span className="case-code">{item.product.code}</span><Badge status={item.status} /></div><strong>{item.product.name}</strong><span>{item.product.strength} · {item.product.formulation}</span><div className="row case-meta"><span>{item.stock.daysCover.toFixed(1)} days cover</span><span>v{item.version}</span></div></button>)}</div>
-                {historicalCases.length > 0 && <details className="demo-controls"><summary>Past cases ({historicalCases.length})</summary><div className="case-list">{historicalCases.map(item => <button key={item.id} aria-pressed={selected === item.id} className={selected === item.id ? 'case-card selected' : 'case-card'} onClick={() => openCase(item)}><div className="row"><span className="case-code">{item.product.code}</span><Badge status={item.status} /></div><strong>{item.product.name}</strong><span>{item.title}</span></button>)}</div></details>}
+                <div className="case-list">{displayedCases.length === 0 && <div className="empty">{cases.length ? 'No other current cases to show.' : 'No cases have been assessed. Choose a medicine above to begin.'}</div>}{displayedCases.map(item => <button key={item.id} aria-pressed={selected === item.id} className={selected === item.id ? 'case-card selected' : 'case-card'} onClick={() => openCase(item)}><div className="row"><span className="case-code">{item.product.code}</span><Badge status={item.status} /></div><strong>{item.product.name}</strong><span>{item.product.strength} · {item.product.formulation}</span><div className="row case-meta"><span>{item.stock.daysCover.toFixed(1)} days cover</span><span>v{item.version}</span></div></button>)}</div>
+                {historicalCases.length > 0 && <details className="demo-controls"><summary>Past cases ({historicalCases.length})</summary>{historicalCases.some(item => item.status.toLowerCase() === 'failed') && <p>Failed cases remain current and can be retried.</p>}<div className="case-list">{historicalCases.map(item => <button key={item.id} aria-pressed={selected === item.id} className={selected === item.id ? 'case-card selected' : 'case-card'} onClick={() => openCase(item)}><div className="row"><span className="case-code">{item.product.code}</span><Badge status={item.status} /></div><strong>{item.product.name}</strong><span>{item.title}</span></button>)}</div></details>}
               </section>
               <div className="case-workspace">{current ? <CaseWorkspace item={current} busy={busy || sourceBlocked} sourceBlocked={sourceBlocked} note={note} setNote={setNote} act={act} datasetReleaseId={workspace.dataSource?.releaseId} /> : <section className="panel welcome"><span className="eyebrow">Case review</span><h2>Select a case to get started</h2><p>Stock information, supply alternatives and draft messages appear here. Review the evidence before recording a decision.</p><p className="muted">Demonstration only. Nothing is ordered or sent.</p></section>}</div>
           </div>
@@ -608,7 +612,7 @@ function OutlookChart({ title, xLabel, yLabel, values, lower, upper, labels, spl
   </div>;
 }
 
-function CaseWorkspace({ item, busy, sourceBlocked, note, setNote, act, datasetReleaseId }: { item: SupplyCase; busy: boolean; sourceBlocked: boolean; note: string; setNote: (value: string) => void; act: (operation: () => Promise<unknown>) => Promise<void>; datasetReleaseId?: string | null }) {
+export function CaseWorkspace({ item, busy, sourceBlocked, note, setNote, act, datasetReleaseId }: { item: SupplyCase; busy: boolean; sourceBlocked: boolean; note: string; setNote: (value: string) => void; act: (operation: () => Promise<unknown>) => Promise<void>; datasetReleaseId?: string | null }) {
   const [detailTab, setDetailTab] = useState<'findings' | 'trace' | 'drafts'>('findings');
   const isRunning = running(item);
   const age = Date.now() - Date.parse(item.stock.observedAt);
@@ -661,11 +665,18 @@ function CaseWorkspace({ item, busy, sourceBlocked, note, setNote, act, datasetR
     <section id="case-details" className="panel">
       <div className="detail-tabs" role="group" aria-label="Case detail view">{(['findings', 'trace', 'drafts'] as const).map(id => <button key={id} aria-pressed={detailTab === id} className={detailTab === id ? 'active' : ''} onClick={() => setDetailTab(id)}>{id === 'findings' ? 'Recommendation details' : id === 'trace' ? 'Investigation trace' : 'Message drafts'}</button>)}</div>
       {detailTab === 'findings' && <div className="findings">
-        <div className="findings-metrics"><div><span>Shortage outlook</span><strong>{item.forecast?.risk ?? 'Not assessed'}</strong><small>{item.forecast ? item.forecast.daysUntilStockout === null ? 'No shortfall in the published horizon' : `Projected shortfall: ${item.forecast.daysUntilStockout.toFixed(0)} days. ${item.forecast.method}` : 'Run an assessment for a recommendation'}</small></div><div><span>Priority</span><strong>{item.criticality?.level ?? 'Not assessed'}</strong><small>Operational prioritisation only; not a clinical decision.</small></div></div>
+        <div className="findings-metrics">
+          <div data-severity={item.forecast?.risk?.trim().toLowerCase()}><span>Shortage outlook</span><strong>{item.forecast?.risk ?? 'Not assessed'}</strong><small>{item.forecast ? item.forecast.daysUntilStockout === null ? 'No shortfall in the published horizon' : `Projected shortfall: ${item.forecast.daysUntilStockout.toFixed(0)} days. ${item.forecast.method}` : 'Run an assessment for a recommendation'}</small></div>
+          <div data-severity={item.criticality?.level?.trim().toLowerCase()}><span>Priority</span><strong>{item.criticality?.level ?? 'Not assessed'}</strong><small>Operational prioritisation only; not a clinical decision.</small></div>
+        </div>
         {item.criticality && <ul className="factors">{item.criticality.factors.map(factor => <li key={factor}>{factor}</li>)}</ul>}
         <h3>Supplier evaluation</h3>
         <SupplierScorecard key={`${item.id}:${item.version}`} item={item} historical={supplierEvidenceIsHistorical} />
-        <h3>Suggested regional distribution</h3>{item.allocation.length === 0 ? <p className="muted">No distribution has been suggested yet.</p> : <div className="allocations">{item.allocation.map(row => <div key={row.region}><div className="row"><strong>{row.region}</strong><span>{row.allocated} / {row.demand} units</span></div><div className="bar"><span style={{ width: `${row.demand > 0 ? Math.min(100, row.allocated / row.demand * 100) : 0}%` }} /></div></div>)}</div>}
+        <h3>Suggested regional distribution</h3>{item.allocation.length === 0
+          ? <p className="muted">No distribution has been suggested yet.</p>
+          : item.allocation.every(row => row.demand === 0)
+            ? <p className="muted">No projected regional shortfall in the published forecast.</p>
+            : <div className="allocations">{item.allocation.map(row => <div key={row.region}><div className="row"><strong>{row.region}</strong><span>{row.allocated} / {row.demand} units of projected shortfall</span></div><div className="bar"><span style={{ width: `${row.demand > 0 ? Math.min(100, row.allocated / row.demand * 100) : 0}%` }} /></div></div>)}</div>}
         <h3>Captured evidence</h3><EvidenceList item={item} />
       </div>}
       {detailTab === 'trace' && <InvestigationTrace item={item} />}
