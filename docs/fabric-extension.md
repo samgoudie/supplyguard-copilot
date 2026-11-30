@@ -72,7 +72,7 @@ The owner subsequently approved deployment and one paid pilot/full publication.
 Compatible API/Core/Functions/frontend consumers were deployed and verified against
 version 1 before switching the pointer to schema 2. Newer delegated chat/research,
 News and authentication changes were preserved. No new resource, role, network rule
-or schedule was introduced. See [local preview instructions](../README.md#prevention-first-local-preview).
+or schedule was introduced. See [local preview instructions](../README-history.md#prevention-first-local-preview).
 
 ## Latest baseline publication - 17 November 2026
 
