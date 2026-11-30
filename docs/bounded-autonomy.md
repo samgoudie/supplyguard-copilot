@@ -1,6 +1,6 @@
 # Bounded autonomy for medicine-shortage decisions
 
-> **Draft for author review.** SupplyGuard is a synthetic reference
+> SupplyGuard is a synthetic reference
 > implementation, not a clinical or regulatory service. This article
 > presents an architectural position and engineering observations, not
 > evidence of real-world shortage reduction or clinical safety.
@@ -139,10 +139,8 @@ need current duty-holder and reporting-scope analysis, approved data-sharing
 arrangements, qualified translation, separation of duties and a security and
 operational assessment.
 
-Before publication, the author should review this position, add only genuine
-engagement evidence and source any external claims. Record actual delivery to
-an audience separately; a public URL by itself does not demonstrate that
-practitioners received or used the work.
+Public availability alone does not demonstrate that practitioners received or
+used the work.
 
 ## References and supporting evidence
 
