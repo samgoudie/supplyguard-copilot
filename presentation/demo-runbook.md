@@ -5,7 +5,7 @@ Confirm the actual panel slot before choosing a slide count. This is a runbook, 
 **Status context:** This prototype depicts the integration state of 16 November 2026.
 The application subsequently gained delegated Fabric chat and public-news briefings;
 the presentation remains offline and does not call either live service. See the
-[current application notes](../README.md#ask-supplyguard-chat).
+[current application notes](../README.md#how-it-works).
 
 ## Interactive process prototype
 
@@ -19,26 +19,38 @@ and a persistent chapter rail. Its content, illustrations and code are original;
 system fonts and embedded vectors keep the page self-contained. The RMG HTML
 remains the inspiration for grouped product cards, colour-coded animated
 connections and path highlighting. There are no RMG components or alternative
-"Option A/B" architectures. Three business-context chapters open the presentation:
+"Option A/B" architectures. Seven opening chapters frame the presentation:
 
-1. **01 / Why we are here** (`Business challenge`): surging
+1. **01 / Introduction** (`Case Study 10 / Introduction`): simple title slide
+   for *Multi-Agent Medicine Shortage Management for Contoso Pharma*,
+   presented by Sam Goudie, Sr Solution Engineer at Microsoft.
+2. **02 / Why we are here** (`Case Study 10 / Why we are here`): the case-study
+   problem statement in italics on the starry ambient background.
+3. **03 / The state of today** (`Business challenge`): surging
    shortage alerts across marketing-authorisation holders (MAHs), wholesalers
-   and hospitals; the four-step manual triage/sourcing bottleneck; and the fallout
-   for winter antibiotic/paediatric care and European Shortages Monitoring
-   Platform (ESMP) reporting.
-2. **02 / The business case** (`Business case & why now`): the 2025–2028
-   inflection window (Feb 2025 EMA ESMP mandate, winter parliamentary escalation,
-   and 2026 Norwegian Medical Products Agency notification reforms) and the value
-   at stake (cancelled treatments, 3–5× emergency import costs, tripled
-   notification volumes, and agency mandate/budget sponsored by the
-   Director-General and Ministry of Health).
-3. **03 / Target outcome** (`Target outcome & SupplyGuard Copilot`): target board
+   and hospitals; the four-step manual triage/sourcing bottleneck; and where
+   outputs are sent in the process (pharmacies and wholesalers for EU/EEA alternative
+   import orders and regional stock allocation, clinicians and patients for
+   substitution guidance and public alerts, and the EMA shortage platform for
+   European Shortages Monitoring Platform filings).
+4. **04 / The business case** (`Case Study 10 / The business case`): the three
+   core business drivers and objectives—**Regulatory mandate** (Feb 2025 mandatory
+   EMA ESMP reporting), **Financial cost** (up to 5× emergency import costs when
+   shortages are not detected early), and **Public trust** (shortage notifications
+   tripling over two years with parliamentary escalation).
+5. **05 / Target outcome** (`Target outcome & SupplyGuard Copilot`): target board
    outcomes (6–8 weeks earlier detection, faster Nordic/EU sourcing, fewer
    unmitigated critical shortages and ESMP reporting compliance) and how
    SupplyGuard Copilot delivers them through five governed specialist AI roles
    (Prediction, Criticality, Sourcing, Allocation, Communication) with a human
    gate for anything outside of standard practice.
-4. **04 / The agent network** (`Agentic architecture brief`): three-circle Venn
+6. **06 / Specialist agents** (`SupplyGuard Copilot / Specialist AI agents`): an
+   animated orchestration stage showing SupplyGuard Copilot at the top command hub
+   managing the five specialist agents (Shortage Prediction, Criticality
+   Assessment, Alternative Sourcing, Allocation Coordination, and Communication),
+   highlighting what each agent represents, the end-to-end job it owns, and how
+   all outputs consolidate into the human pharmacist approval gate.
+7. **07 / Agent governance** (`Agentic architecture brief`): three-circle Venn
    composition with the SupplyGuard Copilot shield at the central intersection
    between the shortage case supervisor and clinical pharmacist panel approval
    authority, surrounded by Every specialist agent (`L2–L4`), Every autonomy tier,
@@ -55,12 +67,12 @@ not a measured result or a claim based on the forecast horizon. Clinical
 validation, real procurement and reporting compliance are not claimed for the
 prototype. It still uses generated data and simulated actions.
 
-All four opening chapters use dedicated stages (`#challenge-stage`,
-`#business-case-stage`, `#target-outcome-stage` and `#agent-network-stage`) that pause cleanly when motion
+The opening chapters use dedicated stages (`#intro-stage`, `#challenge-stage`,
+`#business-case-stage`, `#target-outcome-stage`, `#agent-jobs-stage` and `#agent-network-stage`) that pause cleanly when motion
 is paused or reduced-motion is enabled. They use the existing staggered entrances,
 motion controls and chapter slider; nothing advances automatically.
 
-**Explore the app** leads into **05 / Overview**, with
+**Explore the app** leads into **08 / Overview**, with
 an original, luminous infinity-shaped story map inspired by the lifecycle
 composition on Ubiquitous Innovation slide 9. A centred, width-capped composition
 keeps the loop's natural 5:2 proportions and fits above the chapter slider rather
@@ -78,10 +90,10 @@ are dashed and marked as potential, unconnected experiences here as well as in
 their scenes. Narrow or short browser windows turn the map into a connected vertical
 journey so the business summaries remain readable.
 Choose a topic or **Follow the process** to continue. The existing eight stages
-now occupy chapters **05-12**, with **Previous / Next chapter** controls: prepare the
+now occupy chapters **09-16**, with **Previous / Next chapter** controls: prepare the
 forecast upstream, sign in and review an automatically flagged warning, ask about source facts, explore external news, investigate
 supplier options, review/approve, simulate/retain the outcome, then reveal the
-whole application. **Start again** returns to the opening business challenge.
+whole application. **Start again** returns to the opening introduction.
 
 An original, low-contrast space-like background uses softly glowing stars at
 three depths and faint nebula washes. Particles drift in mixed horizontal and
@@ -98,16 +110,16 @@ Reduced-motion preferences stop animation automatically; hidden browser tabs
 also pause the background and data flows.
 
 The bottom chapter slider uses full business-topic labels and can jump to any
-of the twelve chapters. Scroll or swipe the strip, or use its earlier/later
+of the sixteen chapters. Scroll or swipe the strip, or use its earlier/later
 arrows to advance or step back through the chapters. Selecting a chapter keeps it in view; resizing
 recentres the selection. Reduced motion and manual pause disable smooth sliding.
 On phones and portrait tablets it sits above Previous/Next; wider landscape
 screens keep a single row. The slider remains available at every screen size. The
-**Overview** button beside the chapter count returns to chapter 04 on every screen size.
+**Overview** button beside the chapter count returns to chapter 08 on every screen size.
 Left/right arrow
 keys move through the story; they do not intercept typing or forecast-step
 controls. Navigation returns to the top of the selected scene. Narrow screens
-retain Previous/Next and the chapter count without squeezing all twelve chapters
+retain Previous/Next and the chapter count without squeezing all sixteen chapters
 into the footer. **Full screen** enters presentation mode when supported;
 Escape or **Exit full screen** returns to the browser. Scene transitions and flow
 animation respect reduced-motion preferences. Chapters never advance automatically.
@@ -129,7 +141,7 @@ The classic page changes only its header navigation; its original layout and
 story remain intact. All versions work offline. Keep the primary and classic
 files together for two-way navigation; keep the original file for a clean rollback.
 
-Chapter 04 distinguishes automated detection from generative AI. The Fabric
+Chapter 09 distinguishes automated detection from generative AI. The Fabric
 notebook calculates demand and projected stock when explicitly run, then
 publishes a serving release. On loading that forecast, the dashboard
 automatically identifies the first projected stock balance at or below zero and
@@ -138,7 +150,7 @@ than calculating them. There is no recurring refresh, continuous AI monitor,
 automatic case creation or notification service. Forecast preparation precedes
 sign-in; the dashboard warning is derived on load.
 
-Chapter 04 includes four selectable explanations with annotated graphics:
+Chapter 09 includes four selectable explanations with annotated graphics:
 read past usage, estimate future need, balance stock against assumed
 replenishment, and flag the first projected shortfall. These explain the actual
 seasonal/recent-demand approach and stock-balance calculation in plain English,
