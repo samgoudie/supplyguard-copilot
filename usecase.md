@@ -1,5 +1,12 @@
 # Case Study 10
 
+> **Scenario boundary:** This is the supplied fictional case study, not verified
+> evidence about a named agency. Its notification volumes, cost multiples,
+> reporting claims and proposed outcomes are assumptions or objectives, not
+> measured results or proof of a working reporting integration. See
+> [regulatory boundaries](docs/regulatory-boundaries.md) and the
+> [EMA platform](https://esmp.ema.europa.eu/) for separately sourced context.
+
 ## Multi-Agent Medicine Shortage Management for a Norwegian Medicines Agency
 
 | Attribute | Details |

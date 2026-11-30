@@ -2,11 +2,6 @@
 
 **A decision-support demonstration for spotting medicine supply risks earlier and helping people investigate what to do next.**
 
-> **Synthetic data only.** This is a reference implementation, not a clinical
-> system. It does not place orders, move stock, send messages or make statutory
-> submissions. Forecasts and supplier information are illustrative, not
-> evidence of real-world availability.
-
 ## The problem
 
 Medicine supply teams need to bring together stock, demand, expected deliveries
@@ -30,6 +25,15 @@ measured reductions in shortages or validated forecast accuracy.
    human review where the workflow requires it.
 4. **Explore:** compare hypothetical disruption scenarios and ask questions
    about the supply data without changing the baseline.
+
+## Architecture and thought leadership
+
+[Bounded autonomy for medicine-shortage decisions](docs/bounded-autonomy.md)
+sets out when to use deterministic rules, bounded artificial intelligence
+(AI) and human review, with a worked example and practical decision guide.
+
+Supporting evidence: [assessment evidence index](docs/assessment-evidence.md),
+[evaluation protocol](docs/evaluation.md) and [architecture decisions](docs/decisions.md).
 
 ## App walkthrough
 

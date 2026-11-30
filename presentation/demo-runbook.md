@@ -2,10 +2,10 @@
 
 Confirm the actual panel slot before choosing a slide count. This is a runbook, not evidence of a rehearsal or a completed assessment.
 
-**Status context:** This prototype depicts the integration state of 16 November 2026.
-The application subsequently gained delegated Fabric chat and public-news briefings;
-the presentation remains offline and does not call either live service. See the
-[current application notes](../README.md#how-it-works).
+**Status context:** The presentation is an offline illustration, not a live-service
+health check. The application supports delegated Fabric chat and public-news
+briefings when configured and available; the presentation calls neither. See
+the [current application notes](../README.md#how-it-works).
 
 ## Interactive process prototype
 
@@ -22,7 +22,7 @@ connections and path highlighting. There are no RMG components or alternative
 "Option A/B" architectures. Seven opening chapters frame the presentation:
 
 1. **01 / Introduction** (`Case Study 10 / Introduction`): simple title slide
-   for *Multi-Agent Medicine Shortage Management for Contoso Pharma*,
+   for *Multi-Agent Medicine Shortage Management for an illustrative Norwegian agency*,
    presented by Sam Goudie, Sr Solution Engineer at Microsoft.
 2. **02 / Why we are here** (`Case Study 10 / Why we are here`): the case-study
    problem statement in italics on the starry ambient background.
@@ -33,34 +33,27 @@ connections and path highlighting. There are no RMG components or alternative
    import orders and regional stock allocation, clinicians and patients for
    substitution guidance and public alerts, and the EMA shortage platform for
    European Shortages Monitoring Platform filings).
-4. **04 / The business case** (`Case Study 10 / The business case`): the three
-   core business drivers and objectives—**Regulatory mandate** (Feb 2025 mandatory
-   EMA ESMP reporting), **Financial cost** (up to 5× emergency import costs when
-   shortages are not detected early), and **Public trust** (shortage notifications
-   tripling over two years with parliamentary escalation).
+4. **04 / The business case** (`Case Study 10 / The business case`): reporting
+   scope, cost and public trust. The up-to-5× cost and tripled-notification
+   figures are unverified case-study assumptions; actual ESMP duties depend on
+   the reporting role and scenario.
 5. **05 / Target outcome** (`Target outcome & SupplyGuard Copilot`): target board
    outcomes (6–8 weeks earlier detection, faster Nordic/EU sourcing, fewer
-   unmitigated critical shortages and ESMP reporting compliance) and how
-   SupplyGuard Copilot delivers them through five governed specialist AI roles
-   (Prediction, Criticality, Sourcing, Allocation, Communication) with a human
-   gate for anything outside of standard practice.
+   and reporting scope) and the proposed contribution of five specialist roles.
+   These are objectives, not measured outcomes. Eligible low-risk assessments can
+   be handled automatically; other cases may need review or escalation.
 6. **06 / Specialist agents** (`SupplyGuard Copilot / Specialist AI agents`): an
    animated orchestration stage showing SupplyGuard Copilot at the top command hub
-   managing the five specialist agents (Shortage Prediction, Criticality
-   Assessment, Alternative Sourcing, Allocation Coordination, and Communication),
-   highlighting what each agent represents, the end-to-end job it owns, and how
-   all outputs consolidate into the human pharmacist approval gate.
+   coordinating five specialist capabilities (Shortage Prediction, Criticality
+   Assessment, Alternative Sourcing, Allocation Coordination, and Communication)
+   in one workflow, with review where policy requires it.
 7. **07 / Agent governance** (`Agentic architecture brief`): three-circle Venn
-   composition with the SupplyGuard Copilot shield at the central intersection
-   between the shortage case supervisor and clinical pharmacist panel approval
-   authority, surrounded by Every specialist agent (`L2–L4`), Every autonomy tier,
-   and Every guardrail (human approval, partner APIs, ESMP formats, zero patient
-   data).
+   composition of specialist capabilities, decision boundaries and guardrails:
+   deterministic calculations, read-only tools, version-bound review and no
+   patient data. The case study's L2–L4 labels are not implementation claims.
 
-These are grounded in the supplied Case Study 10, read from
-`C:\Users\sagoudie\.copilot\repos\copilot-worktrees\supplyguard-copilot\samgoudie-verbose-sniffle\usecase.md`.
-That source was present in the other chat's checkout, not this checkout at the
-time of editing. It is an authoring reference, not a runtime dependency.
+These are grounded in the supplied [Case Study 10](../usecase.md), an authoring
+reference rather than a runtime dependency.
 The current-state narrative is a case-study scenario, not an observed assessment
 of agency operations. The **6-8 weeks earlier** detection goal is visibly a target,
 not a measured result or a claim based on the forecast horizon. Clinical
@@ -86,8 +79,7 @@ All eight stages are clickable; this is story navigation, not a diagram of live
 service calls or an automatic monitoring cycle. It introduces
 earlier warning, prioritisation, evidence, external context, investigation,
 human control, traceability and the connected application. Fact-chat and news
-are dashed and marked as potential, unconnected experiences here as well as in
-their scenes. Narrow or short browser windows turn the map into a connected vertical
+are marked as offline illustrations, not live calls. Narrow or short browser windows turn the map into a connected vertical
 journey so the business summaries remain readable.
 Choose a topic or **Follow the process** to continue. The existing eight stages
 now occupy chapters **09-16**, with **Previous / Next chapter** controls: prepare the
@@ -177,13 +169,11 @@ these as concept illustrations, not screenshots, live news or real transactions.
 They require no external image service or network requests. Each stage also
 explains the automation/AI contribution and the retained human or code controls.
 
-The on-page wording presents an application journey, without implementation-status
-badges, repeated prototype disclaimers or deployment-evidence dates. This is a
-presentation change, not a live-service health assertion. Material boundaries
-remain visible: generated data, simulation-only execution and the prototype's
-unconnected conversational/news scenes.
+The on-page wording presents an application journey and identifies the material
+boundaries: generated data, simulation-only execution and offline
+conversational/news scenes. It is not a live-service health assertion.
 
-Fact-chat and external-news scenes are visibly marked as potential experiences:
+Fact-chat and external-news scenes are visibly marked as offline illustrations:
 the presentation does not connect to the application's Fabric conversational
 agent or public-news briefings. Local Replay chat is bounded and rule-based. No
 news is fetched or treated as verified inventory, and external research is not
@@ -196,8 +186,8 @@ adding visual noise. Select a visible product for implementation detail. The
 final step restores all eight products, their complete descriptions and the
 whole application's connections.
 
-The fact-chat and news stages show the existing interface separately from
-dashed cards for missing integrations. They do not animate a working Fabric
+The fact-chat and news stages show explanatory cards for the separate hosted
+capabilities. They do not animate a working Fabric
 conversation or news search. The text connection table follows the current
 stage, while technical overview notes remain hidden until the finale.
 
@@ -228,10 +218,8 @@ connection table preserves direction and meaning independently of the arrows.
 
 Moving lines are **not live telemetry**. Five specialist capabilities belong to
 one workflow, case execution is simulation-only, and the what-if/chat descriptions
-explicitly distinguish implemented UI from gated or unconnected hosted execution.
-The visual revision is dated 16 November 2026; deployment evidence in this
-checkout remains dated 27 October. The diagram does not assert current service
-health or baseline freshness. Supporting Markdown links require the file to remain in
+distinguish the offline presentation from hosted execution. The diagram does not
+assert current service health or baseline freshness. Supporting Markdown links require the file to remain in
 the repository; the diagram itself works as a single copied HTML file.
 
 ## Outcome hook

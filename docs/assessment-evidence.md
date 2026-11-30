@@ -21,9 +21,9 @@ This maps the capstone's evidence strategy without claiming a score. Inspect the
 | C1 Discovery | Intended purpose and decision-right boundaries; no genuine stakeholder engagement claimed |
 | C2 Listening | Requires observable personal behaviour and authentic feedback |
 | C3 Honest influence | Explicit assumptions, failed/unknown controls, synthetic status and reconsideration triggers |
-| D1 Original synthesis | Bounded autonomy plus version-bound approvals; real practitioner review still missing |
-| D2 Artifact | Private GitHub reference source, build/test scripts and docs; review current release status |
-| D3 Distribution | Creating a private repository is not dissemination beyond the cohort; approval and real delivery still required |
+| D1 Original synthesis | [Draft architecture viewpoint](bounded-autonomy.md), including bounded investigation and version-bound decisions; practitioner engagement is not evidenced here and must be added accurately if available. |
+| D2 Artifact | [Bounded autonomy for medicine-shortage decisions](bounded-autonomy.md) is the draft article, with supporting source and references; author review, engagement evidence and publication editing remain outstanding. |
+| D3 Distribution | The repository and process explorer are publicly accessible; actual delivery or reach beyond the cohort has not been evidenced here. |
 
 The **AI agents** page can display a case's persisted specialist outputs, model and
 tool-call counts. Its workflow diagram is explanatory, not live step-by-step
