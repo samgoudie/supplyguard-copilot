@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SupplyGuard Copilot — Azure &amp; Microsoft Fabric Reference Architecture</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050f17;
+      --surface: rgba(9, 24, 34, 0.88);
+      --border: rgba(95, 211, 243, 0.28);
+      --text: #e6f2f8;
+      --muted: #93b5c7;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 18% 15%, #0c2635 0%, var(--bg) 55%, #030a10 100%);
+      color: var(--text);
+      font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    }
+    .stage {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+      padding: 54px 16px 16px;
+    }
+    .stage.dragging { cursor: grabbing; }
+    .diagram {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      transform-origin: center center;
+      transition: transform 90ms ease-out;
+      filter: drop-shadow(0 18px 46px rgba(0, 0, 0, 0.55));
+      pointer-events: none;
+    }
+    .stage.dragging .diagram { transition: none; }
+    .hud {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 10;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+      opacity: 0.92;
+      transition: opacity 180ms ease;
+    }
+    .hud:hover { opacity: 1; }
+    .hud button, .hud a {
+      appearance: none;
+      border: 1px solid rgba(148, 197, 224, 0.22);
+      background: rgba(15, 39, 54, 0.85);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .hud button:hover, .hud a:hover {
+      border-color: var(--accent);
+      background: rgba(24, 62, 86, 0.95);
+    }
+    .hud .zoom-readout {
+      min-width: 44px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .hint {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(8, 22, 31, 0.78);
+      border: 1px solid rgba(148, 197, 224, 0.18);
+      color: var(--muted);
+      font-size: 12px;
+      pointer-events: none;
+      transition: opacity 400ms ease;
+    }
+    .hint.hidden { opacity: 0; }
+  </style>
+</head>
+<body>
+  <div class="hud" role="toolbar" aria-label="Diagram zoom and full-screen controls">
+    <button type="button" id="btn-out" title="Zoom out (-)">−</button>
+    <span class="zoom-readout" id="zoom-val">100%</span>
+    <button type="button" id="btn-in" title="Zoom in (+)">+</button>
+    <button type="button" id="btn-fit" title="Reset view (0)">Fit</button>
+    <button type="button" id="btn-fs" title="Toggle browser full screen (F)">Full screen</button>
+    <a href="supplyguard-overview.svg" title="Open raw SVG">Raw SVG</a>
+    <a href="https://github.com/samgoudie/supplyguard-copilot#how-it-works" title="Back to GitHub README">← README</a>
+  </div>
+
+  <main class="stage" id="stage" aria-label="SupplyGuard Copilot reference architecture diagram">
+    <img class="diagram" id="diagram" src="supplyguard-overview.svg" alt="SupplyGuard Copilot Azure and Microsoft Fabric reference architecture" />
+  </main>
+
+  <div class="hint" id="hint">Scroll or double-click to zoom · Drag to pan · Press F for full screen</div>
+
+  <script>
+    (() => {
+      const stage = document.getElementById('stage');
+      const diagram = document.getElementById('diagram');
+      const zoomVal = document.getElementById('zoom-val');
+      const hint = document.getElementById('hint');
+      const fsBtn = document.getElementById('btn-fs');
+
+      let scale = 1;
+      let tx = 0;
+      let ty = 0;
+      let dragging = false;
+      let startX = 0;
+      let startY = 0;
+
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+      function render() {
+        if (scale <= 1.001) { tx = 0; ty = 0; }
+        diagram.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+        zoomVal.textContent = `${Math.round(scale * 100)}%`;
+      }
+
+      function setScale(next) {
+        scale = clamp(next, 1, 4);
+        render();
+      }
+
+      function reset() {
+        scale = 1;
+        tx = 0;
+        ty = 0;
+        render();
+      }
+
+      document.getElementById('btn-in').addEventListener('click', () => setScale(scale * 1.25));
+      document.getElementById('btn-out').addEventListener('click', () => setScale(scale / 1.25));
+      document.getElementById('btn-fit').addEventListener('click', reset);
+
+      fsBtn.addEventListener('click', async () => {
+        try {
+          if (!document.fullscreenElement) {
+            await document.documentElement.requestFullscreen();
+          } else {
+            await document.exitFullscreen();
+          }
+        } catch (_) {}
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        fsBtn.textContent = document.fullscreenElement ? 'Exit full screen' : 'Full screen';
+      });
+
+      stage.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+        setScale(scale * factor);
+      }, { passive: false });
+
+      stage.addEventListener('dblclick', () => {
+        setScale(scale > 1.2 ? 1 : 1.85);
+      });
+
+      stage.addEventListener('pointerdown', (e) => {
+        if (scale <= 1.001) return;
+        dragging = true;
+        startX = e.clientX - tx;
+        startY = e.clientY - ty;
+        stage.classList.add('dragging');
+        stage.setPointerCapture(e.pointerId);
+      });
+
+      stage.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        tx = e.clientX - startX;
+        ty = e.clientY - startY;
+        render();
+      });
+
+      const endDrag = () => {
+        dragging = false;
+        stage.classList.remove('dragging');
+      };
+      stage.addEventListener('pointerup', endDrag);
+      stage.addEventListener('pointercancel', endDrag);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === '+' || e.key === '=') setScale(scale * 1.25);
+        else if (e.key === '-') setScale(scale / 1.25);
+        else if (e.key === '0' || e.key === 'Escape') reset();
+        else if (e.key === 'f' || e.key === 'F') fsBtn.click();
+      });
+
+      setTimeout(() => hint.classList.add('hidden'), 4500);
+      render();
+    })();
+  </script>
+</body>
+</html>

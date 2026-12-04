@@ -2,10 +2,11 @@
 
 ## Current reference diagrams
 
-- `supplyguard-overview.svg`: current Azure and Microsoft Fabric
-  reference architecture (embedded in the root [README](../../README.md)),
-  with official Microsoft Azure, Microsoft Foundry, Microsoft Fabric, and
-  Microsoft Entra icons plus Microsoft Fabric IQ and Microsoft Web IQ.
+- `supplyguard-overview.svg` (and full-screen zoom viewer `supplyguard-overview.html`):
+  current Azure and Microsoft Fabric reference architecture (embedded in the root
+  [README](../../README.md)), with official Microsoft Azure, Microsoft Foundry,
+  Microsoft Fabric, and Microsoft Entra icons plus Microsoft Fabric IQ and
+  Microsoft Web IQ.
 - `bounded-autonomy-flow.svg`: five-stage bounded-autonomy decision contract
   and fail-closed guarantees (embedded in
   [Bounded autonomy for medicine-shortage decisions](../bounded-autonomy.md)),

@@ -1,11 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 726" width="1560" height="726" role="img" aria-labelledby="sgTitle sgDesc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 876" width="1320" height="876" role="img" aria-labelledby="sgTitle sgDesc">
   <title id="sgTitle">SupplyGuard Copilot — Azure &amp; Microsoft Fabric Reference Architecture</title>
   <desc id="sgDesc">Production reference architecture showing ERP, WMS, and supplier feeds landing in ADLS Gen2; Microsoft Fabric OneLake Lakehouse and Fabric IQ Data Agent over hosted MCP; Microsoft Web IQ public news grounding; staff authentication via Microsoft Entra ID into Azure App Service; deterministic rules and audit receipts in Azure SQL Database; bounded read-only AI investigation in Azure Durable Functions and Microsoft Foundry; named human SHA-256 hash sign-off; and cross-cutting Private Endpoints, Azure Key Vault, Azure Monitor, and Managed Identities.</desc>
   <style>
     text { font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif; }
   </style>
-
-            <defs>
+  <defs>
     <linearGradient id="arch_canvasBg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#07151f"/>
       <stop offset="52%" stop-color="#091b25"/>
@@ -23,79 +22,81 @@
       <stop offset="0%" stop-color="#14b8a6" stop-opacity="0.09"/>
       <stop offset="100%" stop-color="#14b8a6" stop-opacity="0"/>
     </radialGradient>
-              <linearGradient id="arch_cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#0d212b" stop-opacity="0.96"/>
-                <stop offset="100%" stop-color="#08151d" stop-opacity="0.96"/>
-              </linearGradient>
-              <linearGradient id="arch_webiqBg" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#191d24" stop-opacity="0.97"/>
-                <stop offset="100%" stop-color="#0d1b24" stop-opacity="0.97"/>
-              </linearGradient>
-              <linearGradient id="arch_fabriciqBg" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#0b2425" stop-opacity="0.97"/>
-                <stop offset="100%" stop-color="#08191d" stop-opacity="0.97"/>
-              </linearGradient>
-              <linearGradient id="arch_barBg" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#0b1c24" stop-opacity="0.94"/>
-                <stop offset="50%" stop-color="#0f232c" stop-opacity="0.94"/>
-                <stop offset="100%" stop-color="#0b1c24" stop-opacity="0.94"/>
-              </linearGradient>
-              <linearGradient id="arch_wiq_g1" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#38bdf8"/>
-                <stop offset="55%" stop-color="#0284c7"/>
-                <stop offset="100%" stop-color="#0369a1"/>
-              </linearGradient>
-              <linearGradient id="arch_wiq_g2" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#fde68a"/>
-                <stop offset="100%" stop-color="#f59e0b"/>
-              </linearGradient>
-              <linearGradient id="arch_fiq_g1" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#5eead4"/>
-                <stop offset="55%" stop-color="#14b8a6"/>
-                <stop offset="100%" stop-color="#0f766e"/>
-              </linearGradient>
-              <linearGradient id="arch_fiq_g2" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="#bef264"/>
-                <stop offset="100%" stop-color="#2dd4bf"/>
-              </linearGradient>
+    <linearGradient id="arch_cardBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0d212b" stop-opacity="0.96"/>
+      <stop offset="100%" stop-color="#08151d" stop-opacity="0.96"/>
+    </linearGradient>
+    <linearGradient id="arch_webiqBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#191d24" stop-opacity="0.97"/>
+      <stop offset="100%" stop-color="#0d1b24" stop-opacity="0.97"/>
+    </linearGradient>
+    <linearGradient id="arch_fabriciqBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b2425" stop-opacity="0.97"/>
+      <stop offset="100%" stop-color="#08191d" stop-opacity="0.97"/>
+    </linearGradient>
+    <linearGradient id="arch_barBg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0b1c24" stop-opacity="0.95"/>
+      <stop offset="50%" stop-color="#0f232c" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#0b1c24" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="arch_wiq_g1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="55%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#0369a1"/>
+    </linearGradient>
+    <linearGradient id="arch_wiq_g2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fde68a"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+    <linearGradient id="arch_fiq_g1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5eead4"/>
+      <stop offset="55%" stop-color="#14b8a6"/>
+      <stop offset="100%" stop-color="#0f766e"/>
+    </linearGradient>
+    <linearGradient id="arch_fiq_g2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#bef264"/>
+      <stop offset="100%" stop-color="#2dd4bf"/>
+    </linearGradient>
 
-              <marker id="archArrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-                <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#64b5f6"/>
-              </marker>
-              <marker id="archArrCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-                <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#38bdf8"/>
-              </marker>
-              <marker id="archArrViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-                <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#b794f4"/>
-              </marker>
-              <marker id="archArrEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-                <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#5eead4"/>
-              </marker>
-              <marker id="archArrCopper" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-                <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#f5b578"/>
-              </marker>
-            </defs>
-  <rect x="0" y="0" width="1560" height="726" rx="18" fill="url(#arch_canvasBg)"/>
-  <rect x="0" y="0" width="1560" height="726" rx="18" fill="url(#arch_glowTeal)"/>
-  <rect x="0" y="0" width="1560" height="726" rx="18" fill="url(#arch_glowViolet)"/>
-  <rect x="0" y="0" width="1560" height="726" rx="18" fill="url(#arch_glowEmerald)"/>
-  <rect x="0.75" y="0.75" width="1558.5" height="724.5" rx="17.5" fill="none" stroke="#244c5c" stroke-width="1.5"/>
+    <marker id="archArrBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#64b5f6"/>
+    </marker>
+    <marker id="archArrCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="archArrViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#b794f4"/>
+    </marker>
+    <marker id="archArrEmerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#5eead4"/>
+    </marker>
+    <marker id="archArrCopper" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="#f5b578"/>
+    </marker>
+  </defs>
 
-            <!-- ZONE 1: STAFF ACCESS & APPROVAL -->
-            <g>
-              <rect x="14" y="12" width="280" height="568" rx="16" fill="#0b1d2b" fill-opacity="0.56" stroke="#2c5980" stroke-width="1.3"/>
-              <text x="30" y="34" font-size="11" font-weight="800" fill="#7ec4ff" letter-spacing="0.9">STAFF ACCESS &amp; APPROVAL</text>
-              <text x="30" y="48" font-size="10.2" font-weight="500" fill="#8fb0c4">Authenticates staff &amp; gates sign-off</text>
-            </g>
+  <!-- Canvas Backdrop -->
+  <rect x="0" y="0" width="1320" height="876" rx="18" fill="url(#arch_canvasBg)"/>
+  <rect x="0" y="0" width="1320" height="876" rx="18" fill="url(#arch_glowTeal)"/>
+  <rect x="0" y="0" width="1320" height="876" rx="18" fill="url(#arch_glowViolet)"/>
+  <rect x="0" y="0" width="1320" height="876" rx="18" fill="url(#arch_glowEmerald)"/>
+  <rect x="0.75" y="0.75" width="1318.5" height="874.5" rx="17.5" fill="none" stroke="#244c5c" stroke-width="1.5"/>
 
-            <!-- CARD 1A: MICROSOFT ENTRA ID -->
-            <g>
-              <rect x="28" y="58" width="252" height="218" rx="12" fill="url(#arch_cardBg)" stroke="#2c5372" stroke-width="1.2"/>
-              <path d="M 40 58 H 268 Q 280 58 280 63 H 28 Q 28 58 40 58 Z" fill="#38a0ff"/>
-              <rect x="42" y="70" width="114" height="18" rx="9" fill="#10314d" stroke="#2f6ea4" stroke-width="0.9"/>
-              <text x="99" y="82.2" text-anchor="middle" font-size="9" font-weight="700" fill="#9dd5ff">ZERO ANONYMOUS</text>
-              <rect x="42" y="96" width="42" height="42" rx="9" fill="#112838" stroke="#2c5674" stroke-width="1"/>
-              <svg x="47" y="101" width="32" height="32" viewBox="0 0 18 18" overflow="visible">
+  <!-- ZONE 1: STAFF ACCESS & APPROVAL -->
+  <g>
+    <rect x="12" y="12" width="244" height="706" rx="16" fill="#0b1d2b" fill-opacity="0.58" stroke="#2c5980" stroke-width="1.4"/>
+    <text x="26" y="36" font-size="12.6" font-weight="800" fill="#7ec4ff" letter-spacing="0.7">STAFF ACCESS &amp; APPROVAL</text>
+    <text x="26" y="53" font-size="11.4" font-weight="500" fill="#99b9cc">Authenticates staff &amp; gates sign-off</text>
+  </g>
+
+  <!-- CARD 1A: MICROSOFT ENTRA ID -->
+  <g>
+    <rect x="24" y="66" width="220" height="286" rx="12" fill="url(#arch_cardBg)" stroke="#2c5372" stroke-width="1.25"/>
+    <path d="M 36 66 H 232 Q 244 66 244 71 H 24 Q 24 66 36 66 Z" fill="#38a0ff"/>
+    <rect x="36" y="80" width="128" height="21" rx="10.5" fill="#10314d" stroke="#2f6ea4" stroke-width="1"/>
+    <text x="100" y="94.2" text-anchor="middle" font-size="10.2" font-weight="700" fill="#9dd5ff">ZERO ANONYMOUS</text>
+    <rect x="36" y="112" width="44" height="44" rx="10" fill="#112838" stroke="#2c5674" stroke-width="1"/>
+    <svg x="41" y="117" width="34" height="34" viewBox="0 0 18 18" overflow="visible">
                 <path d="m3.802,14.032c.388.242,1.033.511,1.715.511.621,0,1.198-.18,1.676-.487,0,0,.001,0,.002-.001l1.805-1.128v4.073c-.286,0-.574-.078-.824-.234l-4.374-2.734Z" fill="#225086"/>
                 <path d="m7.853,1.507L.353,9.967c-.579.654-.428,1.642.323,2.111,0,0,2.776,1.735,3.126,1.954.388.242,1.033.511,1.715.511.621,0,1.198-.18,1.676-.487,0,0,.001,0,.002-.001l1.805-1.128-4.364-2.728,4.365-4.924V1s0,0,0,0c-.424,0-.847.169-1.147.507Z" fill="#6df"/>
                 <polygon points="4.636 10.199 4.688 10.231 9 12.927 9.001 12.927 9.001 12.927 9.001 5.276 9 5.275 4.636 10.199" fill="#cbf8ff"/>
@@ -103,48 +104,49 @@
                 <path d="m9.001,1v4.275s.109-.123.109-.123c.55-.627,1.377-1.026,2.302-1.026.472,0,.916.107,1.313.291l-2.579-2.909c-.299-.338-.723-.507-1.146-.507Z" fill="#0294e4"/>
                 <polygon points="13.365 10.199 13.365 10.199 13.365 10.199 9.001 5.276 9.001 12.926 13.365 10.199" fill="#96bcc2"/>
               </svg>
-              <text x="94" y="113" font-size="14" font-weight="700" fill="#f3f7fa">Microsoft Entra ID</text>
-              <text x="94" y="129" font-size="10.8" font-weight="500" fill="#9cb8c9">Verifies staff identity</text>
-              <text x="94" y="143" font-size="10.8" font-weight="500" fill="#9cb8c9">&amp; delegated API roles</text>
-              <line x1="42" y1="156" x2="266" y2="156" stroke="#1e3c4f" stroke-width="1"/>
-              <circle cx="48" cy="172" r="2.4" fill="#64b5f6"/><text x="58" y="176" font-size="11.4" font-weight="500" fill="#d5e4ed">Authenticated staff UI</text>
-              <circle cx="48" cy="195" r="2.4" fill="#64b5f6"/><text x="58" y="199" font-size="11.4" font-weight="500" fill="#d5e4ed">Role-checked API routes</text>
-              <circle cx="48" cy="218" r="2.4" fill="#5eead4"/><text x="58" y="222" font-size="11.4" font-weight="500" fill="#d5e4ed">Delegated Fabric IQ token</text>
-              <circle cx="48" cy="241" r="2.4" fill="#64b5f6"/><text x="58" y="245" font-size="11.4" font-weight="500" fill="#d5e4ed">Zero anonymous access</text>
-            </g>
+    <text x="89" y="129" font-size="15" font-weight="700" fill="#f3f7fa">Microsoft Entra ID</text>
+    <text x="89" y="147" font-size="12" font-weight="500" fill="#a5c2d4">Staff identity &amp;</text>
+    <text x="89" y="162" font-size="12" font-weight="500" fill="#a5c2d4">delegated API roles</text>
+    <line x1="36" y1="176" x2="232" y2="176" stroke="#1e3c4f" stroke-width="1"/>
+    <circle cx="43" cy="200" r="2.6" fill="#64b5f6"/><text x="54" y="204.5" font-size="13" font-weight="500" fill="#dcebf2">Authenticated staff UI</text>
+    <circle cx="43" cy="232" r="2.6" fill="#64b5f6"/><text x="54" y="236.5" font-size="13" font-weight="500" fill="#dcebf2">Role-checked API routes</text>
+    <circle cx="43" cy="264" r="2.6" fill="#5eead4"/><text x="54" y="268.5" font-size="13" font-weight="500" fill="#dcebf2">Delegated Fabric IQ token</text>
+    <circle cx="43" cy="296" r="2.6" fill="#64b5f6"/><text x="54" y="300.5" font-size="13" font-weight="500" fill="#dcebf2">Zero anonymous access</text>
+  </g>
 
-            <!-- CARD 1B: HUMAN DECISION GATE -->
-            <g>
-              <rect x="28" y="292" width="252" height="272" rx="12" fill="url(#arch_cardBg)" stroke="#c79558" stroke-width="1.35" stroke-dasharray="6 4"/>
-              <rect x="42" y="308" width="154" height="19" rx="9.5" fill="#322312" stroke="#9e7242" stroke-width="0.9"/>
-              <text x="119" y="320.8" text-anchor="middle" font-size="9.2" font-weight="700" fill="#f5c68a">HUMAN DECISION GATE</text>
-              <text x="42" y="350" font-size="15" font-weight="700" fill="#fff4e4">Named Staff Sign-Off</text>
-              <text x="42" y="370" font-size="11.3" font-weight="600" fill="#cbdce6">Humans always own the final call.</text>
-              <line x1="42" y1="384" x2="266" y2="384" stroke="#2c3d48" stroke-width="1"/>
-              <text x="42" y="406" font-size="11.4" fill="#d4e2ea">Reviewer inspects pinned source</text>
-              <text x="42" y="425" font-size="11.4" fill="#d4e2ea">facts and AI rationale, then</text>
-              <text x="42" y="444" font-size="11.4" fill="#d4e2ea">approves or rejects the exact</text>
-              <text x="42" y="463" font-size="11.4" fill="#d4e2ea">SHA-256 proposal hash.</text>
-              <rect x="42" y="486" width="178" height="23" rx="11.5" fill="#132b3e" stroke="#4782b0" stroke-width="1"/>
-              <text x="131" y="501" text-anchor="middle" font-size="9.4" font-weight="700" fill="#9ed4ff">NO AUTONOMOUS ORDERS</text>
-              <text x="42" y="538" font-size="10.8" font-weight="500" fill="#92b0c2">Changed data invalidates sign-off.</text>
-            </g>
+  <!-- CARD 1B: HUMAN DECISION GATE -->
+  <g>
+    <rect x="24" y="368" width="220" height="334" rx="12" fill="url(#arch_cardBg)" stroke="#c79558" stroke-width="1.45" stroke-dasharray="6 4"/>
+    <rect x="36" y="384" width="166" height="22" rx="11" fill="#322312" stroke="#9e7242" stroke-width="1"/>
+    <text x="119" y="398.5" text-anchor="middle" font-size="10.2" font-weight="700" fill="#f5c68a">HUMAN DECISION GATE</text>
+    <text x="36" y="432" font-size="16.5" font-weight="700" fill="#fff4e4">Named Staff Sign-Off</text>
+    <text x="36" y="454" font-size="12.4" font-weight="600" fill="#d2e2eb">Humans own the final call.</text>
+    <line x1="36" y1="470" x2="232" y2="470" stroke="#2c3d48" stroke-width="1"/>
+    <text x="36" y="496" font-size="13" fill="#dbe7ee">Reviewer inspects pinned</text>
+    <text x="36" y="518" font-size="13" fill="#dbe7ee">source facts &amp; AI rationale,</text>
+    <text x="36" y="540" font-size="13" fill="#dbe7ee">then approves or rejects</text>
+    <text x="36" y="562" font-size="13" fill="#dbe7ee">the exact SHA-256 hash.</text>
+    <rect x="36" y="592" width="194" height="27" rx="13.5" fill="#132b3e" stroke="#4782b0" stroke-width="1.1"/>
+    <text x="133" y="609.5" text-anchor="middle" font-size="10.6" font-weight="700" fill="#9ed4ff">NO AUTONOMOUS ORDERS</text>
+    <text x="36" y="652" font-size="12" font-weight="500" fill="#9db9ca">Changed source data</text>
+    <text x="36" y="670" font-size="12" font-weight="500" fill="#9db9ca">invalidates sign-off.</text>
+  </g>
 
-            <!-- ZONE 2: APPLICATION CONTROL PLANE & DATA STORE -->
-            <g>
-              <rect x="394" y="12" width="450" height="568" rx="16" fill="#091f2a" fill-opacity="0.62" stroke="#2c6f8a" stroke-width="1.4"/>
-              <text x="410" y="34" font-size="11" font-weight="800" fill="#5fd3f3" letter-spacing="0.9">APPLICATION CONTROL PLANE &amp; DATA STORE</text>
-              <text x="410" y="48" font-size="10.2" font-weight="500" fill="#8fb3c4">Deterministic rules, single writer &amp; policy enforcement</text>
-            </g>
+  <!-- ZONE 2: APPLICATION CONTROL PLANE & DATA STORE -->
+  <g>
+    <rect x="356" y="12" width="392" height="706" rx="16" fill="#091f2a" fill-opacity="0.64" stroke="#2c6f8a" stroke-width="1.45"/>
+    <text x="372" y="36" font-size="12.6" font-weight="800" fill="#5fd3f3" letter-spacing="0.7">APPLICATION CONTROL PLANE &amp; DATA STORE</text>
+    <text x="372" y="53" font-size="11.4" font-weight="500" fill="#96bacb">Deterministic rules, single writer &amp; policy enforcement</text>
+  </g>
 
-            <!-- CARD 2A: AZURE APP SERVICE -->
-            <g>
-              <rect x="408" y="58" width="422" height="248" rx="12" fill="url(#arch_cardBg)" stroke="#2e6788" stroke-width="1.25"/>
-              <path d="M 420 58 H 818 Q 830 58 830 63 H 408 Q 408 58 420 58 Z" fill="#0ea5e9"/>
-              <rect x="424" y="70" width="174" height="18" rx="9" fill="#0f344c" stroke="#2e7ca8" stroke-width="0.9"/>
-              <text x="511" y="82.2" text-anchor="middle" font-size="9" font-weight="700" fill="#8bdcff">CODE OWNS FACTS &amp; GATES</text>
-              <rect x="424" y="96" width="44" height="44" rx="9" fill="#112838" stroke="#2e5e7a" stroke-width="1"/>
-              <svg x="428" y="100" width="36" height="36" viewBox="0 0 18 18" overflow="visible">
+  <!-- CARD 2A: AZURE APP SERVICE -->
+  <g>
+    <rect x="368" y="66" width="368" height="320" rx="12" fill="url(#arch_cardBg)" stroke="#2e6788" stroke-width="1.3"/>
+    <path d="M 380 66 H 724 Q 736 66 736 71 H 368 Q 368 66 380 66 Z" fill="#0ea5e9"/>
+    <rect x="384" y="80" width="186" height="21" rx="10.5" fill="#0f344c" stroke="#2e7ca8" stroke-width="1"/>
+    <text x="477" y="94.2" text-anchor="middle" font-size="10.2" font-weight="700" fill="#8bdcff">CODE OWNS FACTS &amp; GATES</text>
+    <rect x="384" y="112" width="46" height="46" rx="10" fill="#112838" stroke="#2e5e7a" stroke-width="1"/>
+    <svg x="389" y="117" width="36" height="36" viewBox="0 0 18 18" overflow="visible">
                 <defs>
                   <radialGradient id="arch_ico2_g1" cx="13428.81" cy="3518.86" r="56.67" gradientTransform="translate(-2005.33 -518.83) scale(0.15)" gradientUnits="userSpaceOnUse"><stop offset="0.18" stop-color="#5ea0ef"/><stop offset="1" stop-color="#0078d4"/></radialGradient>
                   <linearGradient id="arch_ico2_g2" x1="4.4" y1="11.48" x2="4.37" y2="7.53" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ccc"/><stop offset="1" stop-color="#fcfcfc"/></linearGradient>
@@ -163,22 +165,22 @@
                 <circle cx="14.18" cy="9.27" r="1.89" fill="url(#arch_ico2_g4)"/>
                 <path d="M17.35,10.54,17,10.37l0,0-.3-.16-.06,0L16.38,10l-.07,0L16,9.8a1.76,1.76,0,0,1-.64.92c.12.08.25.15.38.22l.08.05.35.19,0,0,.86.45h0a8.63,8.63,0,0,0,.29-1.11Z" fill="#f2f2f2" opacity="0.55"/>
               </svg>
-              <text x="480" y="114" font-size="15.2" font-weight="700" fill="#f3f7fa">Azure App Service</text>
-              <text x="480" y="131" font-size="11.2" font-weight="500" fill="#9cbcc9">Serves React UI &amp; .NET 8 API — single control plane</text>
-              <line x1="424" y1="150" x2="814" y2="150" stroke="#1e4054" stroke-width="1"/>
-              <circle cx="430" cy="168" r="2.4" fill="#38bdf8"/><text x="441" y="172" font-size="11.5" font-weight="500" fill="#d8e9f2">Computes deterministic stock cover, criticality &amp; allocation</text>
-              <circle cx="430" cy="192" r="2.4" fill="#38bdf8"/><text x="441" y="196" font-size="11.5" font-weight="500" fill="#d8e9f2">Enforces price-shock, compatibility &amp; data-freshness gates</text>
-              <circle cx="430" cy="216" r="2.4" fill="#38bdf8"/><text x="441" y="220" font-size="11.5" font-weight="500" fill="#d8e9f2">Only service with write access to ledger &amp; evidence store</text>
-              <circle cx="430" cy="240" r="2.4" fill="#f5b578"/><text x="441" y="244" font-size="11.5" font-weight="500" fill="#d8e9f2">Calls Fabric IQ (MCP) &amp; Web IQ (public news) under policy</text>
-              <circle cx="430" cy="264" r="2.4" fill="#38bdf8"/><text x="441" y="268" font-size="11.5" font-weight="500" fill="#d8e9f2">Rechecks SHA-256 hash before releasing approved actions</text>
-            </g>
+    <text x="442" y="132" font-size="17" font-weight="700" fill="#f3f7fa">Azure App Service</text>
+    <text x="442" y="151" font-size="12.4" font-weight="500" fill="#a2c4d4">React UI &amp; .NET 8 API — single control plane</text>
+    <line x1="384" y1="170" x2="720" y2="170" stroke="#1e4054" stroke-width="1"/>
+    <circle cx="391" cy="195" r="2.7" fill="#38bdf8"/><text x="403" y="199.5" font-size="13.1" font-weight="500" fill="#dff0f7">Computes stock cover, criticality &amp; allocation</text>
+    <circle cx="391" cy="233" r="2.7" fill="#38bdf8"/><text x="403" y="237.5" font-size="13.1" font-weight="500" fill="#dff0f7">Enforces price-shock &amp; data-freshness gates</text>
+    <circle cx="391" cy="271" r="2.7" fill="#38bdf8"/><text x="403" y="275.5" font-size="13.1" font-weight="500" fill="#dff0f7">Only writer to ledger &amp; hashed evidence store</text>
+    <circle cx="391" cy="309" r="2.7" fill="#f5b578"/><text x="403" y="313.5" font-size="13.1" font-weight="500" fill="#dff0f7">Calls Fabric IQ (MCP) &amp; Web IQ under policy</text>
+    <circle cx="391" cy="347" r="2.7" fill="#38bdf8"/><text x="403" y="351.5" font-size="13.1" font-weight="500" fill="#dff0f7">Rechecks SHA-256 hash before release</text>
+  </g>
 
-            <!-- CARD 2B: AZURE SQL -->
-            <g>
-              <rect x="408" y="366" width="204" height="198" rx="12" fill="url(#arch_cardBg)" stroke="#2c5f7d" stroke-width="1.2"/>
-              <path d="M 420 366 H 600 Q 612 366 612 371 H 408 Q 408 366 420 366 Z" fill="#0284c7"/>
-              <rect x="422" y="382" width="40" height="40" rx="9" fill="#112838" stroke="#2c5c78" stroke-width="1"/>
-              <svg x="427" y="387" width="30" height="30" viewBox="0 0 18 18" overflow="visible">
+  <!-- CARD 2B: AZURE SQL -->
+  <g>
+    <rect x="368" y="454" width="178" height="248" rx="12" fill="url(#arch_cardBg)" stroke="#2c5f7d" stroke-width="1.25"/>
+    <path d="M 380 454 H 534 Q 546 454 546 459 H 368 Q 368 454 380 454 Z" fill="#0284c7"/>
+    <rect x="380" y="472" width="42" height="42" rx="9" fill="#112838" stroke="#2c5c78" stroke-width="1"/>
+    <svg x="385" y="477" width="32" height="32" viewBox="0 0 18 18" overflow="visible">
                 <defs>
                   <linearGradient id="arch_ico3_g1" x1="2.59" y1="10.16" x2="15.41" y2="10.16" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#005ba1"/><stop offset="0.36" stop-color="#0071c8"/><stop offset="0.52" stop-color="#0078d4"/><stop offset="1" stop-color="#005ba1"/></linearGradient>
                   <radialGradient id="arch_ico3_g2" cx="9.36" cy="10.57" r="7.07" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#f2f2f2"/><stop offset="1" stop-color="#e6e6e6"/></radialGradient>
@@ -189,21 +191,21 @@
                 <path d="M9,3a11.55,11.55,0,0,0-3.89.57A11.42,11.42,0,0,0,9,4.11a11.15,11.15,0,0,0,3.89-.58A11.84,11.84,0,0,0,9,3Z" fill="#198ab3"/>
                 <path d="M12.9,11.4V8H12v4.13h2.46V11.4ZM5.76,9.73a1.83,1.83,0,0,1-.51-.31.44.44,0,0,1-.12-.32.34.34,0,0,1,.15-.3.68.68,0,0,1,.42-.12,1.62,1.62,0,0,1,1,.29V8.11a2.58,2.58,0,0,0-1-.16,1.64,1.64,0,0,0-1.09.34,1.08,1.08,0,0,0-.42.89c0,.51.32.91,1,1.21a2.88,2.88,0,0,1,.62.36.42.42,0,0,1,.15.32.38.38,0,0,1-.16.31.81.81,0,0,1-.45.11,1.66,1.66,0,0,1-1.09-.42V12a2.17,2.17,0,0,0,1.07.24,1.88,1.88,0,0,0,1.18-.33A1.08,1.08,0,0,0,6.84,11a1.05,1.05,0,0,0-.25-.7A2.42,2.42,0,0,0,5.76,9.73ZM11,11.32a2.34,2.34,0,0,0,.33-1.26A2.32,2.32,0,0,0,11,9a1.81,1.81,0,0,0-.7-.75,2,2,0,0,0-1-.26,2.11,2.11,0,0,0-1.08.27A1.86,1.86,0,0,0,7.49,9a2.46,2.46,0,0,0-.26,1.14,2.26,2.26,0,0,0,.24,1,1.76,1.76,0,0,0,.69.74,2.06,2.06,0,0,0,1,.3l.86,1h1.21L10,12.08A1.79,1.79,0,0,0,11,11.32ZM10,11.07a.94.94,0,0,1-.76.35.92.92,0,0,1-.76-.36,1.52,1.52,0,0,1-.29-1,1.53,1.53,0,0,1,.29-1,1,1,0,0,1,.78-.37.87.87,0,0,1,.75.37,1.62,1.62,0,0,1,.27,1A1.46,1.46,0,0,1,10,11.07Z" fill="url(#arch_ico3_g2)"/>
               </svg>
-              <text x="472" y="399" font-size="14" font-weight="700" fill="#f3f7fa">Azure SQL</text>
-              <text x="472" y="415" font-size="10.8" font-weight="500" fill="#9cb8c9">Operational ledger</text>
-              <text x="472" y="429" font-size="10.8" font-weight="500" fill="#9cb8c9">&amp; audit receipts</text>
-              <line x1="422" y1="444" x2="598" y2="444" stroke="#1e3e50" stroke-width="1"/>
-              <circle cx="428" cy="466" r="2.4" fill="#38bdf8"/><text x="438" y="470" font-size="11.4" font-weight="500" fill="#d5e4ed">Cases &amp; versions</text>
-              <circle cx="428" cy="491" r="2.4" fill="#38bdf8"/><text x="438" y="495" font-size="11.4" font-weight="500" fill="#d5e4ed">SHA-256 approvals</text>
-              <circle cx="428" cy="516" r="2.4" fill="#38bdf8"/><text x="438" y="520" font-size="11.4" font-weight="500" fill="#d5e4ed">Idempotent receipts</text>
-            </g>
+    <text x="431" y="489" font-size="15.2" font-weight="700" fill="#f3f7fa">Azure SQL</text>
+    <text x="431" y="507" font-size="11.6" font-weight="500" fill="#a2c4d4">Operational ledger</text>
+    <text x="431" y="522" font-size="11.6" font-weight="500" fill="#a2c4d4">&amp; audit receipts</text>
+    <line x1="380" y1="538" x2="534" y2="538" stroke="#1d3f52" stroke-width="1"/>
+    <circle cx="387" cy="566" r="2.5" fill="#38bdf8"/><text x="398" y="570.5" font-size="12.8" font-weight="500" fill="#dcebf2">Cases &amp; versions</text>
+    <circle cx="387" cy="602" r="2.5" fill="#38bdf8"/><text x="398" y="606.5" font-size="12.8" font-weight="500" fill="#dcebf2">SHA-256 approvals</text>
+    <circle cx="387" cy="638" r="2.5" fill="#38bdf8"/><text x="398" y="642.5" font-size="12.8" font-weight="500" fill="#dcebf2">Idempotent receipts</text>
+  </g>
 
-            <!-- CARD 2C: ADLS GEN2 -->
-            <g>
-              <rect x="626" y="366" width="204" height="198" rx="12" fill="url(#arch_cardBg)" stroke="#29647a" stroke-width="1.2"/>
-              <path d="M 638 366 H 818 Q 830 366 830 371 H 626 Q 626 366 638 366 Z" fill="#14b8a6"/>
-              <rect x="640" y="382" width="40" height="40" rx="9" fill="#112838" stroke="#2a6070" stroke-width="1"/>
-              <svg x="645" y="387" width="30" height="30" viewBox="0 0 18 18" overflow="visible">
+  <!-- CARD 2C: ADLS GEN2 -->
+  <g>
+    <rect x="558" y="454" width="178" height="248" rx="12" fill="url(#arch_cardBg)" stroke="#2c5f7d" stroke-width="1.25"/>
+    <path d="M 570 454 H 724 Q 736 454 736 459 H 558 Q 558 454 570 454 Z" fill="#0ea5e9"/>
+    <rect x="570" y="472" width="42" height="42" rx="9" fill="#112838" stroke="#2c5c78" stroke-width="1"/>
+    <svg x="575" y="477" width="32" height="32" viewBox="0 0 18 18" overflow="visible">
                 <defs><linearGradient id="arch_ico4_g1" x1="9" y1="15.83" x2="9" y2="5.79" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#b3b3b3"/><stop offset="0.26" stop-color="#c1c1c1"/><stop offset="1" stop-color="#e6e6e6"/></linearGradient></defs>
                 <path d="M.5,5.79h17v9.48a.57.57,0,0,1-.57.57H1.07a.57.57,0,0,1-.57-.57V5.79Z" fill="url(#arch_ico4_g1)"/>
                 <path d="M1.07,2.17H16.93a.57.57,0,0,1,.57.57V5.79H.5V2.73A.57.57,0,0,1,1.07,2.17Z" fill="#37c2b1"/>
@@ -211,51 +213,51 @@
                 <path d="M2.82,9.68H15.19a.27.27,0,0,1,.26.27v1.41a.27.27,0,0,1-.26.27H2.82a.27.27,0,0,1-.26-.27V10A.27.27,0,0,1,2.82,9.68Z" fill="#37c2b1"/>
                 <path d="M2.82,12.5H15.19a.27.27,0,0,1,.26.27v1.41a.27.27,0,0,1-.26.27H2.82a.27.27,0,0,1-.26-.27V12.77A.27.27,0,0,1,2.82,12.5Z" fill="#258277"/>
               </svg>
-              <text x="690" y="399" font-size="14" font-weight="700" fill="#f3f7fa">ADLS Gen2</text>
-              <text x="690" y="415" font-size="10.8" font-weight="500" fill="#9cb8c9">Ingests ERP, WMS</text>
-              <text x="690" y="429" font-size="10.8" font-weight="500" fill="#9cb8c9">&amp; supplier feeds</text>
-              <line x1="640" y1="444" x2="816" y2="444" stroke="#1e3e50" stroke-width="1"/>
-              <circle cx="646" cy="466" r="2.4" fill="#5eead4"/><text x="656" y="470" font-size="11.4" font-weight="500" fill="#d5e4ed">Versioned snapshots</text>
-              <circle cx="646" cy="491" r="2.4" fill="#5eead4"/><text x="656" y="495" font-size="11.4" font-weight="500" fill="#d5e4ed">SHA-256 source pin</text>
-              <circle cx="646" cy="516" r="2.4" fill="#5eead4"/><text x="656" y="520" font-size="11.4" font-weight="500" fill="#d5e4ed">Hashed evidence pack</text>
-            </g>
+    <text x="621" y="489" font-size="15.2" font-weight="700" fill="#f3f7fa">ADLS Gen2</text>
+    <text x="621" y="507" font-size="11.6" font-weight="500" fill="#a2c4d4">ERP, WMS &amp;</text>
+    <text x="621" y="522" font-size="11.6" font-weight="500" fill="#a2c4d4">supplier feeds</text>
+    <line x1="570" y1="538" x2="724" y2="538" stroke="#1d3f52" stroke-width="1"/>
+    <circle cx="577" cy="566" r="2.5" fill="#38bdf8"/><text x="588" y="570.5" font-size="12.8" font-weight="500" fill="#dcebf2">Versioned snapshots</text>
+    <circle cx="577" cy="602" r="2.5" fill="#38bdf8"/><text x="588" y="606.5" font-size="12.8" font-weight="500" fill="#dcebf2">SHA-256 source pin</text>
+    <circle cx="577" cy="638" r="2.5" fill="#38bdf8"/><text x="588" y="642.5" font-size="12.8" font-weight="500" fill="#dcebf2">Hashed evidence</text>
+  </g>
 
-            <!-- ZONE 3A: BOUNDED AI & EXTERNAL GROUNDING -->
-            <g>
-              <rect x="974" y="12" width="572" height="318" rx="16" fill="#171429" fill-opacity="0.62" stroke="#5b498a" stroke-width="1.35"/>
-              <text x="990" y="34" font-size="11" font-weight="800" fill="#c9b2ff" letter-spacing="0.9">BOUNDED AI &amp; EXTERNAL GROUNDING (NO DIRECT DB ACCESS)</text>
-              <text x="990" y="48" font-size="10.2" font-weight="500" fill="#a8a6c4">Read-only mitigation reasoning under hard caps + public news signals</text>
-            </g>
+  <!-- ZONE 3A: BOUNDED AI & EXTERNAL GROUNDING -->
+  <g>
+    <rect x="864" y="12" width="444" height="408" rx="16" fill="#13162b" fill-opacity="0.68" stroke="#5c478f" stroke-width="1.4"/>
+    <text x="880" y="36" font-size="12.2" font-weight="800" fill="#c4a5ff" letter-spacing="0.6">BOUNDED AI &amp; EXTERNAL GROUNDING (NO DIRECT DB)</text>
+    <text x="880" y="53" font-size="11.4" font-weight="500" fill="#b1b5d1">Read-only mitigation reasoning under caps + public news</text>
+  </g>
 
-            <!-- CARD 3A-1: DURABLE FUNCTIONS -->
-            <g>
-              <rect x="988" y="56" width="262" height="160" rx="12" fill="url(#arch_cardBg)" stroke="#554988" stroke-width="1.2"/>
-              <path d="M 1000 56 H 1238 Q 1250 56 1250 61 H 988 Q 988 56 1000 56 Z" fill="#8b5cf6"/>
-              <rect x="1002" y="67" width="106" height="17" rx="8.5" fill="#251c45" stroke="#6d56b3" stroke-width="0.9"/>
-              <text x="1055" y="78.8" text-anchor="middle" font-size="8.8" font-weight="700" fill="#d4c4ff">ORCHESTRATION</text>
-              <rect x="1002" y="90" width="38" height="38" rx="9" fill="#151d32" stroke="#45447a" stroke-width="1"/>
-              <svg x="1006" y="94" width="30" height="30" viewBox="0 0 18 18" overflow="visible">
+  <!-- CARD 3A-1: DURABLE FUNCTIONS -->
+  <g>
+    <rect x="876" y="66" width="204" height="214" rx="12" fill="url(#arch_cardBg)" stroke="#55478a" stroke-width="1.25"/>
+    <path d="M 888 66 H 1068 Q 1080 66 1080 71 H 876 Q 876 66 888 66 Z" fill="#8b5cf6"/>
+    <rect x="888" y="79" width="114" height="19" rx="9.5" fill="#251d47" stroke="#6652a8" stroke-width="0.95"/>
+    <text x="945" y="92" text-anchor="middle" font-size="9.6" font-weight="700" fill="#d5c2ff">ORCHESTRATION</text>
+    <rect x="888" y="106" width="38" height="38" rx="9" fill="#1b1a36" stroke="#4f4582" stroke-width="1"/>
+    <svg x="892" y="110" width="30" height="30" viewBox="0 0 18 18" overflow="visible">
                 <defs><linearGradient id="arch_ico6_g1" x1="-175.993" y1="-343.723" x2="-175.993" y2="-359.232" gradientTransform="translate(212.573 370.548) scale(1.156 1.029)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fea11b"/><stop offset="0.55" stop-color="#feb018"/><stop offset="1" stop-color="#ffd70f"/></linearGradient></defs>
                 <g><path d="M2.37,7.475H3.2a.267.267,0,0,1,.267.267v6.148a.533.533,0,0,1-.533.533H2.1V7.741a.267.267,0,0,1,.267-.267Z" transform="translate(12.507 16.705) rotate(134.919)" fill="#50e6ff"/><path d="M2.325,3.6h.833a.267.267,0,0,1,.267.267v6.583H2.591a.533.533,0,0,1-.533-.533V3.865A.267.267,0,0,1,2.325,3.6Z" transform="translate(5.759 0.114) rotate(44.919)" fill="#1490df"/></g>
                 <g><path d="M14.53,7.475h.833a.533.533,0,0,1,.533.533v6.148a.267.267,0,0,1-.267.267H14.8a.267.267,0,0,1-.267-.267V7.475Z" transform="translate(12.223 -7.555) rotate(45.081)" fill="#50e6ff"/><path d="M15.108,3.6h.833v6.583a.267.267,0,0,1-.267.267h-.833a.267.267,0,0,1-.267-.267V4.131a.533.533,0,0,1,.533-.533Z" transform="translate(31.022 1.222) rotate(135.081)" fill="#1490df"/></g>
                 <path d="M8.459,9.9H4.87a.193.193,0,0,1-.2-.181.166.166,0,0,1,.018-.075L8.991,1.13a.206.206,0,0,1,.186-.106h4.245a.193.193,0,0,1,.2.181.165.165,0,0,1-.035.1L8.534,7.966h4.928a.193.193,0,0,1,.2.181.176.176,0,0,1-.052.122L5.421,16.788c-.077.046-.624.5-.356-.189Z" fill="url(#arch_ico6_g1)"/>
               </svg>
-              <text x="1048" y="106" font-size="13.8" font-weight="700" fill="#f3f7fa">Durable Functions</text>
-              <text x="1048" y="121" font-size="10.6" font-weight="500" fill="#a7adc9">Orchestrates workflow</text>
-              <line x1="1002" y1="138" x2="1236" y2="138" stroke="#2c2d4a" stroke-width="1"/>
-              <circle cx="1008" cy="155" r="2.3" fill="#b794f4"/><text x="1018" y="159" font-size="11.2" font-weight="500" fill="#dbd9ee">Supervisor + 5 specialist roles</text>
-              <circle cx="1008" cy="176" r="2.3" fill="#b794f4"/><text x="1018" y="180" font-size="11.2" font-weight="500" fill="#dbd9ee">Posts structured results via API</text>
-              <circle cx="1008" cy="197" r="2.3" fill="#b794f4"/><text x="1018" y="201" font-size="11.2" font-weight="500" fill="#dbd9ee">Explicit fail / escalate — no SQL</text>
-            </g>
+    <text x="933" y="122" font-size="14.5" font-weight="700" fill="#f3f7fa">Durable Functions</text>
+    <text x="933" y="139" font-size="11.6" font-weight="500" fill="#b3b8d4">Workflow orchestrator</text>
+    <line x1="888" y1="156" x2="1068" y2="156" stroke="#2c2d4a" stroke-width="1"/>
+    <circle cx="894" cy="180" r="2.4" fill="#b794f4"/><text x="904" y="184.5" font-size="12.4" font-weight="500" fill="#e2e0f5">Supervisor + 5 roles</text>
+    <circle cx="894" cy="212" r="2.4" fill="#b794f4"/><text x="904" y="216.5" font-size="12.4" font-weight="500" fill="#e2e0f5">Structured API callback</text>
+    <circle cx="894" cy="244" r="2.4" fill="#b794f4"/><text x="904" y="248.5" font-size="12.4" font-weight="500" fill="#e2e0f5">Fail / escalate — no SQL</text>
+  </g>
 
-            <!-- CARD 3A-2: MICROSOFT FOUNDRY -->
-            <g>
-              <rect x="1270" y="56" width="262" height="160" rx="12" fill="url(#arch_cardBg)" stroke="#624994" stroke-width="1.2"/>
-              <path d="M 1282 56 H 1520 Q 1532 56 1532 61 H 1270 Q 1270 56 1282 56 Z" fill="#a855f7"/>
-              <rect x="1284" y="67" width="88" height="17" rx="8.5" fill="#2c1b4a" stroke="#7c52bd" stroke-width="0.9"/>
-              <text x="1328" y="78.8" text-anchor="middle" font-size="8.8" font-weight="700" fill="#e1c7ff">BOUNDED AI</text>
-              <rect x="1284" y="90" width="38" height="38" rx="9" fill="#1e2446" stroke="#6366c4" stroke-width="1"/>
-              <svg x="1288" y="94" width="30" height="30" viewBox="0 0 18 18" overflow="visible">
+  <!-- CARD 3A-2: MICROSOFT FOUNDRY -->
+  <g>
+    <rect x="1092" y="66" width="204" height="214" rx="12" fill="url(#arch_cardBg)" stroke="#624994" stroke-width="1.25"/>
+    <path d="M 1104 66 H 1284 Q 1296 66 1296 71 H 1092 Q 1092 66 1104 66 Z" fill="#a855f7"/>
+    <rect x="1104" y="79" width="96" height="19" rx="9.5" fill="#2c1b4a" stroke="#7c52bd" stroke-width="0.95"/>
+    <text x="1152" y="92" text-anchor="middle" font-size="9.6" font-weight="700" fill="#e1c7ff">BOUNDED AI</text>
+    <rect x="1104" y="106" width="38" height="38" rx="9" fill="#1e2446" stroke="#6366c4" stroke-width="1"/>
+    <svg x="1108" y="110" width="30" height="30" viewBox="0 0 18 18" overflow="visible">
                 <defs>
                   <linearGradient id="arch_foundry_g1" x1="10.91" y1="13.66" x2="13.62" y2="13.66" gradientTransform="translate(0 20) scale(1 -1)" gradientUnits="userSpaceOnUse">
                     <stop offset="0" stop-color="#302ec9"/>
@@ -292,20 +294,20 @@
                 <path d="M16.01,5.46h-1.81c-1.21,0-2.17,1.09-2.17,2.11v3.87c0,.14-.04.24-.07.24s-.09-.1-.09-.1c0,0,.07.21.17.21h1.98c.62,0,2.48-.61,2.48-2.52v-3.25c0-.41-.24-.55-.49-.55Z" fill="url(#arch_foundry_g3)"/>
                 <path d="M2.34,17h5.38c2.35,0,3.2-2.03,3.2-3.81v-7.23c0-2.08.19-4.97.61-4.97h-3.23c-.77,0-1.43.82-2.18,2.48-.75,1.66-4.36,11.87-4.52,12.36-.26.79-.02,1.16.74,1.16Z" fill="url(#arch_foundry_g4)"/>
               </svg>
-              <text x="1330" y="106" font-size="13.8" font-weight="700" fill="#f3f7fa">Microsoft Foundry</text>
-              <text x="1330" y="121" font-size="10.6" font-weight="500" fill="#a7adc9">Hosted models &amp; guardrails</text>
-              <line x1="1284" y1="138" x2="1518" y2="138" stroke="#2c2d4a" stroke-width="1"/>
-              <circle cx="1290" cy="155" r="2.3" fill="#c4a5ff"/><text x="1300" y="159" font-size="11.2" font-weight="500" fill="#dbd9ee">Read-only allowlisted tools</text>
-              <circle cx="1290" cy="176" r="2.3" fill="#c4a5ff"/><text x="1300" y="180" font-size="11.2" font-weight="500" fill="#dbd9ee">Strict JSON &amp; news paraphrase</text>
-              <circle cx="1290" cy="197" r="2.3" fill="#c4a5ff"/><text x="1300" y="201" font-size="11.2" font-weight="500" fill="#dbd9ee">16k tok · 10 rounds · 90s cap</text>
-            </g>
+    <text x="1149" y="122" font-size="14.5" font-weight="700" fill="#f3f7fa">Microsoft Foundry</text>
+    <text x="1149" y="139" font-size="11.6" font-weight="500" fill="#b3b8d4">Models &amp; guardrails</text>
+    <line x1="1104" y1="156" x2="1284" y2="156" stroke="#2c2d4a" stroke-width="1"/>
+    <circle cx="1110" cy="180" r="2.4" fill="#c4a5ff"/><text x="1120" y="184.5" font-size="12.4" font-weight="500" fill="#e2e0f5">Allowlisted read tools</text>
+    <circle cx="1110" cy="212" r="2.4" fill="#c4a5ff"/><text x="1120" y="216.5" font-size="12.4" font-weight="500" fill="#e2e0f5">Strict JSON &amp; summary</text>
+    <circle cx="1110" cy="244" r="2.4" fill="#c4a5ff"/><text x="1120" y="248.5" font-size="12.4" font-weight="500" fill="#e2e0f5">16k tok · 10 rnd · 90s</text>
+  </g>
 
-            <!-- CARD 3A-3: MICROSOFT WEB IQ -->
-            <g>
-              <rect x="988" y="232" width="544" height="86" rx="12" fill="url(#arch_webiqBg)" stroke="#9b7042" stroke-width="1.3"/>
-              <path d="M 1000 232 H 1520 Q 1532 232 1532 237 H 988 Q 988 232 1000 232 Z" fill="#f5b578"/>
-              <rect x="1002" y="250" width="48" height="48" rx="10" fill="#132534" stroke="#477a9e" stroke-width="1.1"/>
-              <svg x="1007" y="255" width="38" height="38" viewBox="0 0 36 36" overflow="visible">
+  <!-- CARD 3A-3: MICROSOFT WEB IQ -->
+  <g>
+    <rect x="876" y="300" width="420" height="108" rx="12" fill="url(#arch_webiqBg)" stroke="#9b7042" stroke-width="1.35"/>
+    <path d="M 888 300 H 1284 Q 1296 300 1296 305 H 876 Q 876 300 888 300 Z" fill="#f5b578"/>
+    <rect x="888" y="324" width="52" height="52" rx="10" fill="#132534" stroke="#477a9e" stroke-width="1.1"/>
+    <svg x="894" y="330" width="40" height="40" viewBox="0 0 36 36" overflow="visible">
                 <circle cx="16.5" cy="18.5" r="12.5" fill="url(#arch_wiq_g1)" opacity="0.22"/>
                 <circle cx="16.5" cy="18.5" r="11.2" fill="none" stroke="url(#arch_wiq_g1)" stroke-width="2"/>
                 <ellipse cx="16.5" cy="18.5" rx="5.4" ry="11.2" fill="none" stroke="#7dd3fc" stroke-width="1.45"/>
@@ -315,28 +317,28 @@
                 <path d="M 27.5 3.5 L 29.1 8.4 L 34.0 10.0 L 29.1 11.6 L 27.5 16.5 L 25.9 11.6 L 21.0 10.0 L 25.9 8.4 Z" fill="url(#arch_wiq_g2)"/>
                 <circle cx="27.5" cy="10.0" r="1.6" fill="#fffbeb"/>
               </svg>
-              <text x="1062" y="261" font-size="14.2" font-weight="700" fill="#fff5e6">Microsoft Web IQ</text>
-              <rect x="1222" y="245" width="296" height="19" rx="9.5" fill="#322312" stroke="#b07c45" stroke-width="0.95"/>
-              <text x="1370" y="257.8" text-anchor="middle" font-size="8.9" font-weight="700" fill="#f7c88d">GLOBAL · PUBLIC NEWS ONLY · NO PRIVATE DATA</text>
-              <text x="1062" y="280" font-size="10.8" font-weight="600" fill="#b7d8e8">WebIQ.Grounding (G3) · api.microsoft.ai/v3/search/news · Managed Identity</text>
-              <text x="1062" y="300" font-size="10.7" font-weight="500" fill="#d4e1e8">5 public supply-risk topics  ·  Zero stock/case data sent  ·  Citation-logged, no raw cache</text>
-            </g>
+    <text x="952" y="331" font-size="15.2" font-weight="700" fill="#fff5e6">Microsoft Web IQ</text>
+    <rect x="1086" y="313" width="198" height="21" rx="10.5" fill="#322312" stroke="#b07c45" stroke-width="0.95"/>
+    <text x="1185" y="327" text-anchor="middle" font-size="9.3" font-weight="700" fill="#f7c88d">PUBLIC NEWS · NO PRIVATE DATA</text>
+    <text x="952" y="355" font-size="12" font-weight="600" fill="#b7d8e8">WebIQ.Grounding (G3) · Managed Identity</text>
+    <text x="952" y="378" font-size="11.8" font-weight="500" fill="#dce7ed">5 public risk topics · Zero stock data · Citation-logged</text>
+  </g>
 
-            <!-- ZONE 3B: ANALYTICS & SEMANTIC INTELLIGENCE -->
-            <g>
-              <rect x="974" y="344" width="572" height="236" rx="16" fill="#082120" fill-opacity="0.64" stroke="#29756a" stroke-width="1.35"/>
-              <text x="990" y="366" font-size="11" font-weight="800" fill="#6ee7c8" letter-spacing="0.9">ANALYTICS &amp; SEMANTIC INTELLIGENCE (READ-ONLY)</text>
-              <text x="990" y="380" font-size="10.2" font-weight="500" fill="#92bfb6">Curates Lakehouse forecasts &amp; serves delegated Fabric IQ Q&amp;A over MCP</text>
-            </g>
+  <!-- ZONE 3B: ANALYTICS & SEMANTIC INTELLIGENCE -->
+  <g>
+    <rect x="864" y="434" width="444" height="284" rx="16" fill="#082120" fill-opacity="0.66" stroke="#29756a" stroke-width="1.4"/>
+    <text x="880" y="458" font-size="12.2" font-weight="800" fill="#6ee7c8" letter-spacing="0.6">ANALYTICS &amp; SEMANTIC INTELLIGENCE (READ-ONLY)</text>
+    <text x="880" y="475" font-size="11.4" font-weight="500" fill="#9bc7be">Curates Lakehouse forecasts &amp; Fabric IQ Q&amp;A over MCP</text>
+  </g>
 
-            <!-- CARD 3B-1: MICROSOFT FABRIC -->
-            <g>
-              <rect x="988" y="390" width="262" height="176" rx="12" fill="url(#arch_cardBg)" stroke="#2b7368" stroke-width="1.2"/>
-              <path d="M 1000 390 H 1238 Q 1250 390 1250 395 H 988 Q 988 390 1000 390 Z" fill="#14b8a6"/>
-              <rect x="1002" y="401" width="128" height="17" rx="8.5" fill="#0d3531" stroke="#2d8a7e" stroke-width="0.9"/>
-              <text x="1066" y="412.8" text-anchor="middle" font-size="8.8" font-weight="700" fill="#8ff3dc">ONELAKE LAKEHOUSE</text>
-              <rect x="1002" y="424" width="40" height="40" rx="9" fill="#0f292a" stroke="#2b6e66" stroke-width="1"/>
-              <svg x="1005" y="427" width="34" height="34" viewBox="0 0 48 48" overflow="visible">
+  <!-- CARD 3B-1: MICROSOFT FABRIC -->
+  <g>
+    <rect x="876" y="488" width="204" height="214" rx="12" fill="url(#arch_cardBg)" stroke="#2b7368" stroke-width="1.25"/>
+    <path d="M 888 488 H 1068 Q 1080 488 1080 493 H 876 Q 876 488 888 488 Z" fill="#14b8a6"/>
+    <rect x="888" y="501" width="136" height="19" rx="9.5" fill="#0d3531" stroke="#2d8a7e" stroke-width="0.95"/>
+    <text x="956" y="514" text-anchor="middle" font-size="9.6" font-weight="700" fill="#8ff3dc">ONELAKE LAKEHOUSE</text>
+    <rect x="888" y="528" width="40" height="40" rx="9" fill="#0f292a" stroke="#2b6e66" stroke-width="1"/>
+    <svg x="891" y="531" width="34" height="34" viewBox="0 0 48 48" overflow="visible">
                 <defs>
                   <linearGradient id="arch_ico5_a" x1="12.953" x2="12.953" y1="44.001" y2="29.457" gradientUnits="userSpaceOnUse"><stop offset=".056" stop-color="#2AAC94"/><stop offset=".372" stop-color="#177E71"/><stop offset="1" stop-color="#085954"/></linearGradient>
                   <linearGradient id="arch_ico5_b" x1="31.331" x2="17.286" y1="33.448" y2="18.173" gradientUnits="userSpaceOnUse"><stop offset=".042" stop-color="#ABE88E"/><stop offset=".549" stop-color="#2AAA92"/><stop offset=".906" stop-color="#117865"/></linearGradient>
@@ -354,22 +356,22 @@
                 <path fill="url(#arch_ico5_g)" d="M12.899 21.236c-3.901.706-4.87 1.962-5.514 3.932L4.279 36.577s.992-3.633 5.796-4.41l18.352-2.673.136-.022a1.71 1.71 0 0 0 1.388-1.244l2.73-9.915z"/>
                 <path fill="url(#arch_ico5_i)" fill-rule="evenodd" d="M10.075 32.167c-4.06.657-5.392 3.345-5.71 4.164a5.63 5.63 0 0 0 4.638 7.59c.792.114 1.688.108 2.692-.039l4.613-.637a2.92 2.92 0 0 0 2.421-2.127l2.894-10.633-11.547 1.683z" clip-rule="evenodd"/>
               </svg>
-              <text x="1050" y="440" font-size="13.8" font-weight="700" fill="#f3f7fa">Microsoft Fabric</text>
-              <text x="1050" y="456" font-size="10.6" font-weight="500" fill="#9bc9c0">OneLake &amp; 26-wk forecasts</text>
-              <line x1="1002" y1="474" x2="1236" y2="474" stroke="#1d4440" stroke-width="1"/>
-              <circle cx="1008" cy="494" r="2.3" fill="#5eead4"/><text x="1018" y="498" font-size="11.2" font-weight="500" fill="#d3ebe7">ADLS Gen2 OneLake shortcut</text>
-              <circle cx="1008" cy="517" r="2.3" fill="#5eead4"/><text x="1018" y="521" font-size="11.2" font-weight="500" fill="#d3ebe7">16 Delta tables (1.54M+ rows)</text>
-              <circle cx="1008" cy="540" r="2.3" fill="#5eead4"/><text x="1018" y="544" font-size="11.2" font-weight="500" fill="#d3ebe7">Demand forecasts &amp; shocks</text>
-            </g>
+    <text x="936" y="544" font-size="14.6" font-weight="700" fill="#f3f7fa">Microsoft Fabric</text>
+    <text x="936" y="561" font-size="11.6" font-weight="500" fill="#a2cfc6">OneLake &amp; 26-wk views</text>
+    <line x1="888" y1="578" x2="1068" y2="578" stroke="#1d4440" stroke-width="1"/>
+    <circle cx="894" cy="602" r="2.4" fill="#5eead4"/><text x="904" y="606.5" font-size="12.4" font-weight="500" fill="#dcf2ee">ADLS OneLake shortcut</text>
+    <circle cx="894" cy="634" r="2.4" fill="#5eead4"/><text x="904" y="638.5" font-size="12.4" font-weight="500" fill="#dcf2ee">16 Delta tables (1.54M+)</text>
+    <circle cx="894" cy="666" r="2.4" fill="#5eead4"/><text x="904" y="670.5" font-size="12.4" font-weight="500" fill="#dcf2ee">Demand forecasts/shocks</text>
+  </g>
 
-            <!-- CARD 3B-2: MICROSOFT FABRIC IQ (DATA AGENT OVER MCP) -->
-            <g>
-              <rect x="1270" y="390" width="262" height="176" rx="12" fill="url(#arch_fabriciqBg)" stroke="#389c8a" stroke-width="1.3"/>
-              <path d="M 1282 390 H 1520 Q 1532 390 1532 395 H 1270 Q 1270 390 1282 390 Z" fill="#5eead4"/>
-              <rect x="1284" y="401" width="144" height="17" rx="8.5" fill="#103d37" stroke="#45b8a4" stroke-width="0.9"/>
-              <text x="1356" y="412.8" text-anchor="middle" font-size="8.8" font-weight="700" fill="#a8fae7">FABRIC IQ · MCP AGENT</text>
-              <rect x="1284" y="424" width="40" height="40" rx="9" fill="#0f2c2c" stroke="#3aa192" stroke-width="1.1"/>
-              <svg x="1287" y="427" width="34" height="34" viewBox="0 0 36 36" overflow="visible">
+  <!-- CARD 3B-2: MICROSOFT FABRIC IQ DATA AGENT -->
+  <g>
+    <rect x="1092" y="488" width="204" height="214" rx="12" fill="url(#arch_fabriciqBg)" stroke="#389c8a" stroke-width="1.35"/>
+    <path d="M 1104 488 H 1284 Q 1296 488 1296 493 H 1092 Q 1092 488 1104 488 Z" fill="#5eead4"/>
+    <rect x="1104" y="501" width="150" height="19" rx="9.5" fill="#103d37" stroke="#45b8a4" stroke-width="0.95"/>
+    <text x="1179" y="514" text-anchor="middle" font-size="9.6" font-weight="700" fill="#a8fae7">FABRIC IQ · MCP AGENT</text>
+    <rect x="1104" y="528" width="40" height="40" rx="9" fill="#0f2c2c" stroke="#3aa192" stroke-width="1.1"/>
+    <svg x="1107" y="531" width="34" height="34" viewBox="0 0 36 36" overflow="visible">
                 <line x1="9" y1="11" x2="18" y2="18" stroke="#5eead4" stroke-width="1.7" opacity="0.8"/>
                 <line x1="27" y1="11" x2="18" y2="18" stroke="#5eead4" stroke-width="1.7" opacity="0.8"/>
                 <line x1="18" y1="18" x2="11" y2="27" stroke="#2dd4bf" stroke-width="1.7" opacity="0.8"/>
@@ -381,107 +383,107 @@
                 <path d="M 18 9.2 L 20.6 15.4 L 26.8 18 L 20.6 20.6 L 18 26.8 L 15.4 20.6 L 9.2 18 L 15.4 15.4 Z" fill="url(#arch_fiq_g2)"/>
                 <circle cx="18" cy="18" r="2.4" fill="#072221"/>
               </svg>
-              <text x="1332" y="440" font-size="13.8" font-weight="700" fill="#ecfff9">Fabric IQ Data Agent</text>
-              <text x="1332" y="456" font-size="10.6" font-weight="500" fill="#9bc9c0">Hosted MCP Q&amp;A · Ontology-ready</text>
-              <line x1="1284" y1="474" x2="1518" y2="474" stroke="#1e4944" stroke-width="1"/>
-              <circle cx="1290" cy="494" r="2.3" fill="#6ee7c8"/><text x="1300" y="498" font-size="11.2" font-weight="500" fill="#d3ebe7">Hosted MCP (read-only Q&amp;A)</text>
-              <circle cx="1290" cy="517" r="2.3" fill="#6ee7c8"/><text x="1300" y="521" font-size="11.2" font-weight="500" fill="#d3ebe7">Delegated Entra ID scopes</text>
-              <circle cx="1290" cy="540" r="2.3" fill="#6ee7c8"/><text x="1300" y="544" font-size="11.2" font-weight="500" fill="#d3ebe7">Release-pinned · never approves</text>
-            </g>
+    <text x="1152" y="544" font-size="14.5" font-weight="700" fill="#ecfff9">Fabric IQ Agent</text>
+    <text x="1152" y="561" font-size="11.6" font-weight="500" fill="#a2cfc6">Hosted MCP · Ontology</text>
+    <line x1="1104" y1="578" x2="1284" y2="578" stroke="#1e4944" stroke-width="1"/>
+    <circle cx="1110" cy="602" r="2.4" fill="#6ee7c8"/><text x="1120" y="606.5" font-size="12.4" font-weight="500" fill="#dcf2ee">Read-only MCP Q&amp;A</text>
+    <circle cx="1110" cy="634" r="2.4" fill="#6ee7c8"/><text x="1120" y="638.5" font-size="12.4" font-weight="500" fill="#dcf2ee">Delegated Entra scopes</text>
+    <circle cx="1110" cy="666" r="2.4" fill="#6ee7c8"/><text x="1120" y="670.5" font-size="12.4" font-weight="500" fill="#dcf2ee">Release-pinned · no writes</text>
+  </g>
 
-            <!-- ========== DATA & CONTROL FLOW ARROWS (ZERO CROSSINGS) ========== -->
+  <!-- ========== DATA & CONTROL FLOW ARROWS (ZERO CROSSINGS) ========== -->
 
-            <!-- Internal App Service <-> SQL -->
-            <g>
-              <path d="M 510 310 V 360" fill="none" stroke="#38bdf8" stroke-width="2.2" marker-start="url(#archArrCyan)" marker-end="url(#archArrCyan)"/>
-              <rect x="430" y="324" width="160" height="21" rx="10.5" fill="#0b1f2c" stroke="#2c6f94" stroke-width="1"/>
-              <text x="510" y="338" text-anchor="middle" font-size="9.6" font-weight="700" fill="#8fdcff">Write ledger &amp; receipts</text>
-            </g>
+  <!-- Internal App Service <-> SQL -->
+  <g>
+    <path d="M 457 390 V 448" fill="none" stroke="#38bdf8" stroke-width="2.4" marker-start="url(#archArrCyan)" marker-end="url(#archArrCyan)"/>
+    <rect x="373" y="407" width="168" height="24" rx="12" fill="#0b1f2c" stroke="#2c6f94" stroke-width="1.05"/>
+    <text x="457" y="422.8" text-anchor="middle" font-size="11" font-weight="700" fill="#8fdcff">Write ledger &amp; receipts</text>
+  </g>
 
-            <!-- Internal App Service <-> ADLS Gen2 -->
-            <g>
-              <path d="M 728 310 V 360" fill="none" stroke="#38bdf8" stroke-width="2.2" marker-start="url(#archArrCyan)" marker-end="url(#archArrCyan)"/>
-              <rect x="644" y="324" width="168" height="21" rx="10.5" fill="#0b1f2c" stroke="#2c6f94" stroke-width="1"/>
-              <text x="728" y="338" text-anchor="middle" font-size="9.6" font-weight="700" fill="#8fdcff">Read feeds &amp; pin evidence</text>
-            </g>
+  <!-- Internal App Service <-> ADLS Gen2 -->
+  <g>
+    <path d="M 647 390 V 448" fill="none" stroke="#38bdf8" stroke-width="2.4" marker-start="url(#archArrCyan)" marker-end="url(#archArrCyan)"/>
+    <rect x="561" y="407" width="172" height="24" rx="12" fill="#0b1f2c" stroke="#2c6f94" stroke-width="1.05"/>
+    <text x="647" y="422.8" text-anchor="middle" font-size="11" font-weight="700" fill="#8fdcff">Read feeds &amp; evidence</text>
+  </g>
 
-            <!-- Internal Durable Functions -> Microsoft Foundry -->
-            <g>
-              <path d="M 1250 136 H 1265" fill="none" stroke="#b794f4" stroke-width="2.4" marker-end="url(#archArrViolet)"/>
-            </g>
+  <!-- Internal Durable Functions -> Microsoft Foundry -->
+  <g>
+    <path d="M 1080 174 H 1088" fill="none" stroke="#b794f4" stroke-width="2.5" marker-end="url(#archArrViolet)"/>
+  </g>
 
-            <!-- Internal Web IQ -> Microsoft Foundry (paraphrase public news) -->
-            <g>
-              <path d="M 1401 232 V 221" fill="none" stroke="#f5b578" stroke-width="2.2" marker-end="url(#archArrCopper)"/>
-              <text x="1410" y="227.5" font-size="9.2" font-weight="700" fill="#ffd29d">Paraphrase</text>
-            </g>
+  <!-- Internal Web IQ -> Microsoft Foundry -->
+  <g>
+    <path d="M 1194 300 V 286" fill="none" stroke="#f5b578" stroke-width="2.4" marker-end="url(#archArrCopper)"/>
+    <text x="1204" y="294.5" font-size="10.4" font-weight="700" fill="#ffd29d">Paraphrase</text>
+  </g>
 
-            <!-- Internal Fabric <-> Fabric IQ -->
-            <g>
-              <path d="M 1250 478 H 1265" fill="none" stroke="#5eead4" stroke-width="2.4" marker-end="url(#archArrEmerald)"/>
-            </g>
+  <!-- Internal Fabric <-> Fabric IQ -->
+  <g>
+    <path d="M 1080 595 H 1088" fill="none" stroke="#5eead4" stroke-width="2.5" marker-end="url(#archArrEmerald)"/>
+  </g>
 
-            <!-- FLOW 1: ADLS Gen2 -> Microsoft Fabric (OneLake shortcut) -->
-            <g>
-              <path d="M 830 512 H 982" fill="none" stroke="#38bdf8" stroke-width="2.6" marker-end="url(#archArrCyan)"/>
-              <rect x="836" y="476" width="144" height="22" rx="11" fill="#092130" stroke="#3484b0" stroke-width="1.1"/>
-              <circle cx="848" cy="487" r="8" fill="#0284c7"/><text x="848" y="490.4" text-anchor="middle" font-size="9.6" font-weight="800" fill="#ffffff">1</text>
-              <text x="860" y="490.5" font-size="10.2" font-weight="700" fill="#9be0ff">OneLake shortcut</text>
-              <text x="908" y="530" text-anchor="middle" font-size="9.4" font-weight="600" fill="#77c3e6">Managed private endpoint</text>
-            </g>
+  <!-- FLOW 1: ADLS Gen2 -> Microsoft Fabric -->
+  <g>
+    <path d="M 736 626 H 870" fill="none" stroke="#38bdf8" stroke-width="2.8" marker-end="url(#archArrCyan)"/>
+    <rect x="742" y="586" width="126" height="25" rx="12.5" fill="#092130" stroke="#3484b0" stroke-width="1.15"/>
+    <circle cx="755" cy="598.5" r="8.5" fill="#0284c7"/><text x="755" y="602.2" text-anchor="middle" font-size="10.4" font-weight="800" fill="#ffffff">1</text>
+    <text x="769" y="602.4" font-size="11" font-weight="700" fill="#9be0ff">OneLake link</text>
+    <text x="806" y="646" text-anchor="middle" font-size="10.2" font-weight="600" fill="#84cae8">Private endpoint</text>
+  </g>
 
-            <!-- FLOW 2: Fabric / Fabric IQ <-> App Service (Forecasts & MCP Chat) -->
-            <g>
-              <path d="M 988 430 H 908 V 292 H 836" fill="none" stroke="#5eead4" stroke-width="2.5" marker-start="url(#archArrEmerald)" marker-end="url(#archArrEmerald)"/>
-              <rect x="836" y="352" width="144" height="22" rx="11" fill="#092624" stroke="#2d8f82" stroke-width="1.1"/>
-              <circle cx="848" cy="363" r="8" fill="#0f766e"/><text x="848" y="366.4" text-anchor="middle" font-size="9.6" font-weight="800" fill="#ffffff">2</text>
-              <text x="860" y="366.5" font-size="10.2" font-weight="700" fill="#9bf5df">Forecasts &amp; MCP</text>
-            </g>
+  <!-- FLOW 2: Fabric / Fabric IQ <-> App Service -->
+  <g>
+    <path d="M 876 534 H 806 V 370 H 742" fill="none" stroke="#5eead4" stroke-width="2.7" marker-start="url(#archArrEmerald)" marker-end="url(#archArrEmerald)"/>
+    <rect x="742" y="446" width="126" height="25" rx="12.5" fill="#092624" stroke="#2d8f82" stroke-width="1.15"/>
+    <circle cx="755" cy="458.5" r="8.5" fill="#0f766e"/><text x="755" y="462.2" text-anchor="middle" font-size="10.4" font-weight="800" fill="#ffffff">2</text>
+    <text x="769" y="462.4" font-size="10.8" font-weight="700" fill="#9bf5df">Forecasts/MCP</text>
+  </g>
 
-            <!-- FLOW 3: App Service <-> Microsoft Web IQ (Public News Only) -->
-            <g>
-              <path d="M 836 254 H 982" fill="none" stroke="#f5b578" stroke-width="2.5" marker-start="url(#archArrCopper)" marker-end="url(#archArrCopper)"/>
-              <rect x="836" y="220" width="144" height="22" rx="11" fill="#2a1e11" stroke="#b07c45" stroke-width="1.1"/>
-              <circle cx="848" cy="231" r="8" fill="#b46a22"/><text x="848" y="234.4" text-anchor="middle" font-size="9.6" font-weight="800" fill="#ffffff">3</text>
-              <text x="860" y="234.5" font-size="10.2" font-weight="700" fill="#ffd29d">Public news only</text>
-            </g>
+  <!-- FLOW 3: App Service <-> Microsoft Web IQ -->
+  <g>
+    <path d="M 742 332 H 870" fill="none" stroke="#f5b578" stroke-width="2.7" marker-start="url(#archArrCopper)" marker-end="url(#archArrCopper)"/>
+    <rect x="742" y="294" width="126" height="25" rx="12.5" fill="#2a1e11" stroke="#b07c45" stroke-width="1.15"/>
+    <circle cx="755" cy="306.5" r="8.5" fill="#b46a22"/><text x="755" y="310.2" text-anchor="middle" font-size="10.4" font-weight="800" fill="#ffffff">3</text>
+    <text x="769" y="310.4" font-size="11" font-weight="700" fill="#ffd29d">Public news</text>
+  </g>
 
-            <!-- FLOW 4: Entra ID -> App Service (Sign in & UI) -->
-            <g>
-              <path d="M 280 156 H 402" fill="none" stroke="#64b5f6" stroke-width="2.6" marker-end="url(#archArrBlue)"/>
-              <rect x="284" y="122" width="114" height="22" rx="11" fill="#0d2438" stroke="#397cb3" stroke-width="1.1"/>
-              <circle cx="296" cy="133" r="8" fill="#0078d4"/><text x="296" y="136.4" text-anchor="middle" font-size="9.6" font-weight="800" fill="#ffffff">4</text>
-              <text x="309" y="136.5" font-size="10.2" font-weight="700" fill="#a8dbff">Sign in &amp; UI</text>
-            </g>
+  <!-- FLOW 4: Entra ID -> App Service -->
+  <g>
+    <path d="M 244 186 H 362" fill="none" stroke="#64b5f6" stroke-width="2.8" marker-end="url(#archArrBlue)"/>
+    <rect x="249" y="148" width="112" height="25" rx="12.5" fill="#0d2438" stroke="#397cb3" stroke-width="1.15"/>
+    <circle cx="262" cy="160.5" r="8.5" fill="#0078d4"/><text x="262" y="164.2" text-anchor="middle" font-size="10.4" font-weight="800" fill="#ffffff">4</text>
+    <text x="276" y="164.4" font-size="11.2" font-weight="700" fill="#a8dbff">Sign in &amp; UI</text>
+  </g>
 
-            <!-- FLOW 5: App Service <-> Durable Functions (Run investigation & return proposal) -->
-            <g>
-              <path d="M 830 112 H 982" fill="none" stroke="#b794f4" stroke-width="2.6" marker-end="url(#archArrViolet)"/>
-              <rect x="836" y="78" width="144" height="22" rx="11" fill="#1e1738" stroke="#6c56b5" stroke-width="1.1"/>
-              <circle cx="848" cy="89" r="8" fill="#6d28d9"/><text x="848" y="92.4" text-anchor="middle" font-size="9.6" font-weight="800" fill="#ffffff">5</text>
-              <text x="860" y="92.5" font-size="10.2" font-weight="700" fill="#dccbff">Run investigation</text>
-              <path d="M 988 154 H 836" fill="none" stroke="#b794f4" stroke-width="2.1" stroke-dasharray="5 3" marker-end="url(#archArrViolet)"/>
-              <rect x="838" y="164" width="140" height="20" rx="10" fill="#1a1530" stroke="#5b4999" stroke-width="1"/>
-              <text x="908" y="177.2" text-anchor="middle" font-size="9.6" font-weight="700" fill="#d0bdff">Return proposal via API</text>
-            </g>
+  <!-- FLOW 5: App Service <-> Durable Functions -->
+  <g>
+    <path d="M 736 144 H 870" fill="none" stroke="#b794f4" stroke-width="2.8" marker-end="url(#archArrViolet)"/>
+    <rect x="742" y="106" width="126" height="25" rx="12.5" fill="#1e1738" stroke="#6c56b5" stroke-width="1.15"/>
+    <circle cx="755" cy="118.5" r="8.5" fill="#6d28d9"/><text x="755" y="122.2" text-anchor="middle" font-size="10.4" font-weight="800" fill="#ffffff">5</text>
+    <text x="769" y="122.4" font-size="11" font-weight="700" fill="#dccbff">Investigate</text>
+    <path d="M 876 196 H 742" fill="none" stroke="#b794f4" stroke-width="2.3" stroke-dasharray="5 3" marker-end="url(#archArrViolet)"/>
+    <rect x="744" y="208" width="122" height="24" rx="12" fill="#1a1530" stroke="#5b4999" stroke-width="1.05"/>
+    <text x="805" y="223.8" text-anchor="middle" font-size="10.8" font-weight="700" fill="#d0bdff">Return via API</text>
+  </g>
 
-            <!-- FLOW 6: Human Decision Gate -> App Service (Approve SHA-256) -->
-            <g>
-              <path d="M 280 426 H 344 V 258 H 402" fill="none" stroke="#f5b578" stroke-width="2.4" stroke-dasharray="6 3" marker-end="url(#archArrCopper)"/>
-              <rect x="282" y="330" width="122" height="22" rx="11" fill="#2a1e11" stroke="#b07c45" stroke-width="1.1"/>
-              <circle cx="294" cy="341" r="8" fill="#b46a22"/><text x="294" y="344.4" text-anchor="middle" font-size="9.6" font-weight="800" fill="#ffffff">6</text>
-              <text x="307" y="344.5" font-size="10.2" font-weight="700" fill="#ffd29d">Approve hash</text>
-            </g>
+  <!-- FLOW 6: Human Decision Gate -> App Service -->
+  <g>
+    <path d="M 244 522 H 306 V 316 H 362" fill="none" stroke="#f5b578" stroke-width="2.6" stroke-dasharray="6 3" marker-end="url(#archArrCopper)"/>
+    <rect x="252" y="408" width="108" height="25" rx="12.5" fill="#2a1e11" stroke="#b07c45" stroke-width="1.15"/>
+    <circle cx="264.5" cy="420.5" r="8.2" fill="#b46a22"/><text x="264.5" y="424" text-anchor="middle" font-size="10.2" font-weight="800" fill="#ffffff">6</text>
+    <text x="277" y="424.2" font-size="10.4" font-weight="700" fill="#ffd29d">Approve hash</text>
+  </g>
 
-            <!-- ========== BOTTOM STRIP: CROSS-CUTTING SECURITY, NETWORKING & OBSERVABILITY ========== -->
-            <g>
-              <rect x="14" y="596" width="1532" height="116" rx="14" fill="url(#arch_barBg)" stroke="#2e5463" stroke-width="1.3"/>
-              <rect x="14" y="596" width="6" height="116" rx="3" fill="#f5b578"/>
-              <text x="36" y="618" font-size="11" font-weight="800" fill="#f5b578" letter-spacing="0.9">CROSS-CUTTING ZERO-TRUST SECURITY, NETWORKING &amp; OBSERVABILITY</text>
+  <!-- ========== BOTTOM STRIP: CROSS-CUTTING ZERO-TRUST SECURITY, NETWORKING & OBSERVABILITY ========== -->
+  <g>
+    <rect x="12" y="734" width="1296" height="130" rx="14" fill="url(#arch_barBg)" stroke="#2e5463" stroke-width="1.4"/>
+    <rect x="12" y="734" width="6" height="130" rx="3" fill="#f5b578"/>
+    <text x="34" y="760" font-size="12.4" font-weight="800" fill="#f5b578" letter-spacing="0.8">CROSS-CUTTING ZERO-TRUST SECURITY, NETWORKING &amp; OBSERVABILITY</text>
 
-              <!-- 7A: Private Endpoints & DNS -->
-              <rect x="36" y="634" width="46" height="46" rx="10" fill="#102735" stroke="#2d5f78" stroke-width="1"/>
-              <svg x="42" y="640" width="34" height="34" viewBox="0 0 18 18" overflow="visible">
+    <!-- 7A: Private Endpoints & DNS -->
+    <rect x="34" y="778" width="50" height="50" rx="10" fill="#102735" stroke="#2d5f78" stroke-width="1"/>
+    <svg x="41" y="785" width="36" height="36" viewBox="0 0 18 18" overflow="visible">
                 <defs>
                   <linearGradient id="arch_ico8_g1" x1="9.084" y1="790.967" x2="9.084" y2="787.492" gradientTransform="matrix(1, 0, 0, -1, 0, 791.516)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#50e6ff"/><stop offset="1" stop-color="#32bedd"/></linearGradient>
                   <linearGradient id="arch_ico8_g2" x1="9.065" y1="13.843" x2="9.065" y2="10.368" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#5e9624"/><stop offset="0.822" stop-color="#86d633"/></linearGradient>
@@ -494,13 +496,13 @@
                 <path d="M14.782,6.093h.937v7.4a.3.3,0,0,1-.3.3h-.937a.3.3,0,0,1-.3-.3v-6.8A.6.6,0,0,1,14.782,6.093Z" transform="translate(32.558 6.424) rotate(135.081)" fill="#1490df"/>
                 <circle cx="9.065" cy="12.106" r="1.738" fill="url(#arch_ico8_g2)"/>
               </svg>
-              <text x="94" y="651" font-size="13.2" font-weight="700" fill="#f3f7fa">Private Endpoints &amp; DNS</text>
-              <text x="94" y="668" font-size="11" font-weight="600" fill="#a7cadb">9 private endpoints · 7 private DNS zones</text>
-              <text x="94" y="685" font-size="10.6" font-weight="500" fill="#85a6b8">Keeps all data-plane traffic off public internet</text>
+    <text x="96" y="796" font-size="14.5" font-weight="700" fill="#f3f7fa">Private Endpoints &amp; DNS</text>
+    <text x="96" y="816" font-size="12" font-weight="600" fill="#b2d3e3">9 private endpoints · 7 DNS zones</text>
+    <text x="96" y="834" font-size="11.4" font-weight="500" fill="#8fb0c2">Data-plane traffic off public internet</text>
 
-              <!-- 7B: Azure Key Vault -->
-              <rect x="424" y="634" width="46" height="46" rx="10" fill="#102735" stroke="#2d5f78" stroke-width="1"/>
-              <svg x="430" y="640" width="34" height="34" viewBox="0 0 18 18" overflow="visible">
+    <!-- 7B: Azure Key Vault -->
+    <rect x="358" y="778" width="50" height="50" rx="10" fill="#102735" stroke="#2d5f78" stroke-width="1"/>
+    <svg x="365" y="785" width="36" height="36" viewBox="0 0 18 18" overflow="visible">
                 <defs>
                   <radialGradient id="arch_ico9_g1" cx="9" cy="9" r="8.5" gradientUnits="userSpaceOnUse"><stop offset="0.18" stop-color="#5ea0ef"/><stop offset="1" stop-color="#0078d4"/></radialGradient>
                   <radialGradient id="arch_ico9_g2" cx="38.95" cy="182.07" r="9.88" gradientTransform="translate(-28.71 -163.24) scale(0.94 0.94)" gradientUnits="userSpaceOnUse"><stop offset="0.27" stop-color="#ffd70f"/><stop offset="1" stop-color="#fea11b"/></radialGradient>
@@ -512,13 +514,13 @@
                 <rect x="6.48" y="5.79" width="5.17" height="0.61" rx="0.28" fill="#ff9300" opacity="0.75"/>
                 <rect x="6.48" y="6.78" width="5.17" height="0.61" rx="0.28" fill="#ff9300" opacity="0.75"/>
               </svg>
-              <text x="482" y="651" font-size="13.2" font-weight="700" fill="#f3f7fa">Azure Key Vault</text>
-              <text x="482" y="668" font-size="11" font-weight="600" fill="#a7cadb">Centralised secret &amp; cert storage</text>
-              <text x="482" y="685" font-size="10.6" font-weight="500" fill="#85a6b8">Removes credentials from code and config</text>
+    <text x="420" y="796" font-size="14.5" font-weight="700" fill="#f3f7fa">Azure Key Vault</text>
+    <text x="420" y="816" font-size="12" font-weight="600" fill="#b2d3e3">Centralised secret &amp; cert storage</text>
+    <text x="420" y="834" font-size="11.4" font-weight="500" fill="#8fb0c2">Removes credentials from config</text>
 
-              <!-- 7C: Azure Monitor & Insights -->
-              <rect x="804" y="634" width="46" height="46" rx="10" fill="#102735" stroke="#2d5f78" stroke-width="1"/>
-              <svg x="810" y="640" width="34" height="34" viewBox="0 0 18 18" overflow="visible">
+    <!-- 7C: Azure Monitor & Insights -->
+    <rect x="682" y="778" width="50" height="50" rx="10" fill="#102735" stroke="#2d5f78" stroke-width="1"/>
+    <svg x="689" y="785" width="36" height="36" viewBox="0 0 18 18" overflow="visible">
                 <defs>
                   <radialGradient id="arch_ico10_g1" cx="5.72" cy="7.45" r="8.42" gradientTransform="translate(3.23 1.51) scale(1.01 1.01)" gradientUnits="userSpaceOnUse"><stop offset="0.18" stop-color="#5ea0ef"/><stop offset="1" stop-color="#0078d4"/></radialGradient>
                   <radialGradient id="arch_ico10_g2" cx="28.18" cy="202.29" r="2.7" gradientTransform="translate(-17.77 -185.01) scale(0.95)" gradientUnits="userSpaceOnUse"><stop offset="0.19" stop-color="#8c8e90"/><stop offset="1" stop-color="#3e3f3f"/></radialGradient>
@@ -533,13 +535,13 @@
                 <path d="M14.14,7a.45.45,0,0,0-.57-.25L9.45,8.41l.32.81,4.12-1.63A.44.44,0,0,0,14.14,7Z" fill="#f04049"/>
                 <ellipse cx="9" cy="9" rx="1.2" ry="1.2" fill="url(#arch_ico10_g2)"/>
               </svg>
-              <text x="862" y="651" font-size="13.2" font-weight="700" fill="#f3f7fa">Azure Monitor &amp; Insights</text>
-              <text x="862" y="668" font-size="11" font-weight="600" fill="#a7cadb">Model, token, tool &amp; latency traces</text>
-              <text x="862" y="685" font-size="10.6" font-weight="500" fill="#85a6b8">Surfaces failures, budgets &amp; escalations live</text>
+    <text x="744" y="796" font-size="14.5" font-weight="700" fill="#f3f7fa">Azure Monitor &amp; Insights</text>
+    <text x="744" y="816" font-size="12" font-weight="600" fill="#b2d3e3">Model, token, tool &amp; latency traces</text>
+    <text x="744" y="834" font-size="11.4" font-weight="500" fill="#8fb0c2">Surfaces failures &amp; escalations live</text>
 
-              <!-- 7D: Managed Identities -->
-              <rect x="1182" y="634" width="46" height="46" rx="10" fill="#102735" stroke="#2d5f78" stroke-width="1"/>
-              <svg x="1188" y="640" width="34" height="34" viewBox="0 0 18 18" overflow="visible">
+    <!-- 7D: Managed Identities -->
+    <rect x="1006" y="778" width="50" height="50" rx="10" fill="#102735" stroke="#2d5f78" stroke-width="1"/>
+    <svg x="1013" y="785" width="36" height="36" viewBox="0 0 18 18" overflow="visible">
                 <defs>
                   <linearGradient id="arch_ico11_g1" x1="7.697" y1="779.168" x2="14.082" y2="786.631" gradientTransform="translate(0 791.516) scale(1 -1)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#225086"/><stop offset="1" stop-color="#0055c5"/></linearGradient>
                   <linearGradient id="arch_ico11_g2" x1="6.364" y1="778.164" x2="6.364" y2="794.412" gradientTransform="translate(0 791.516) scale(1 -1)" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#6df"/><stop offset="1" stop-color="#0294e4"/></linearGradient>
@@ -552,9 +554,8 @@
                 <path d="m9.001,16.939c.287,0,.574-.078.824-.234l7.499-4.688c.751-.469.902-1.457.323-2.111L10.148,1.445c-.3-.338-.723-.507-1.147-.507v16.001Z" fill="url(#arch_ico11_g4)" fill-opacity=".5"/>
                 <path d="m16.512,10.831c.464-.458.468-1.206,0-1.68l-2.035-2.035c-.461-.461-1.208-.461-1.669,0l-2.035,2.035c-.456.467-.456,1.213,0,1.679l1.7,1.7c.061.063.094.147.092.234v3.155c-.003.108.041.213.122.285l.773.773c.095.104.255.112.376,0l.743-.743.448-.448c.058-.059.058-.154,0-.214l-.316-.315c-.067-.059-.074-.162,0-.244l.316-.316c.059-.063.059-.161,0-.224l-.316-.316c-.065-.054-.073-.15,0-.234l.316-.326c.058-.059.058-.154,0-.214l-.448-.448v-.163l1.934-1.944Zm-2.87-3.226c.371,0,.672.301.672.672s-.301.672-.672.672-.672-.301-.672-.672.301-.672.672-.672Z" fill="#ffca00"/>
               </svg>
-              <text x="1240" y="651" font-size="13.2" font-weight="700" fill="#f3f7fa">Managed Identities</text>
-              <text x="1240" y="668" font-size="11" font-weight="600" fill="#a7cadb">Keyless Azure &amp; Web IQ authentication</text>
-              <text x="1240" y="685" font-size="10.6" font-weight="500" fill="#85a6b8">Enforces scoped caller-ID &amp; tenant checks</text>
-            </g>
-          
+    <text x="1068" y="796" font-size="14.5" font-weight="700" fill="#f3f7fa">Managed Identities</text>
+    <text x="1068" y="816" font-size="12" font-weight="600" fill="#b2d3e3">Keyless Azure &amp; Web IQ auth</text>
+    <text x="1068" y="834" font-size="11.4" font-weight="500" fill="#8fb0c2">Scoped caller-ID &amp; tenant checks</text>
+  </g>
 </svg>
