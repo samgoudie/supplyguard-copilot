@@ -77,7 +77,7 @@ recording a decision.
 
 ## How it works
 
-![SupplyGuard Copilot Azure and Microsoft Fabric reference architecture showing Microsoft Entra ID, Azure App Service, Azure SQL Database, ADLS Gen2 and Blob Storage, Microsoft Fabric, Azure Durable Functions, Azure OpenAI, Private Endpoints, Key Vault, Azure Monitor, and Managed Identities](docs/architecture/supplyguard-overview.svg)
+![SupplyGuard Copilot Azure and Microsoft Fabric reference architecture showing Microsoft Entra ID, Azure App Service, Azure SQL Database, ADLS Gen2 and Blob Storage, Microsoft Fabric, Fabric IQ Data Agent over MCP, Microsoft Web IQ, Azure Durable Functions, Microsoft Foundry, Private Endpoints, Key Vault, Azure Monitor, and Managed Identities](docs/architecture/supplyguard-overview.svg)
 
 - **React and TypeScript** provide the web workspace; a **.NET API** serves it
   and manages cases.
