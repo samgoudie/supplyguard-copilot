@@ -3290,20 +3290,20 @@ body.motion-blocked .arch-svg.has-focus .arch-flow.is-active .flow-path {
       accent: "Separated analytical and transactional layers on Azure & Microsoft Fabric (Sweden Central)."
     },
     {
-      id: "storyboard",
-      act: "Act 3 · Walkthrough",
-      label: "User Storyboard",
-      chapter: "User storyboard",
-      title: "A morning in SupplyGuard Copilot",
-      accent: ""
-    },
-    {
       id: "demo",
       act: "Act 3 · Action",
       label: "Live Walkthrough",
       chapter: "Live demo",
       title: "See SupplyGuard Copilot in action",
       accent: "Step straight into the running workspace—from 26-week early warning to SHA-256 sign-off."
+    },
+    {
+      id: "storyboard",
+      act: "Act 3 · Walkthrough",
+      label: "User Storyboard",
+      chapter: "User storyboard",
+      title: "A morning in SupplyGuard Copilot",
+      accent: ""
     },
     {
       id: "roadmap",
@@ -3850,7 +3850,7 @@ body.motion-blocked .arch-svg.has-focus .arch-flow.is-active .flow-path {
       outcomeRevealed = false;
     }
     if (nextId === "architecture") {
-      archStep = opts.archStep ?? (prevId === "storyboard" ? archSteps.length - 1 : 0);
+      archStep = opts.archStep ?? (prevId === "demo" ? archSteps.length - 1 : 0);
     } else {
       archStep = 0;
     }
