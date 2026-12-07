@@ -426,6 +426,7 @@ main {
 .req-owner { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); }
 .req-card h3 { font-size: clamp(19px, 1.75vw, 25px); font-weight: 650; color: var(--ink); line-height: 1.2; margin-top: 4px; }
 .req-card p { font-size: clamp(14px, 1.15vw, 16.5px); color: #d7d4c8; line-height: 1.45; }
+.req-card p strong { color: #ffffff; font-weight: 700; }
 .req-delivery {
   padding-top: 11px;
   border-top: 1px solid #243832;
@@ -862,23 +863,49 @@ main {
 .bcase-step span { font-size: 11.5px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: #67b7f7; }
 .bcase-step strong { font-size: clamp(16px, 1.35vw, 19.5px); font-weight: 650; color: var(--ink); line-height: 1.2; }
 .bcase-step p { font-size: clamp(13px, 1.04vw, 15px); line-height: 1.35; color: var(--muted); }
-.bcase-step.human-gate {
+.bcase-step.human-gate,
+.bcase-step.eval-gate {
   grid-column: 1 / -1;
   flex-direction: row;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 10px 20px;
+  justify-content: flex-start;
+  gap: 16px;
+  padding: 9px 24px;
+  transform-origin: center center;
+}
+.bcase-step.human-gate {
   background: linear-gradient(90deg, #1b1410d9, #261a12f2 50%, #1b1410d9);
   border: 1px solid var(--copper);
-  transform-origin: center center;
+}
+.bcase-step.human-gate span,
+.bcase-step.eval-gate span {
+  flex: 0 0 198px;
+  text-align: center;
+  padding: 3px 11px;
+  border-radius: 999px;
 }
 .bcase-step.human-gate span {
   color: var(--copper);
-  padding: 3px 11px;
-  border-radius: 999px;
   background: #b77c2424;
   border: 1px solid #7d593080;
+}
+.bcase-step.human-gate strong,
+.bcase-step.eval-gate strong {
+  font-size: clamp(13.5px, 1.08vw, 16.5px);
+  line-height: 1.3;
+}
+.bcase-step.eval-gate {
+  background: linear-gradient(90deg, #0b1925e6, #0e2234f2 50%, #0b1925e6);
+  border: 1px solid #2f6c99;
+}
+.bcase-step.eval-gate span {
+  color: #7cc3f7;
+  background: #133148;
+  border: 1px solid #3c7fb0;
+}
+.bcase-step.eval-gate strong {
+  color: #dbeaf5;
+  font-weight: 600;
 }
 
 /* Slide 7: 5 Specialist Capabilities SVG (FLIP target & source) */
@@ -896,7 +923,7 @@ main {
 .agent-jobs-stage text { font-family: "Segoe UI", system-ui, sans-serif; fill: var(--ink); }
 .agent-jobs-stage .stage-frame { fill: url(#jobs-stage-surface); stroke: #263530; stroke-width: 1.25; transform-box: fill-box; transform-origin: center center; }
 .agent-jobs-stage .hub-shell { fill: #0a1520f5; stroke: #35709e; stroke-width: 1.75; transform-box: fill-box; transform-origin: center center; }
-.agent-jobs-stage .hub-brand, .agent-jobs-stage .hub-copy, .agent-jobs-stage .gate-shell, .agent-jobs-stage .gate-content { transform-box: fill-box; transform-origin: center center; }
+.agent-jobs-stage .hub-brand, .agent-jobs-stage .hub-copy, .agent-jobs-stage .gate-shell, .agent-jobs-stage .gate-content, .agent-jobs-stage .eval-shell, .agent-jobs-stage .eval-content { transform-box: fill-box; transform-origin: center center; }
 .agent-jobs-stage .card-bg, .agent-jobs-stage .card-header, .agent-jobs-stage .card-details { transform-box: fill-box; transform-origin: 50% 0%; }
 .agent-jobs-stage .brand-title { font-size: 21px; font-weight: 700; fill: #ffffff; }
 .agent-jobs-stage .brand-sub { font-size: 9.5px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; fill: #8fb8d8; }
@@ -2109,7 +2136,7 @@ body.motion-blocked .arch-svg.has-focus .arch-flow.is-active .flow-path {
           <div>
             <div class="req-top"><span class="req-code">REQ-01</span><span class="req-owner">Clinical &amp; Supply Ops</span></div>
             <h3>Proactive early warning</h3>
-            <p>Move from reactive inbox triage to forward-looking detection 6–8 weeks before shelves run dry, combining stock, demand, and manufacturer signals.</p>
+            <p>Move from reactive inbox triage to forward-looking detection <strong>6–8 weeks</strong> before shelves run dry, combining stock, demand, and manufacturer signals.</p>
           </div>
           <div class="req-delivery" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <span>Met by: 26-wk forecasts, MCP Q&amp;A &amp; public briefings</span>
@@ -2257,6 +2284,10 @@ body.motion-blocked .arch-svg.has-focus .arch-flow.is-active .flow-path {
             <div class="bcase-step human-gate" data-flip-id="sg-gate">
               <span>Escalation gate</span>
               <strong>Routine cases run autonomously · high-impact actions &amp; breaches require manual pharmacist approval</strong>
+            </div>
+            <div class="bcase-step eval-gate" data-flip-id="sg-eval">
+              <span>AI evaluation &amp; audit</span>
+              <strong>Every run audited (tokens, tools &amp; latency) · Deterministic code gates enforce schema, tools &amp; stock maths</strong>
             </div>
           </div>
         </section>
@@ -2416,16 +2447,18 @@ body.motion-blocked .arch-svg.has-focus .arch-flow.is-active .flow-path {
           </g>
 
           <g id="agent-jobs-eval">
-            <rect class="eval-shell" x="24" y="494" width="1212" height="38" rx="10" vector-effect="non-scaling-stroke"/>
-            <rect x="96" y="502" width="268" height="22" rx="11" fill="#133148" stroke="#3c7fb0"/>
-            <text class="eval-pill" x="230" y="517" text-anchor="middle">AI evaluation &amp; audit</text>
-            <text class="eval-copy" x="384" y="518">Every run audited (tokens, tools &amp; latency) · Deterministic code gates enforce schema, tools &amp; stock maths</text>
+            <rect class="eval-shell" data-flip-id="sg-eval" x="24" y="494" width="1212" height="38" rx="10" vector-effect="non-scaling-stroke"/>
+            <g class="eval-content">
+              <rect x="96" y="502" width="268" height="22" rx="11" fill="#133148" stroke="#3c7fb0"/>
+              <text class="eval-pill" x="230" y="517" text-anchor="middle">AI evaluation &amp; audit</text>
+              <text class="eval-copy" x="384" y="518">Every run audited (tokens, tools &amp; latency) · Deterministic code gates enforce schema, tools &amp; stock maths</text>
+            </g>
           </g>
         </svg>
       </div>
 
       <!-- SLIDE 8: FULL-SCREEN INTERACTIVE PRODUCTION REFERENCE ARCHITECTURE -->
-      <div class="arch-stage" id="stage-architecture" hidden>
+      <div class="arch-stage notes-collapsed" id="stage-architecture" hidden>
         <div class="arch-topbar">
           <div class="arch-title-group">
             <h3>Azure &amp; Microsoft Fabric Reference Architecture</h3>
@@ -2996,7 +3029,7 @@ body.motion-blocked .arch-svg.has-focus .arch-flow.is-active .flow-path {
           <div class="arch-tt-controls">
             <button type="button" class="arch-tt-btn" id="arch-step-prev" disabled>← Prev</button>
             <button type="button" class="arch-tt-btn primary" id="arch-step-next">Next step →</button>
-            <button type="button" class="arch-tt-btn" id="arch-notes-toggle" aria-pressed="true" title="Toggle talk track (T)">Hide notes</button>
+            <button type="button" class="arch-tt-btn" id="arch-notes-toggle" aria-pressed="false" title="Toggle talk track (T)">Show talk track</button>
           </div>
         </aside>
       </div>
@@ -3629,12 +3662,18 @@ body.motion-blocked .arch-svg.has-focus .arch-flow.is-active .flow-path {
           const d = flipDelta(gf, gate.getBoundingClientRect());
           morph(gate, { transform: `translate(${d.dx}px, ${d.dy}px) scale(${d.sx}, ${d.sy})` }, { transform: "none" }, 720, 50);
         }
+        const ev = st.querySelector('[data-flip-id="sg-eval"]'), ef = rects.get("sg-eval");
+        if (ev && ef) {
+          const d = flipDelta(ef, ev.getBoundingClientRect());
+          morph(ev, { transform: `translate(${d.dx}px, ${d.dy}px) scale(${d.sx}, ${d.sy})` }, { transform: "none" }, 720, 75);
+        }
       } else {
         st.querySelectorAll(".bcase-hero-card").forEach((c, i) => reveal(c, 140 + i * 95, "translateY(22px) scale(.95)", 640));
         if (outcomeRevealed) {
           reveal(st.querySelector(".bcase-strip"), 260, "translateY(24px) scale(.98)", 680);
-          st.querySelectorAll(".bcase-step:not(.human-gate)").forEach((el, i) => reveal(el, 360 + i * 60, "translateY(16px)", 560));
+          st.querySelectorAll(".bcase-step:not(.human-gate):not(.eval-gate)").forEach((el, i) => reveal(el, 360 + i * 60, "translateY(16px)", 560));
           reveal(st.querySelector(".bcase-step.human-gate"), 620, "translateY(12px)", 540);
+          reveal(st.querySelector(".bcase-step.eval-gate"), 700, "translateY(12px)", 540);
         }
       }
     } else if (id === "agent-jobs") {
@@ -3672,7 +3711,12 @@ body.motion-blocked .arch-svg.has-focus .arch-flow.is-active .flow-path {
           const d = flipDelta(gf, gate.getBoundingClientRect(), ux, uy);
           morph(gate, { transform: `translate(${d.dx}px, ${d.dy}px) scale(${d.sx}, ${d.sy})` }, { transform: "none" }, 740, 70);
         }
-        reveal(st.querySelector("#agent-jobs-eval"), 460, "translateY(12px)", 520);
+        const ev = st.querySelector('[data-flip-id="sg-eval"]'), ef = rects.get("sg-eval");
+        if (ev && ef) {
+          const d = flipDelta(ef, ev.getBoundingClientRect(), ux, uy);
+          morph(ev, { transform: `translate(${d.dx}px, ${d.dy}px) scale(${d.sx}, ${d.sy})` }, { transform: "none" }, 740, 95);
+        }
+        reveal(st.querySelector(".eval-content"), 320, "translateY(10px)", 500);
       } else {
         reveal(st, 110, `translateX(${sx}px) scale(.98)`, 660);
         reveal(st.querySelector("#agent-jobs-hub"), 170, "translateY(-18px)", 620);
@@ -3768,6 +3812,7 @@ body.motion-blocked .arch-svg.has-focus .arch-flow.is-active .flow-path {
     }
 
     if (s.id === "architecture") {
+      setArchNotesCollapsed(true);
       selectArchStep(archStep);
     }
 
@@ -3820,8 +3865,9 @@ body.motion-blocked .arch-svg.has-focus .arch-flow.is-active .flow-path {
         entrances.push(el.animate([{ opacity: 0, transform }, { opacity: 1, transform: "none" }], { duration, delay, easing, fill: "backwards" }));
       };
       reveal(strip, 60, "translateY(28px) scale(.96)", 640);
-      st.querySelectorAll(".bcase-step:not(.human-gate)").forEach((el, i) => reveal(el, 180 + i * 55, "translateY(14px)", 520));
+      st.querySelectorAll(".bcase-step:not(.human-gate):not(.eval-gate)").forEach((el, i) => reveal(el, 180 + i * 55, "translateY(14px)", 520));
       reveal(st.querySelector(".bcase-step.human-gate"), 460, "translateY(12px)", 500);
+      reveal(st.querySelector(".bcase-step.eval-gate"), 540, "translateY(12px)", 500);
     }
   }
 
@@ -4850,11 +4896,18 @@ body.motion-blocked .arch-svg.has-focus .arch-flow.is-active .flow-path {
   const archStageEl = document.getElementById("stage-architecture");
   if (archPrevBtn) archPrevBtn.addEventListener("click", () => selectArchStep(Math.max(0, archStep - 1)));
   if (archNextBtn) archNextBtn.addEventListener("click", () => selectArchStep(archStep >= archSteps.length - 1 ? 0 : archStep + 1));
+  function setArchNotesCollapsed(collapsed) {
+    const stage = document.getElementById("stage-architecture");
+    const toggleBtn = document.getElementById("arch-notes-toggle");
+    if (!stage || !toggleBtn) return;
+    stage.classList.toggle("notes-collapsed", collapsed);
+    toggleBtn.textContent = collapsed ? "Show talk track" : "Hide notes";
+    toggleBtn.setAttribute("aria-pressed", String(!collapsed));
+  }
   function toggleArchNotes() {
-    if (!archStageEl || !archToggleNotesBtn) return;
-    const collapsed = archStageEl.classList.toggle("notes-collapsed");
-    archToggleNotesBtn.textContent = collapsed ? "Show talk track" : "Hide notes";
-    archToggleNotesBtn.setAttribute("aria-pressed", String(!collapsed));
+    const stage = document.getElementById("stage-architecture");
+    if (!stage) return;
+    setArchNotesCollapsed(!stage.classList.contains("notes-collapsed"));
   }
   if (archToggleNotesBtn) archToggleNotesBtn.addEventListener("click", toggleArchNotes);
 
