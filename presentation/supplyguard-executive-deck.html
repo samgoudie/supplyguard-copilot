@@ -885,8 +885,8 @@ main {
 .agent-jobs-stage {
   position: relative;
   z-index: 2;
-  width: min(100%, calc((100svh - 225px) * 2.47));
-  aspect-ratio: 1260 / 510;
+  width: min(100%, calc((100svh - 225px) * 2.30));
+  aspect-ratio: 1260 / 548;
   margin: 4px auto 0;
   border-radius: 20px;
   overflow: visible;
@@ -918,6 +918,9 @@ main {
 .agent-jobs-stage .gate-shell { fill: #1b1410f2; stroke: var(--copper); stroke-width: 1.6; }
 .agent-jobs-stage .gate-pill { font-size: 10.5px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; fill: var(--copper); }
 .agent-jobs-stage .gate-copy { font-size: 14px; font-weight: 600; fill: var(--ink); }
+.agent-jobs-stage .eval-shell { fill: #0c1b27f2; stroke: #2f6c99; stroke-width: 1.4; }
+.agent-jobs-stage .eval-pill { font-size: 10px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; fill: #7cc3f7; }
+.agent-jobs-stage .eval-copy { font-size: 13px; font-weight: 550; fill: #dbeaf5; }
 .agent-jobs-stage .hero-orbit { transform-box: fill-box; transform-origin: center; animation: hero-orbit 22s linear infinite; }
 .flip-ghost-layer { position: fixed; pointer-events: none; z-index: 1; margin: 0; transform-origin: center center; }
 
@@ -1742,7 +1745,7 @@ body.motion-blocked .arch-svg.has-focus .arch-flow.is-active .flow-path {
   .story-head h2 { font-size: clamp(28px, 3vw, 40px); }
   .story-head h2 em { font-size: clamp(14.5px, 1.3vw, 18px); margin-top: 4px; }
   .challenge-stage { width: min(100%, calc((100svh - 245px) * 2.7)); }
-  .agent-jobs-stage { width: min(100%, calc((100svh - 245px) * 2.47)); }
+  .agent-jobs-stage { width: min(100%, calc((100svh - 245px) * 2.30)); }
   .agent-venn-stage { width: min(100%, calc((100svh - 235px) * 2.14)); }
   .arch-frame img { max-height: calc(100svh - 380px); }
 }
@@ -2209,8 +2212,8 @@ body.motion-blocked .arch-svg.has-focus .arch-flow.is-active .flow-path {
 
       <!-- SLIDE 7: 5 SPECIALIST CAPABILITIES (FLIP TARGET & SOURCE) -->
       <div class="agent-jobs-stage" id="stage-agent-jobs" hidden>
-        <svg viewBox="0 0 1260 510" role="img" aria-labelledby="agent-jobs-title">
-          <title id="agent-jobs-title">One governed workflow coordinates five specialist capabilities with bounded autonomy and human sign-off.</title>
+        <svg viewBox="0 0 1260 548" role="img" aria-labelledby="agent-jobs-title">
+          <title id="agent-jobs-title">One governed workflow coordinates five specialist capabilities with bounded autonomy, deterministic evaluation gates, and human sign-off.</title>
           <defs>
             <linearGradient id="jobs-stage-surface" x1="0%" y1="0%" x2="0%" y2="100%">
               <stop offset="0%" stop-color="#0b1a26" stop-opacity=".96"/>
@@ -2218,7 +2221,7 @@ body.motion-blocked .arch-svg.has-focus .arch-flow.is-active .flow-path {
               <stop offset="100%" stop-color="#14110d" stop-opacity=".96"/>
             </linearGradient>
           </defs>
-          <rect class="stage-frame" data-flip-id="sg-shell" x="1" y="1" width="1258" height="508" rx="20" vector-effect="non-scaling-stroke"/>
+          <rect class="stage-frame" data-flip-id="sg-shell" x="1" y="1" width="1258" height="546" rx="20" vector-effect="non-scaling-stroke"/>
 
           <g class="job-network-lines">
             <path class="job-track-base" d="M420 104 C280 104, 138 122, 138 162"/>
@@ -2352,12 +2355,19 @@ body.motion-blocked .arch-svg.has-focus .arch-flow.is-active .flow-path {
           </g>
 
           <g id="agent-jobs-gate">
-            <rect class="gate-shell" data-flip-id="sg-gate" x="24" y="446" width="1212" height="48" rx="12" vector-effect="non-scaling-stroke"/>
+            <rect class="gate-shell" data-flip-id="sg-gate" x="24" y="440" width="1212" height="44" rx="12" vector-effect="non-scaling-stroke"/>
             <g class="gate-content">
-              <rect x="96" y="457" width="268" height="26" rx="13" fill="#b77c2429" stroke="#8c6236"/>
-              <text class="gate-pill" x="230" y="474" text-anchor="middle">Policy &amp; escalation gate</text>
-              <text class="gate-copy" x="384" y="475">Low-risk cases run autonomously · high-impact &amp; policy breaches require manual sign-off</text>
+              <rect x="96" y="449" width="268" height="26" rx="13" fill="#b77c2429" stroke="#8c6236"/>
+              <text class="gate-pill" x="230" y="466" text-anchor="middle">Policy &amp; escalation gate</text>
+              <text class="gate-copy" x="384" y="467">Low-risk cases run autonomously · high-impact &amp; policy breaches require manual sign-off</text>
             </g>
+          </g>
+
+          <g id="agent-jobs-eval">
+            <rect class="eval-shell" x="24" y="494" width="1212" height="38" rx="10" vector-effect="non-scaling-stroke"/>
+            <rect x="96" y="502" width="268" height="22" rx="11" fill="#133148" stroke="#3c7fb0"/>
+            <text class="eval-pill" x="230" y="517" text-anchor="middle">AI evaluation &amp; audit</text>
+            <text class="eval-copy" x="384" y="518">Every run audited (tokens, tools &amp; latency) · Deterministic code gates enforce schema, tools &amp; stock maths</text>
           </g>
         </svg>
       </div>
@@ -3163,9 +3173,9 @@ body.motion-blocked .arch-svg.has-focus .arch-flow.is-active .flow-path {
             <div class="phase-top">
               <div class="phase-meta"><span>Phase 2 · Governed Pilot</span><em>Weeks 7–12</em></div>
               <h3>Clinical pharmacist panel onboarding</h3>
-              <p>Enable Microsoft Entra ID role-based sign-off; shadow-run criticality scoring, alternative sourcing, and bilingual drafts against live shortage alerts.</p>
+              <p>Enable Microsoft Entra ID role-based sign-off; shadow-run specialists against live alerts and benchmark groundedness, tool-call accuracy, and NO/EN parity with Microsoft Foundry Evaluation.</p>
             </div>
-            <div class="phase-outcome">Exit gate · Clinical panel approval &amp; SHA-256 audit verification</div>
+            <div class="phase-outcome">Exit gate · Foundry evaluation, clinical sign-off &amp; SHA-256 audit</div>
           </article>
           <article class="phase-card p3">
             <div class="phase-top">
@@ -3582,11 +3592,13 @@ body.motion-blocked .arch-svg.has-focus .arch-flow.is-active .flow-path {
           const d = flipDelta(gf, gate.getBoundingClientRect(), ux, uy);
           morph(gate, { transform: `translate(${d.dx}px, ${d.dy}px) scale(${d.sx}, ${d.sy})` }, { transform: "none" }, 740, 70);
         }
+        reveal(st.querySelector("#agent-jobs-eval"), 460, "translateY(12px)", 520);
       } else {
         reveal(st, 110, `translateX(${sx}px) scale(.98)`, 660);
         reveal(st.querySelector("#agent-jobs-hub"), 170, "translateY(-18px)", 620);
         st.querySelectorAll(".agent-job-card").forEach((c, i) => reveal(c, 240 + i * 60, "translateY(22px)", 620));
         reveal(st.querySelector("#agent-jobs-gate"), 540, "translateY(14px)", 560);
+        reveal(st.querySelector("#agent-jobs-eval"), 620, "translateY(12px)", 520);
       }
     } else if (id === "architecture") {
       reveal(document.querySelector("#stage-architecture .arch-topbar"), 60, "translateY(-10px)", 460);
